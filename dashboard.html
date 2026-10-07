@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LexCine — Catálogo & Avaliações de Filmes</title>
+  <meta name="description" content="Explore filmes e séries, descubra o que está em alta e veja as avaliações da comunidade. Dê sua própria nota, compartilhe sua opinião e mantenha seus favoritos sempre por perto.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body class="dashboard-body">
+
+  <!-- Cabeçalho Principal do Dashboard -->
+  <header class="dash-header">
+    <div class="container dash-header-inner">
+      
+      <!-- Brand Logo -->
+      <a href="dashboard.html" class="brand-logo" id="dash-logo">
+        <span class="logo-icon">
+          <img src="assets/images/popcorn_soda.jpg" alt="LexCine Pipoca e Refrigerante" class="logo-img">
+        </span>
+        <span class="logo-text">LEX<span class="highlight">CINE</span></span>
+      </a>
+
+      <!-- Barra de Busca Global OMDb -->
+      <div class="search-bar-wrap">
+        <form class="search-form" id="search-form">
+          <span class="search-icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </span>
+          <input 
+            type="text" 
+            id="search-input" 
+            class="search-input" 
+            placeholder="Buscar filmes ou séries (ex: Batman, Harry Potter, Matrix)..." 
+            autocomplete="off"
+          >
+          <button type="button" class="search-clear-btn hidden" id="search-clear-btn" aria-label="Limpar busca">
+            &times;
+          </button>
+        </form>
+      </div>
+
+      <!-- Ações do Usuário e Perfil -->
+      <div class="user-nav-actions">
+        
+        <!-- Botão Abrir Categorias (Mobile / Tablet) -->
+        <button class="btn-sidebar-toggle" id="btn-sidebar-toggle" aria-label="Abrir categorias">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <span>Categorias</span>
+        </button>
+
+        <!-- Botão Ver Favoritos -->
+        <button class="nav-chip-btn" id="btn-show-favorites" title="Ver meus filmes favoritos">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+          <span class="chip-text">Favoritos (<span id="fav-count">0</span>)</span>
+        </button>
+
+        <!-- Card de Perfil do Usuário Logado -->
+        <div class="user-profile-menu" id="user-profile-menu">
+          <button class="user-profile-btn" id="profile-btn" aria-haspopup="true" aria-expanded="false">
+            <div class="avatar-circle" id="user-avatar-badge">L</div>
+            <span class="username-display" id="dash-username">@cinefilo</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+
+          <!-- Dropdown do Usuário -->
+          <div class="profile-dropdown hidden" id="profile-dropdown">
+            <div class="dropdown-header">
+              <strong id="dropdown-username">@cinefilo</strong>
+              <small id="dropdown-status">Cinéfilo Verificado</small>
+            </div>
+            <hr class="dropdown-divider">
+            <button class="dropdown-item" id="btn-filter-my-reviews">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+              Minhas Avaliações
+            </button>
+            <button class="dropdown-item text-danger" id="btn-logout-dash">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              Sair da Conta
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </header>
+
+  <main class="dash-main container">
+
+    <!-- Layout: Sidebar + Content -->
+    <div class="dash-layout">
+
+      <!-- Sidebar Esquerda: Categorias -->
+      <aside class="categories-sidebar" id="categories-sidebar">
+        <div class="sidebar-header">
+          <span class="sidebar-icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+              <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+            </svg>
+          </span>
+          <h2 class="sidebar-title">Categorias</h2>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Categorias de Filmes">
+
+          <!-- Seção Principal -->
+          <div class="sidebar-section">
+            <span class="sidebar-section-label">Destaques</span>
+
+            <button class="sidebar-item active" id="cat-all" data-category="all">
+              <span class="sidebar-item-icon">🎬</span>
+              <span>Todos os Filmes</span>
+              <span class="sidebar-item-badge" id="cat-all-count">12</span>
+            </button>
+
+            <button class="sidebar-item" id="cat-oscar" data-category="oscar" data-query="Academy Award Best Picture" data-label="Indicados ao Oscar">
+              <span class="sidebar-item-icon">🏆</span>
+              <span>Indicados ao Oscar</span>
+            </button>
+
+            <button class="sidebar-item" id="cat-high" data-category="high" data-label="Avaliação Alta (IMDb 8+)">
+              <span class="sidebar-item-icon">⭐</span>
+              <span>Avaliação Alta</span>
+            </button>
+
+            <button class="sidebar-item" id="cat-low" data-category="low" data-label="Avaliação Baixa">
+              <span class="sidebar-item-icon">📉</span>
+              <span>Avaliação Baixa</span>
+            </button>
+          </div>
+
+          <!-- Seção Gêneros -->
+          <div class="sidebar-section">
+            <span class="sidebar-section-label">Gêneros</span>
+
+            <button class="sidebar-item" id="cat-action" data-category="action" data-query="action" data-label="Ação">
+              <span class="sidebar-item-icon">💥</span>
+              <span>Ação</span>
+            </button>
+
+            <button class="sidebar-item" id="cat-drama" data-category="drama" data-query="drama" data-label="Drama">
+              <span class="sidebar-item-icon">🎭</span>
+              <span>Drama</span>
+            </button>
+
+            <button class="sidebar-item" id="cat-horror" data-category="horror" data-query="horror" data-label="Terror">
+              <span class="sidebar-item-icon">👻</span>
+              <span>Terror</span>
+            </button>
+
+            <button class="sidebar-item" id="cat-kids" data-category="kids" data-query="animation family" data-label="Filmes Infantis">
+              <span class="sidebar-item-icon">🧒</span>
+              <span>Filmes Infantis</span>
+            </button>
+          </div>
+
+        </nav>
+
+        <!-- Info da Sidebar -->
+        <div class="sidebar-footer">
+          <p>Dados fornecidos pela <strong>OMDb API</strong></p>
+        </div>
+      </aside>
+
+      <!-- Conteúdo Principal -->
+      <div class="dash-content">
+
+    <!-- Spotlight Banner (Filme em Destaque) -->
+    <section class="spotlight-banner" id="spotlight-banner">
+      <div class="spotlight-backdrop" id="spotlight-backdrop"></div>
+      <div class="spotlight-overlay"></div>
+      
+      <div class="spotlight-content">
+        <div class="spotlight-badges">
+          <span class="spotlight-badge-gold">✦ Destaque LexCine</span>
+          <span class="spotlight-badge" id="spotlight-year">2014</span>
+          <span class="spotlight-badge" id="spotlight-runtime">169 min</span>
+          <span class="spotlight-score" id="spotlight-imdb">★ 8.7 IMDb</span>
+        </div>
+
+        <h1 class="spotlight-title" id="spotlight-title">Interestelar</h1>
+        <p class="spotlight-genre" id="spotlight-genre">Ficção Científica • Aventura • Drama</p>
+        
+        <p class="spotlight-plot" id="spotlight-plot">
+          Uma equipe de exploradores viaja através de um buraco de minhoca no espaço, na tentativa desesperada de garantir a sobrevivência da humanidade em um novo planeta.
+        </p>
+
+        <div class="spotlight-actions">
+          <button class="btn btn-primary" id="spotlight-btn-details">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            Ver Detalhes & Críticas
+          </button>
+          <button class="btn btn-outline" id="spotlight-btn-fav">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+            <span id="spotlight-fav-label">Adicionar aos Favoritos</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Barra de Filtros e Status da Lista -->
+    <section class="catalog-header-bar">
+      <div>
+        <h2 class="catalog-heading" id="catalog-heading">Filmes & Séries em Alta</h2>
+        <p class="catalog-subheading" id="catalog-subheading">Catálogo atualizado via OMDb API</p>
+      </div>
+
+      <!-- Filtros Rápidos -->
+      <div class="filter-pills" role="tablist">
+        <button class="filter-pill active" data-filter="all" id="filter-all">Todos</button>
+        <button class="filter-pill" data-filter="movie" id="filter-movies">Filmes</button>
+        <button class="filter-pill" data-filter="series" id="filter-series">Séries</button>
+        <button class="filter-pill" data-filter="favorites" id="filter-favs">Favoritos</button>
+      </div>
+    </section>
+
+    <!-- Grade Dinâmica de Filmes da API OMDb -->
+    <section class="movies-catalog-section">
+      <div class="movies-grid" id="movies-grid">
+        <!-- Cards inseridos dinamicamente pelo JavaScript via OMDb API -->
+      </div>
+
+      <!-- Estado de Carregamento (Loading Skeleton) -->
+      <div class="loading-state hidden" id="loading-state">
+        <div class="loading-spinner"></div>
+        <p>Buscando títulos no banco de dados OMDb...</p>
+      </div>
+
+      <!-- Estado Vazio / Nenhum resultado encontrado -->
+      <div class="empty-state hidden" id="empty-state">
+        <div class="empty-icon">🍿</div>
+        <h3 id="empty-title">Nenhum filme encontrado</h3>
+        <p id="empty-desc">Tente pesquisar com outros termos ou volte para os filmes em destaque.</p>
+        <button class="btn btn-outline mt-3" id="btn-reset-search">Voltar aos Destaques</button>
+      </div>
+    </section>
+
+      </div><!-- /dash-content -->
+
+    </div><!-- /dash-layout -->
+
+  </main>
+
+  <!-- Modal Detalhado do Filme & Sistema de Avaliação da Comunidade -->
+  <div class="modal-backdrop hidden" id="movie-modal-backdrop" aria-hidden="true">
+    <div class="modal-dialog glass-panel" id="movie-modal">
+      
+      <!-- Botão Fechar -->
+      <button class="modal-close-btn" id="modal-close-btn" aria-label="Fechar detalhes">&times;</button>
+
+      <!-- Conteúdo do Modal -->
+      <div class="modal-body" id="modal-body">
+        <div class="modal-grid">
+          
+          <!-- Lado Esquerdo: Poster Oficial -->
+          <div class="modal-poster-wrap">
+            <img src="" alt="Poster do Filme" id="modal-poster" class="modal-poster-img">
+            <button class="btn btn-outline btn-block mt-3" id="modal-btn-fav">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>
+              <span id="modal-fav-text">Salvar nos Favoritos</span>
+            </button>
+          </div>
+
+          <!-- Lado Direito: Informações OMDb & Área de Avaliação -->
+          <div class="modal-info-wrap">
+            
+            <div class="modal-meta-row">
+              <span class="meta-badge" id="modal-year">2014</span>
+              <span class="meta-badge" id="modal-rated">PG-13</span>
+              <span class="meta-badge" id="modal-runtime">169 min</span>
+              <span class="meta-badge badge-type" id="modal-type">Filme</span>
+            </div>
+
+            <h2 class="modal-title" id="modal-title">Interestelar</h2>
+            <div class="modal-genres" id="modal-genres"></div>
+
+            <p class="modal-plot" id="modal-plot"></p>
+
+            <!-- Ficha Técnica -->
+            <div class="modal-credits">
+              <p><strong>Direção:</strong> <span id="modal-director">-</span></p>
+              <p><strong>Elenco:</strong> <span id="modal-actors">-</span></p>
+              <p><strong>Prêmios:</strong> <span id="modal-awards">-</span></p>
+              <p><strong>Bilheteria:</strong> <span id="modal-boxoffice">-</span></p>
+            </div>
+
+            <!-- Notas de Crítica -->
+            <div class="modal-ratings-strip">
+              <div class="rating-box">
+                <span class="rating-source">IMDb</span>
+                <strong id="modal-score-imdb">8.7</strong>
+              </div>
+              <div class="rating-box">
+                <span class="rating-source">Metascore</span>
+                <strong id="modal-score-meta">74</strong>
+              </div>
+            </div>
+
+            <hr class="modal-divider">
+
+            <!-- Seção de Avaliação e Crítica do Usuário -->
+            <div class="user-review-box">
+              <h3 class="review-box-title">Sua Avaliação no LexCine</h3>
+              
+              <div class="review-stars-select">
+                <span>Dê sua nota:</span>
+                <div class="stars-rating-widget" id="modal-stars-widget">
+                  <span class="star-interactive" data-rating="1">★</span>
+                  <span class="star-interactive" data-rating="2">★</span>
+                  <span class="star-interactive" data-rating="3">★</span>
+                  <span class="star-interactive" data-rating="4">★</span>
+                  <span class="star-interactive" data-rating="5">★</span>
+                </div>
+                <strong id="modal-selected-rating-text">0 de 5 estrelas</strong>
+              </div>
+
+              <!-- Formulário de Comentário/Resenha -->
+              <form class="user-review-form" id="user-review-form">
+                <textarea 
+                  id="user-review-text" 
+                  class="form-input review-textarea" 
+                  placeholder="Compartilhe sua opinião sobre este filme com a comunidade LexCine..." 
+                  rows="3"
+                ></textarea>
+                <button type="submit" class="btn btn-primary btn-sm mt-2" id="btn-submit-review">
+                  Publicar Minha Avaliação
+                </button>
+              </form>
+
+              <!-- Lista de Críticas Registradas -->
+              <div class="community-reviews-list" id="community-reviews-list">
+                <h4 class="reviews-list-title">Críticas da Comunidade:</h4>
+                <div class="reviews-container" id="reviews-container"></div>
+              </div>
+
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Notificações Toast -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Rodapé do Dashboard -->
+  <footer class="minimal-footer">
+    <div class="container footer-row">
+      <span>© 2026 <strong>LexCine</strong> — Dados integrados via OMDb API. Feito para quem ama cinema.</span>
+    </div>
+  </footer>
+
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LexCine — Avaliações, Críticas e Comunidade de Cinema</title>
+  <meta name="description"
+    content="Explore filmes e séries, descubra o que está em alta e veja as avaliações da comunidade. Dê sua própria nota, compartilhe sua opinião e mantenha seus favoritos sempre por perto.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="landing-body">
+
+  <!-- Papéis de Parede Cinematográficos em Tela Cheia (Troca Automática) -->
+  <div class="backdrop-wrapper" id="backdrop-container" aria-hidden="true">
+    <div class="backdrop-slide active" data-index="0" style="background-image: url('assets/images/interstellar.jpg');">
+    </div>
+    <div class="backdrop-slide" data-index="1" style="background-image: url('assets/images/seven.jpg');"></div>
+    <div class="backdrop-slide" data-index="2" style="background-image: url('assets/images/harrypotter.jpg');"></div>
+    <div class="backdrop-slide" data-index="3" style="background-image: url('assets/images/starwars.jpg');"></div>
+    <div class="backdrop-overlay"></div>
+  </div>
+
+  <!-- Cabeçalho Minimalista -->
+  <header class="site-header" id="main-header">
+    <div class="header-inner container">
+      <a href="#" class="brand-logo" id="brand-logo">
+        <span class="logo-icon">
+          <img src="assets/images/popcorn_soda.jpg" alt="LexCine Pipoca e Refrigerante" class="logo-img">
+        </span>
+        <span class="logo-text">LEX<span class="highlight">CINE</span></span>
+      </a>
+
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="main-wrapper">
+    <div class="container hero-grid">
+
+      <!-- Lado Esquerdo: Descrição e Identidade -->
+      <section class="hero-content">
+
+        <div class="hero-badge">
+          <span class="badge-dot"></span>
+          <span>A sua comunidade cinematográfica</span>
+        </div>
+
+        <h1 class="hero-title">
+          Viva o cinema.<br>
+          <span class="gradient-text">Compartilhe sua voz.</span>
+        </h1>
+
+        <!-- Descrição Oficial Solicitada -->
+        <p class="hero-description" id="hero-desc">
+          Explore filmes e séries, descubra o que está em alta e veja as avaliações da comunidade. Dê sua própria nota,
+          compartilhe sua opinião e mantenha seus favoritos sempre por perto.
+        </p>
+
+        <!-- Detalhe Elegante do Filme Atualmente no Fundo -->
+        <div class="current-movie-card" id="current-movie-card">
+          <div class="movie-card-header">
+            <span class="movie-tag" id="current-movie-genre">Ficção Científica • Drama</span>
+            <span class="movie-rating-badge" id="current-movie-rating">★ 9.2/10</span>
+          </div>
+          <h2 class="current-movie-name" id="current-movie-title">Interestelar</h2>
+          <p class="current-movie-quote" id="current-movie-tagline">"O fim da Terra não será o fim da humanidade." —
+            Dir. Christopher Nolan</p>
+        </div>
+
+      </section>
+
+      <!-- Lado Direito: Formulário de Login Glassmorphism -->
+      <section class="hero-auth-card">
+        <div class="glass-panel auth-box" id="login-card">
+
+          <div class="auth-box-header">
+            <div class="auth-icon-badge">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+            </div>
+            <h2 class="auth-title" id="auth-title-text">Entrar no LexCine</h2>
+            <p class="auth-subtitle" id="auth-sub-text">Acesse sua conta para avaliar e favoritar filmes</p>
+          </div>
+
+          <!-- Abas: Entrar / Criar Conta -->
+          <div class="auth-tabs" role="tablist">
+            <button class="auth-tab-btn active" id="tab-login" role="tab" aria-selected="true">Entrar</button>
+            <button class="auth-tab-btn" id="tab-register" role="tab" aria-selected="false">Criar Conta</button>
+          </div>
+
+          <!-- Formulário 1: Login -->
+          <form class="auth-form" id="login-form" novalidate>
+            <div class="form-group">
+              <label for="username" class="form-label">Nome de Usuário ou E-mail</label>
+              <div class="input-wrapper">
+                <span class="input-icon">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </span>
+                <input type="text" id="username" name="username" class="form-input"
+                  placeholder="Ex: cinefilo_lex ou seu@email.com" required autocomplete="username">
+              </div>
+              <span class="error-msg" id="username-error"></span>
+            </div>
+
+            <div class="form-group">
+              <div class="label-row">
+                <label for="password" class="form-label">Senha</label>
+                <a href="#esqueci" class="forgot-link" id="btn-forgot-password">Esqueceu a senha?</a>
+              </div>
+              <div class="input-wrapper">
+                <span class="input-icon">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                <input type="password" id="password" name="password" class="form-input" placeholder="Digite sua senha"
+                  required autocomplete="current-password">
+                <button type="button" class="password-toggle" id="toggle-password"
+                  aria-label="Mostrar ou ocultar senha">
+                  <svg class="eye-open" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                    stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg class="eye-closed hidden" viewBox="0 0 24 24" width="18" height="18" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path
+                      d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                  </svg>
+                </button>
+              </div>
+              <span class="error-msg" id="password-error"></span>
+            </div>
+
+            <div class="form-checkbox-row">
+              <label class="checkbox-container">
+                <input type="checkbox" id="remember-me" checked>
+                <span class="checkmark"></span>
+                <span class="checkbox-label">Lembrar de mim</span>
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-glow" id="submit-login-btn">
+              <span class="btn-text-content">Entrar no LexCine</span>
+              <span class="btn-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </span>
+            </button>
+
+            <div class="divider-text">
+              <span>ou continue com</span>
+            </div>
+
+            <div class="social-auth-grid">
+              <button type="button" class="btn-social" id="btn-social-google" title="Entrar com Google">
+                <svg viewBox="0 0 24 24" width="18" height="18">
+                  <path fill="#EA4335"
+                    d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z" />
+                  <path fill="#4285F4"
+                    d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.8z" />
+                  <path fill="#FBBC05"
+                    d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.8s.2-2.1.4-2.8L1.9 6.3C.7 8.7 0 10.3 0 12s.7 3.3 1.9 5.7l3.7-2.9z" />
+                  <path fill="#34A853"
+                    d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2-6.4-4.8L1.9 16.4C3.7 20.4 7.5 23 12 23z" />
+                </svg>
+                <span>Google</span>
+              </button>
+              <button type="button" class="btn-social" id="btn-social-github" title="Entrar com GitHub">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                  <path
+                    d="M12 2C6.48 2 2 6.48 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.1-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z" />
+                </svg>
+                <span>GitHub</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Formulário 2: Criar Conta (Email, Usuário, Celular, Senha) -->
+          <form class="auth-form hidden" id="register-form" novalidate>
+            <!-- 1. E-mail -->
+            <div class="form-group">
+              <label for="reg-email" class="form-label">E-mail</label>
+              <div class="input-wrapper">
+                <span class="input-icon">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                    <polyline points="22,6 12,13 2,6" />
+                  </svg>
+                </span>
+                <input type="email" id="reg-email" name="email" class="form-input" placeholder="seu.email@exemplo.com"
+                  required autocomplete="email">
+              </div>
+              <span class="error-msg" id="reg-email-error"></span>
+            </div>
+
+            <!-- 2. Nome de Usuário -->
+            <div class="form-group">
+              <label for="reg-username" class="form-label">Nome de Usuário</label>
+              <div class="input-wrapper">
+                <span class="input-icon">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </span>
+                <input type="text" id="reg-username" name="username" class="form-input" placeholder="Ex: cinefilo_lex"
+                  required autocomplete="username">
+              </div>
+              <span class="error-msg" id="reg-username-error"></span>
+            </div>
+
+            <!-- 3. Número de Celular -->
+            <div class="form-group">
+              <label for="reg-phone" class="form-label">Número de Celular</label>
+              <div class="input-wrapper">
+                <span class="input-icon">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                    <line x1="12" y1="18" x2="12.01" y2="18" />
+                  </svg>
+                </span>
+                <input type="tel" id="reg-phone" name="phone" class="form-input" placeholder="(11) 98765-4321" required
+                  autocomplete="tel" maxlength="15">
+              </div>
+              <span class="error-msg" id="reg-phone-error"></span>
+            </div>
+
+            <!-- 4. Senha -->
+            <div class="form-group">
+              <label for="reg-password" class="form-label">Senha</label>
+              <div class="input-wrapper">
+                <span class="input-icon">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
+                </span>
+                <input type="password" id="reg-password" name="password" class="form-input"
+                  placeholder="Crie uma senha segura (mín. 6 caracteres)" required autocomplete="new-password">
+                <button type="button" class="password-toggle" id="toggle-reg-password"
+                  aria-label="Mostrar ou ocultar senha">
+                  <svg class="eye-open" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                    stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  <svg class="eye-closed hidden" viewBox="0 0 24 24" width="18" height="18" fill="none"
+                    stroke="currentColor" stroke-width="2">
+                    <path
+                      d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                    <line x1="1" y1="1" x2="23" y2="23" />
+                  </svg>
+                </button>
+              </div>
+              <span class="error-msg" id="reg-password-error"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-glow" id="submit-register-btn">
+              <span class="btn-text-content">Criar Conta & Receber Código</span>
+              <span class="btn-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </span>
+            </button>
+          </form>
+
+          <!-- Etapa 3: Confirmação do Código SMS -->
+          <div class="verification-step hidden" id="verification-step">
+            <div class="verify-icon-wrap">
+              <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                <polyline points="22,6 12,13 2,6" />
+              </svg>
+            </div>
+            <h3 class="verify-title">Confirmar Celular</h3>
+            <p class="verify-desc">
+              Enviamos um código de 6 dígitos via SMS para:<br>
+              <strong id="verify-phone-display" class="highlight-phone">(11) 98765-4321</strong>
+            </p>
+
+            <div class="otp-inputs-row">
+              <input type="text" inputmode="numeric" class="otp-digit" maxlength="1" data-index="0" autofocus>
+              <input type="text" inputmode="numeric" class="otp-digit" maxlength="1" data-index="1">
+              <input type="text" inputmode="numeric" class="otp-digit" maxlength="1" data-index="2">
+              <input type="text" inputmode="numeric" class="otp-digit" maxlength="1" data-index="3">
+              <input type="text" inputmode="numeric" class="otp-digit" maxlength="1" data-index="4">
+              <input type="text" inputmode="numeric" class="otp-digit" maxlength="1" data-index="5">
+            </div>
+            <span class="error-msg text-center" id="otp-error"></span>
+
+            <button type="button" class="btn btn-primary btn-block btn-glow mt-3" id="btn-confirm-otp">
+              <span class="btn-text-content">Confirmar Código</span>
+            </button>
+
+            <div class="verify-actions-row">
+              <button type="button" class="btn-link" id="btn-resend-otp">
+                Reenviar código (<span id="resend-countdown">30s</span>)
+              </button>
+              <button type="button" class="btn-link" id="btn-change-phone">
+                Alterar número
+              </button>
+            </div>
+          </div>
+
+          <!-- Estado Logado (Simulação Interativa) -->
+          <div class="auth-logged-in hidden" id="auth-logged-in-state">
+            <div class="user-avatar-badge">
+              <span class="avatar-initials" id="user-avatar-initials">L</span>
+            </div>
+            <h3 class="user-welcome-title">Conta Verificada com Sucesso!</h3>
+            <p class="user-welcome-name" id="user-display-name">@cinefilo_lex</p>
+            <div class="verified-phone-chip">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span id="verified-phone-text">Celular verificado</span>
+            </div>
+            <div class="user-stats-strip mt-3">
+              <div><strong>0</strong><span>Assistidos</span></div>
+              <div><strong>0</strong><span>Críticas</span></div>
+              <div><strong>0★</strong><span>Favoritos</span></div>
+            </div>
+            <button class="btn btn-outline btn-block mt-3" id="btn-logout">Sair da Conta</button>
+          </div>
+
+          <div class="auth-footer">
+            <p class="terms-notice">
+              Ao continuar, você concorda com os termos da comunidade <strong>LexCine</strong>.
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Rodapé Minimalista -->
+  <footer class="minimal-footer">
+    <div class="container footer-row">
+      <span>© 2026 <strong>LexCine</strong> — Feito para quem ama cinema.</span>
+    </div>
+  </footer>
+
+  <!-- Notificações Toast -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="js/app.js"></script>
+</body>
+
+</html>
