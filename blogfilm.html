@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BlogFilm — Comunidade, Debates & Comentários de Cinema | DevCine</title>
+  <meta name="description"
+    content="Converse sobre seus filmes e séries favoritos no BlogFilm. Crie teorias, compartilhe críticas e comente em tempo real com a comunidade DevCine.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+
+<body class="dashboard-body">
+
+  <!-- Cabeçalho do BlogFilm -->
+  <header class="dash-header" id="blog-header">
+    <div class="container dash-header-inner">
+      
+      <!-- Marca DevCine -->
+      <a href="dashboard.html" class="brand-logo" id="brand-logo" title="Voltar para a Página Inicial">
+        <span class="logo-icon">
+          <img src="assets/images/popcorn_soda.jpg" alt="DevCine Pipoca e Refrigerante" class="logo-img">
+        </span>
+        <span class="logo-text">DEV<span class="highlight">CINE</span></span>
+      </a>
+
+      <!-- Navegação Rápida entre Seções -->
+      <nav style="display: flex; align-items: center; gap: 0.75rem;">
+        <a href="dashboard.html" class="btn btn-outline btn-sm" style="border-radius: var(--radius-pill); padding: 0.45rem 1rem; text-decoration: none; font-size: 0.85rem;">
+          ← Início
+        </a>
+        <a href="dashboard.html" class="btn btn-outline btn-sm" style="border-radius: var(--radius-pill); padding: 0.45rem 1rem; text-decoration: none; font-size: 0.85rem;">
+          🎬 Catálogo de Filmes
+        </a>
+        <a href="blogfilm.html" class="btn btn-primary btn-sm btn-glow" style="border-radius: var(--radius-pill); padding: 0.45rem 1.15rem; text-decoration: none; font-size: 0.85rem;">
+          💬 BlogFilm (Ativo)
+        </a>
+        <a href="perfil.html" class="btn btn-outline btn-sm" style="border-radius: var(--radius-pill); padding: 0.45rem 1rem; text-decoration: none; font-size: 0.85rem;">
+          👤 Meu Perfil
+        </a>
+      </nav>
+
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal do BlogFilm -->
+  <main class="dash-main container" style="padding-top: 2.5rem; padding-bottom: 5rem;">
+    
+    <!-- Banner de Apresentação do BlogFilm -->
+    <div class="spotlight-banner" style="margin-bottom: 2.5rem; padding: 2.5rem 2rem;">
+      <div class="spotlight-content" style="max-width: 760px;">
+        <div class="spotlight-meta-badge">
+          <span class="meta-star">💬</span>
+          <span>Comunidade Aberta • Debates em Tempo Real</span>
+        </div>
+        <h1 class="spotlight-title" style="font-size: 2.6rem; margin-bottom: 0.75rem;">
+          Blog<span class="gradient-text">Film</span>
+        </h1>
+        <p class="spotlight-plot" style="font-size: 1rem; line-height: 1.6; color: var(--text-secondary); max-width: 680px;">
+          O espaço para todos os amantes de cinema conversarem. Compartilhe suas teorias, faça críticas sinceras, recomende clássicos e troque comentários diretamente com outros cinéfilos!
+        </p>
+      </div>
+    </div>
+
+    <!-- Layout do BlogFilm: Feed + Sidebar -->
+    <div class="blogfilm-layout">
+      
+      <!-- Coluna Principal (Criador de Posts, Filtros e Feed) -->
+      <div class="blogfilm-main-col">
+        
+        <!-- Caixa de Criação de Post -->
+        <div class="glass-panel blogfilm-create-card">
+          <div class="create-card-header">
+            <div class="user-quick-avatar" id="blog-user-avatar">🎬</div>
+            <div class="create-card-title-wrap">
+              <h3>Iniciar uma Discussão no BlogFilm</h3>
+              <p>Fale sobre uma cena marcante, teoria ou dê sua opinião sobre um filme</p>
+            </div>
+          </div>
+
+          <form id="blogfilm-form" class="blogfilm-form">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="blog-author-name">Seu Nome / @Perfil:</label>
+                <input type="text" id="blog-author-name" class="form-input" placeholder="Ex: @cinefilo_sp" required>
+              </div>
+              <div class="form-group">
+                <label for="blog-movie-target">Filme ou Série em Pauta:</label>
+                <input type="text" id="blog-movie-target" class="form-input" placeholder="Ex: Interestelar, Duna 2, Matrix..." required>
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="blog-category">Tipo de Tópico:</label>
+                <select id="blog-category" class="form-input form-select">
+                  <option value="debate">🔥 Debate Aberto</option>
+                  <option value="teoria">🧠 Teoria de Enredo</option>
+                  <option value="critica">⭐ Crítica / Resenha</option>
+                  <option value="recomendacao">🍿 Recomendação</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="blog-title">Título do Tópico:</label>
+                <input type="text" id="blog-title" class="form-input" placeholder="Ex: O que vocês acharam do desfecho?" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="blog-content">Mensagem / Sua Opinião:</label>
+              <textarea id="blog-content" class="form-input" rows="3" placeholder="Escreva aqui sua análise, perguntas ou comentários para a comunidade..." required></textarea>
+            </div>
+
+            <div class="create-card-footer">
+              <span class="community-rules-hint">💡 Seja respeitoso e avise se o post contiver spoilers!</span>
+              <button type="submit" class="btn btn-primary btn-glow" id="btn-publish-blog">
+                <span>Publicar no BlogFilm</span> 🚀
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Barra de Filtros e Busca de Discussões -->
+        <div class="blogfilm-toolbar">
+          <div class="blogfilm-filter-pills">
+            <button type="button" class="blog-filter-btn active" data-filter="all">Todos os Tópicos</button>
+            <button type="button" class="blog-filter-btn" data-filter="debate">🔥 Debates</button>
+            <button type="button" class="blog-filter-btn" data-filter="teoria">🧠 Teorias</button>
+            <button type="button" class="blog-filter-btn" data-filter="critica">⭐ Críticas</button>
+            <button type="button" class="blog-filter-btn" data-filter="recomendacao">🍿 Recomendações</button>
+          </div>
+          <div class="blogfilm-search-wrap">
+            <input type="text" id="blog-search-input" class="blog-search-input" placeholder="Buscar por filme ou palavra...">
+          </div>
+        </div>
+
+        <!-- Feed de Postagens do BlogFilm -->
+        <div class="blogfilm-feed" id="blogfilm-feed">
+          <!-- Renderizado dinamicamente via JS -->
+        </div>
+
+      </div>
+
+      <!-- Coluna Lateral: Destaques & Estatísticas da Comunidade -->
+      <aside class="blogfilm-sidebar">
+        
+        <!-- Filmes Mais Debatidos Hoje -->
+        <div class="glass-panel blog-sidebar-card">
+          <div class="sidebar-card-header">
+            <span class="sidebar-badge-fire">🔥</span>
+            <h4>Mais Comentados</h4>
+          </div>
+          <ul class="trending-movies-list" id="trending-movies-list">
+            <li class="trending-item" data-movie="Interestelar">
+              <span class="trending-rank">1</span>
+              <div class="trending-info">
+                <strong>Interestelar</strong>
+                <small>48 cinéfilos comentando</small>
+              </div>
+              <span class="trending-tag">Sci-Fi</span>
+            </li>
+            <li class="trending-item" data-movie="Duna: Parte 2">
+              <span class="trending-rank">2</span>
+              <div class="trending-info">
+                <strong>Duna: Parte 2</strong>
+                <small>35 cinéfilos comentando</small>
+              </div>
+              <span class="trending-tag">Épico</span>
+            </li>
+            <li class="trending-item" data-movie="Se7en">
+              <span class="trending-rank">3</span>
+              <div class="trending-info">
+                <strong>Se7en: Os Sete Crimes</strong>
+                <small>29 cinéfilos comentando</small>
+              </div>
+              <span class="trending-tag">Suspense</span>
+            </li>
+            <li class="trending-item" data-movie="Oppenheimer">
+              <span class="trending-rank">4</span>
+              <div class="trending-info">
+                <strong>Oppenheimer</strong>
+                <small>21 cinéfilos comentando</small>
+              </div>
+              <span class="trending-tag">Histórico</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Sobre o BlogFilm & Estatísticas da Comunidade -->
+        <div class="glass-panel blog-sidebar-card">
+          <div class="sidebar-card-header">
+            <span class="sidebar-badge-fire">✨</span>
+            <h4>Sobre o BlogFilm</h4>
+          </div>
+          <p class="sidebar-desc-text">
+            O <strong>BlogFilm</strong> é o coração comunitário do DevCine. Converse com cinéfilos do mundo todo, monte debates sobre finais de filmes e descubra recomendações que você nunca encontraria em algoritmos comuns.
+          </p>
+          <div class="community-stats-box">
+            <div><strong id="stat-total-topics">0</strong><span>Tópicos</span></div>
+            <div><strong id="stat-total-comments">0</strong><span>Comentários</span></div>
+            <div><strong id="stat-active-cinefilos">2.4k</strong><span>Cinéfilos</span></div>
+          </div>
+        </div>
+
+      </aside>
+
+    </div>
+
+  </main>
+
+  <!-- Rodapé Minimalista -->
+  <footer class="minimal-footer">
+    <div class="container footer-row">
+      <span>© 2026 <strong>DevCine</strong> — BlogFilm Comunidade. Feito para quem ama cinema.</span>
+    </div>
+  </footer>
+
+  <!-- Notificações Toast -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/blogfilm.js"></script>
+</body>
+
+</html>

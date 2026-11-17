@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SISLOC 1995 — Terminal Legado MS-DOS da Locadora | DevCine</title>
+  <meta name="description" content="Sistema operacional retrô MS-DOS / Clipper de 1995 para gerenciamento de locadora de fitas VHS, com sincronização para DevCine Cloud.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/terminal.css">
+</head>
+<body class="dos-body theme-clipper">
+
+  <!-- Bezel / Monitor CRT Retrô -->
+  <div class="crt-monitor-frame">
+    <div class="crt-screen" id="crt-screen">
+      
+      <!-- Linhas de Varredura Scanlines & Efeito Fósforo -->
+      <div class="crt-scanlines"></div>
+      <div class="crt-flicker"></div>
+      <div class="crt-glass-glare"></div>
+
+      <!-- Barra de Controle Superior (Web Overlay) -->
+      <header class="terminal-quick-bar">
+        <div class="quick-left">
+          <span class="system-status-pill">● MS-DOS 6.22</span>
+          <span class="system-mem-pill">640KB RAM LIVRE</span>
+        </div>
+        <div class="quick-right">
+          <button type="button" class="btn-term-tool" id="btn-toggle-sound" title="Alternar som do PC Speaker e Disquete">
+            🔊 SOM: LIGADO
+          </button>
+          <button type="button" class="btn-term-tool" id="btn-cycle-theme" title="Trocar modo de fósforo (Azul Clipper / Verde / Âmbar)">
+            📺 TELA: CLIPPER AZUL
+          </button>
+          <a href="dashboard.html" class="btn-term-tool btn-term-return" id="btn-return-web" title="Voltar ao DevCine Moderno / Fechar Janela">
+            ← DEVCINE WEB (2026) ✕
+          </a>
+        </div>
+      </header>
+
+      <!-- Conteúdo do Terminal MS-DOS / Clipper -->
+      <main class="dos-container" id="dos-viewport" tabindex="0">
+
+        <!-- Topo da Janela Clipper -->
+        <div class="clipper-title-bar">
+          <span class="clipper-title-text">
+            ╔═══════════════════════════════════════════════════════════════════════════════════╗
+          </span>
+          <div class="clipper-header-content">
+            <span class="header-firm">DEVCINE VÍDEO LOCADORA LTDA.</span>
+            <span class="header-prog">SISLOC v2.4 (Clipper 5.2 / dBase III Plus)</span>
+            <span class="header-date" id="dos-current-date">--/--/---- --:--:--</span>
+          </div>
+          <span class="clipper-title-text">
+            ╠═══════════════════════════════════════════════════════════════════════════════════╣
+          </span>
+        </div>
+
+        <!-- Área Principal de Exibição Dinâmica -->
+        <section class="dos-main-content" id="dos-view-area">
+          <!-- Renderizado via JavaScript: Menu, Fitas, Clientes, Locação, Devolução ou Migração -->
+        </section>
+
+        <!-- Barra Inferior de Teclas de Atalho -->
+        <footer class="clipper-status-bar">
+          <span class="clipper-title-text">
+            ╠═══════════════════════════════════════════════════════════════════════════════════╣
+          </span>
+          <nav class="dos-fn-keys-nav" aria-label="Teclas de Atalho do Terminal">
+            <button type="button" class="dos-fn-btn" data-action="menu"><span class="fn-tag">F1</span>MENU</button>
+            <button type="button" class="dos-fn-btn" data-action="tapes"><span class="fn-tag">F2</span>FITAS</button>
+            <button type="button" class="dos-fn-btn" data-action="clients"><span class="fn-tag">F3</span>SÓCIOS</button>
+            <button type="button" class="dos-fn-btn" data-action="rent"><span class="fn-tag">F4</span>ALUGAR</button>
+            <button type="button" class="dos-fn-btn" data-action="return"><span class="fn-tag">F5</span>BAIXA</button>
+            <button type="button" class="dos-fn-btn highlight-sync" data-action="migrate"><span class="fn-tag">F6</span>MIGRAR 💾</button>
+            <button type="button" class="dos-fn-btn" data-action="web"><span class="fn-tag">ESC</span>DEVCINE</button>
+          </nav>
+          <div class="dos-status-msg" id="dos-status-msg">
+            STATUS: SISTEMA PRONTO. PRESSIONE [F1..F6] OU USE O TECLADO / CLIQUE NAS OPÇÕES.
+          </div>
+          <span class="clipper-title-text">
+            ╚═══════════════════════════════════════════════════════════════════════════════════╝
+          </span>
+        </footer>
+
+      </main>
+
+    </div>
+  </div>
+
+  <script type="module" src="js/terminal.js"></script>
+</body>
+</html>

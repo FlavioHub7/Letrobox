@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meu Perfil & Configurações — DevCine</title>
+  <meta name="description" content="Edite seu perfil no DevCine: altere sua foto de perfil, capa, biografia, idade, filmes favoritos e carteirinha de sócio da locadora.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/perfil.css">
+</head>
+<body class="dashboard-body">
+
+  <!-- Cabeçalho Principal -->
+  <header class="dash-header">
+    <div class="container dash-header-inner">
+      
+      <!-- Marca DevCine -->
+      <a href="dashboard.html" class="brand-logo" title="Voltar ao Catálogo">
+        <span class="logo-icon">
+          <img src="assets/images/popcorn_soda.jpg" alt="DevCine Pipoca e Refrigerante" class="logo-img">
+        </span>
+        <span class="logo-text">DEV<span class="highlight">CINE</span></span>
+      </a>
+
+      <!-- Navegação Rápida -->
+      <nav class="perfil-nav-links">
+        <a href="dashboard.html" class="nav-chip-btn" title="Voltar para a Página Inicial">
+          <span>← Início</span>
+        </a>
+        <a href="dashboard.html" class="nav-chip-btn">
+          <span>🎬 Catálogo</span>
+        </a>
+        <a href="blogfilm.html" class="nav-chip-btn nav-chip-blog">
+          <span class="blog-live-dot"></span>
+          <span>💬 BlogFilm</span>
+        </a>
+        <a href="perfil.html" class="nav-chip-btn active" style="border-color: var(--accent-gold); color: var(--accent-gold);">
+          <span>👤 Meu Perfil</span>
+        </a>
+      </nav>
+
+      <!-- Profile Menu Button & Logout -->
+      <div class="user-profile-menu" style="display: flex; align-items: center; gap: 8px;">
+        <button class="user-profile-btn" id="header-profile-btn">
+          <div class="avatar-circle" id="header-avatar-badge">F</div>
+          <span class="username-display" id="header-username">@cinefilo</span>
+        </button>
+        <button class="nav-chip-btn" id="btn-logout-perfil" title="Sair da Conta" style="color: #ff6b6b; border-color: rgba(255, 107, 107, 0.3); padding: 6px 12px; font-size: 0.82rem; cursor: pointer; text-decoration: none;">
+          <span>🚪 Sair</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <main class="dash-main container" style="padding-top: 2rem; padding-bottom: 5rem;">
+
+    <!-- Banner de Capa e Header de Perfil -->
+    <div class="perfil-hero-card glass-panel">
+      
+      <div class="perfil-hero-banner" id="perfil-banner-display">
+        <div class="perfil-banner-overlay"></div>
+        <div class="perfil-banner-actions-overlay">
+          <label for="input-upload-banner" class="btn-edit-banner-overlay" title="Alterar imagem de capa">
+            📷 Alterar Capa
+            <input type="file" id="input-upload-banner" accept="image/*" class="hidden-file-input">
+          </label>
+          <button type="button" class="btn-edit-banner-overlay" id="btn-open-banner-adjuster" title="Ajustar e enquadrar capa">
+            ✂️ Ajustar Capa
+          </button>
+        </div>
+      </div>
+
+      <div class="perfil-hero-content">
+        
+        <div class="perfil-avatar-wrapper">
+          <div class="perfil-avatar-main" id="perfil-avatar-display">
+            <span id="perfil-avatar-initial">F</span>
+            <img id="perfil-avatar-img" src="" alt="Foto de Perfil" class="perfil-avatar-img hidden">
+          </div>
+          <label for="input-upload-avatar" class="perfil-avatar-edit-btn" title="Mudar foto de perfil">
+            📷
+            <input type="file" id="input-upload-avatar" accept="image/*" class="hidden-file-input">
+          </label>
+        </div>
+
+        <div class="perfil-hero-details">
+          <div class="perfil-title-row">
+            <h1 class="perfil-display-name" id="hero-display-name">Nome do Usuário</h1>
+            <span class="perfil-badge" id="hero-badge">👑 SUPER ADMIN</span>
+          </div>
+          <div class="perfil-meta-row">
+            <span class="perfil-handle" id="hero-handle">@usuario</span>
+            <span class="meta-dot">•</span>
+            <span class="perfil-age" id="hero-age">Idade não informada</span>
+            <span class="meta-dot">•</span>
+            <span class="perfil-email-tag" id="hero-email">usuario@devcine.com</span>
+          </div>
+          <p class="perfil-bio-preview" id="hero-bio">Biografia do usuário...</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Navegação por Abas -->
+    <div class="perfil-tabs-bar">
+      <button class="perfil-tab-btn active" data-tab="edit">
+        ✏️ Editar Dados & Personalização
+      </button>
+      <button class="perfil-tab-btn" data-tab="membership">
+        📼 Carteirinha de Sócio DevCine
+      </button>
+      <button class="perfil-tab-btn" data-tab="favorites">
+        ⭐ Meus Filmes Favoritos (<span id="perfil-favs-count">0</span>)
+      </button>
+      <button class="perfil-tab-btn" data-tab="activity">
+        💬 Minha Atividade & Reviews
+      </button>
+    </div>
+
+    <!-- Conteúdo Principal: Form de Edição + Card de Pré-visualização -->
+    <div class="perfil-tab-content active" id="perfil-tab-edit">
+      <div class="perfil-layout-grid">
+        
+        <!-- Formulário Completo de Edição -->
+        <div class="perfil-form-card glass-panel">
+          
+          <form id="perfil-edit-form">
+
+            <!-- Seção 1: Foto e Capa de Perfil -->
+            <div class="perfil-form-section">
+              <h3 class="section-title">
+                <span>📷 Foto de Perfil & Aparência Visual</span>
+              </h3>
+              <p class="section-desc">Personalize a foto que os outros cinéfilos verão no catálogo e nas resenhas.</p>
+
+              <div class="avatar-options-grid">
+                
+                <div class="avatar-option-block" style="text-align: center;">
+                  <label class="opt-label">Sua Foto Atual:</label>
+                  <div class="avatar-preview-box">
+                    <div class="avatar-circle-lg" id="form-avatar-circle-preview">F</div>
+                  </div>
+                  <button type="button" class="btn btn-outline btn-sm mt-2" id="btn-open-photo-adjuster" style="border-radius: var(--radius-pill); font-size: 0.8rem; width: 100%;">
+                    ✂️ Ajustar / Enquadrar
+                  </button>
+                </div>
+
+                <div class="avatar-option-block flex-grow-1">
+                  <label for="input-avatar-url" class="opt-label">Opção A: Enviar Foto do Seu Dispositivo</label>
+                  <div class="file-upload-row mb-3">
+                    <label for="input-upload-avatar-btn" class="btn btn-outline btn-sm">
+                      📁 Escolher Imagem...
+                    </label>
+                    <input type="file" id="input-upload-avatar-btn" accept="image/*" class="hidden-file-input">
+                    <span class="file-chosen-text" id="avatar-filename">Nenhum arquivo selecionado</span>
+                  </div>
+
+                  <label for="input-avatar-url" class="opt-label">Opção B: Cole a URL de uma Imagem da Web</label>
+                  <input type="url" id="input-avatar-url" class="form-input" placeholder="https://exemplo.com/sua-foto.jpg">
+                </div>
+
+              </div>
+
+              <!-- Avatares Predefinidos de Cinema -->
+              <div class="preset-avatars-wrapper mt-3">
+                <label class="opt-label">Ou escolha um Avatar Cinemático:</label>
+                <div class="preset-avatars-row">
+                  <button type="button" class="btn-preset-avatar" data-preset="🎬">🎬</button>
+                  <button type="button" class="btn-preset-avatar" data-preset="🍿">🍿</button>
+                  <button type="button" class="btn-preset-avatar" data-preset="👑">👑</button>
+                  <button type="button" class="btn-preset-avatar" data-preset="🚀">🚀</button>
+                  <button type="button" class="btn-preset-avatar" data-preset="🏆">🏆</button>
+                  <button type="button" class="btn-preset-avatar" data-preset="🐉">🐉</button>
+                  <button type="button" class="btn-preset-avatar" data-preset="⭐">⭐</button>
+                  <button type="button" class="btn-preset-avatar" data-preset="📽️">📽️</button>
+                </div>
+              </div>
+
+              <!-- Opção de Capa de Fundo (Banner) -->
+              <div class="banner-options-block mt-3 p-3 glass-panel" style="border-radius: var(--radius-md); background: rgba(15,23,42,0.4); border: 1px solid rgba(255,255,255,0.08);">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+                  <div>
+                    <label class="opt-label mb-1" style="display: block; margin-bottom: 2px;">🖼️ Foto de Capa (Banner Hero)</label>
+                    <span class="file-chosen-text" id="banner-filename" style="font-size: 0.82rem; color: var(--text-muted);">Altere ou enquadre a imagem de topo do seu perfil.</span>
+                  </div>
+                  <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                    <label for="input-upload-banner-btn" class="btn btn-outline btn-sm" style="font-size: 0.8rem;">
+                      📁 Escolher Capa...
+                    </label>
+                    <input type="file" id="input-upload-banner-btn" accept="image/*" class="hidden-file-input">
+                    <button type="button" class="btn btn-outline btn-sm" id="btn-open-banner-adjuster-form" style="font-size: 0.8rem;">
+                      ✂️ Enquadrar Capa
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Seção 2: Informações Pessoais -->
+            <div class="perfil-form-section mt-4">
+              <h3 class="section-title">
+                <span>👤 Informações Pessoais & Biografia</span>
+              </h3>
+
+              <div class="opt-row-2cols mt-3">
+                <div class="opt-field">
+                  <label for="input-display-name" class="opt-label">Nome de Exibição</label>
+                  <input type="text" id="input-display-name" class="form-input" placeholder="Seu nome ou apelido" required>
+                </div>
+
+                <div class="opt-field">
+                  <label for="input-age" class="opt-label">Idade (Anos)</label>
+                  <input type="number" id="input-age" class="form-input" min="1" max="120" placeholder="Ex: 24">
+                </div>
+              </div>
+
+              <div class="opt-row-2cols mt-3">
+                <div class="opt-field">
+                  <label for="input-username" class="opt-label">Username (@handle)</label>
+                  <input type="text" id="input-username" class="form-input readonly-input" readonly disabled>
+                </div>
+
+                <div class="opt-field">
+                  <label for="input-email" class="opt-label">E-mail de Cadastro</label>
+                  <input type="email" id="input-email" class="form-input" placeholder="seuemail@exemplo.com">
+                </div>
+              </div>
+
+              <div class="opt-field mt-3">
+                <label for="input-bio" class="opt-label">Biografia / Sobre Você</label>
+                <textarea id="input-bio" class="form-input opt-textarea" rows="4" placeholder="Escreva uma breve biografia contando seus diretores prediletos, tipos de filmes que gosta de assistir e suas teorias de cinema..."></textarea>
+              </div>
+            </div>
+
+            <!-- Seção 3: Preferências Cinematográficas -->
+            <div class="perfil-form-section mt-4">
+              <h3 class="section-title">
+                <span>🍿 Preferências Cinematográficas</span>
+              </h3>
+
+              <div class="opt-field mt-3">
+                <label for="input-fav-movies" class="opt-label">Filmes Favoritos</label>
+                <input type="text" id="input-fav-movies" class="form-input" placeholder="Ex: Interestelar, O Poderoso Chefão, Matrix, Duna 2, Se7en">
+                <small class="help-text">Separe os nomes por vírgula para gerar etiquetas de filmes no seu perfil público.</small>
+              </div>
+
+              <!-- Seleção de Gêneros Favoritos -->
+              <div class="opt-field mt-3">
+                <label class="opt-label">Gêneros Favoritos (Selecione os que você mais gosta):</label>
+                <div class="genre-pills-selector" id="genre-pills-selector">
+                  <button type="button" class="genre-pill-btn" data-genre="Ficção Científica">🚀 Ficção Científica</button>
+                  <button type="button" class="genre-pill-btn" data-genre="Terror & Suspense">👻 Terror & Suspense</button>
+                  <button type="button" class="genre-pill-btn" data-genre="Ação & Aventura">💥 Ação & Aventura</button>
+                  <button type="button" class="genre-pill-btn" data-genre="Drama">🎭 Drama</button>
+                  <button type="button" class="genre-pill-btn" data-genre="Animação">🎨 Animação</button>
+                  <button type="button" class="genre-pill-btn" data-genre="Comédia">😄 Comédia</button>
+                  <button type="button" class="genre-pill-btn" data-genre="Policial & Crime">🕵️ Policial & Crime</button>
+                  <button type="button" class="genre-pill-btn" data-genre="Fantasia">🧙 Fantasia</button>
+                  <button type="button" class="genre-pill-btn" data-genre="Romance">❤️ Romance</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Seção 4: Redes Sociais -->
+            <div class="perfil-form-section mt-4">
+              <h3 class="section-title">
+                <span>🌐 Redes Sociais & Links Externos</span>
+              </h3>
+
+              <div class="opt-row-2cols mt-3">
+                <div class="opt-field">
+                  <label for="input-letterboxd" class="opt-label">Letterboxd Username</label>
+                  <div class="input-with-icon">
+                    <span class="input-icon">🎬</span>
+                    <input type="text" id="input-letterboxd" class="form-input" placeholder="ex: marcos_cinema">
+                  </div>
+                </div>
+
+                <div class="opt-field">
+                  <label for="input-instagram" class="opt-label">Instagram Username</label>
+                  <div class="input-with-icon">
+                    <span class="input-icon">📸</span>
+                    <input type="text" id="input-instagram" class="form-input" placeholder="ex: @marcos.mendes">
+                  </div>
+                </div>
+              </div>
+
+              <div class="opt-row-2cols mt-3">
+                <div class="opt-field">
+                  <label for="input-twitter" class="opt-label">Twitter / X Handle</label>
+                  <div class="input-with-icon">
+                    <span class="input-icon">🐦</span>
+                    <input type="text" id="input-twitter" class="form-input" placeholder="ex: @marcos_geek">
+                  </div>
+                </div>
+
+                <div class="opt-field">
+                  <label for="input-youtube" class="opt-label">Canal do YouTube</label>
+                  <div class="input-with-icon">
+                    <span class="input-icon">▶️</span>
+                    <input type="text" id="input-youtube" class="form-input" placeholder="ex: @CanalDoMarcos">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Botões de Ação do Form -->
+            <div class="perfil-form-actions mt-4">
+              <a href="dashboard.html" class="btn btn-outline">
+                Cancelar
+              </a>
+              <button type="submit" class="btn btn-primary btn-glow" id="btn-save-perfil">
+                💾 Salvar Alterações no Perfil
+              </button>
+            </div>
+
+          </form>
+
+        </div>
+
+        <!-- Coluna Direita: Pré-visualização do Perfil Público -->
+        <aside class="perfil-preview-col">
+          
+          <div class="preview-card-sticky glass-panel">
+            
+            <div class="preview-card-header">
+              <span class="preview-badge">👁️ Prévia ao Vivo</span>
+              <h4>Seu Card na Comunidade</h4>
+              <p>Assim é como os outros usuários verão seu perfil no DevCine</p>
+            </div>
+
+            <div class="preview-card-body">
+              
+              <div class="preview-banner-box" id="pv-banner"></div>
+
+              <div class="preview-user-row">
+                <div class="preview-avatar-circle" id="pv-avatar">F</div>
+                <div class="preview-user-text">
+                  <strong class="pv-display-name" id="pv-display-name">Seu Nome</strong>
+                  <span class="pv-handle" id="pv-handle">@usuario</span>
+                  <span class="pv-badge" id="pv-badge">👑 Super Admin</span>
+                </div>
+              </div>
+
+              <div class="preview-info-list mt-3">
+                <div class="pv-info-item">
+                  <span class="pv-label">🎂 Idade:</span>
+                  <strong id="pv-age">Não informada</strong>
+                </div>
+
+                <div class="pv-info-item">
+                  <span class="pv-label">📝 Biografia:</span>
+                  <p class="pv-bio" id="pv-bio">Sua biografia aparecerá aqui em tempo real conforme você digita no formulário...</p>
+                </div>
+
+                <div class="pv-info-item">
+                  <span class="pv-label">🎬 Filmes Favoritos:</span>
+                  <div class="pv-chips-row" id="pv-fav-chips">
+                    <span class="fav-movie-chip">🎬 Cinema</span>
+                  </div>
+                </div>
+
+                <div class="pv-info-item">
+                  <span class="pv-label">🎭 Gêneros:</span>
+                  <div class="pv-chips-row" id="pv-genre-chips">
+                    <span class="genre-chip">🚀 Ficção Científica</span>
+                  </div>
+                </div>
+              </div>
+
+              <hr class="preview-divider">
+
+              <div class="pv-stats-grid">
+                <div class="pv-stat">
+                  <span class="pv-stat-val" id="pv-count-reviews">0</span>
+                  <span class="pv-stat-lbl">Reviews</span>
+                </div>
+                <div class="pv-stat">
+                  <span class="pv-stat-val" id="pv-count-favs">0</span>
+                  <span class="pv-stat-lbl">Favoritos</span>
+                </div>
+                <div class="pv-stat">
+                  <span class="pv-stat-val" id="pv-count-friends">0</span>
+                  <span class="pv-stat-lbl">Amigos</span>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+        </aside>
+
+      </div>
+    </div>
+
+    <!-- Conteúdo Aba 2: Meus Filmes Favoritos -->
+    <div class="perfil-tab-content hidden" id="perfil-tab-favorites">
+      <div class="glass-panel" style="padding: 2rem; border-radius: var(--radius-xl);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 1rem;">
+          <h2 style="font-family: var(--font-heading); color: #fff; font-size: 1.5rem; margin: 0; display: flex; align-items: center; gap: 0.6rem;">
+            ⭐ Filmes que Você Favoritou
+          </h2>
+          <a href="dashboard.html" class="btn btn-outline btn-sm" style="border-radius: var(--radius-pill); font-size: 0.85rem; display: inline-flex; align-items: center; gap: 0.4rem;">
+            🔍 Explorar Catálogo
+          </a>
+        </div>
+        <div class="movie-grid" id="perfil-favorites-grid">
+          <!-- Filmes favoritados -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Conteúdo Aba 3: Minha Atividade & Reviews -->
+    <div class="perfil-tab-content hidden" id="perfil-tab-activity">
+      <div class="glass-panel" style="padding: 2rem;">
+        <h2 style="font-family: var(--font-heading); color: #fff; font-size: 1.5rem; margin-bottom: 1.5rem;">
+          💬 Suas Avaliações e Publicações no BlogFilm
+        </h2>
+        <div id="perfil-activity-list" class="activity-feed-list">
+          <!-- Feed de atividades do próprio usuário -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Conteúdo Aba 4: Carteirinha de Sócio DevCine -->
+    <div class="perfil-tab-content hidden" id="perfil-tab-membership">
+      <div class="glass-panel" style="padding: 2.5rem 2rem; border-radius: var(--radius-xl); max-width: 900px; margin: 0 auto;">
+        
+        <div style="text-align: center; margin-bottom: 2rem;">
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border-radius: 999px; background: rgba(245, 158, 11, 0.15); color: #f59e0b; font-size: 0.8rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0.75rem;">
+            📼 CLUBE DE BENEFÍCIOS EXCLUSIVO
+          </span>
+          <h2 style="font-family: var(--font-heading); color: #fff; font-size: 1.8rem; margin: 0 0 0.5rem;">
+            Carteirinha de Sócio da Locadora
+          </h2>
+          <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
+            Apresente sua carteirinha digital no balcão da DevCine para locações expressas e acumular Pipocas.
+          </p>
+        </div>
+
+        <!-- Card Físico Retrô / VIP -->
+        <div class="membership-card-wrap" style="perspective: 1000px; margin: 0 auto 2.5rem; max-width: 520px;">
+          <div class="vip-member-card" id="vip-member-card" style="position: relative; background: linear-gradient(135deg, #181926 0%, #0d0e15 50%, #1e1b2e 100%); border: 2px solid rgba(245, 158, 11, 0.4); border-radius: 20px; padding: 28px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85), 0 0 35px rgba(245, 158, 11, 0.15); overflow: hidden; color: #fff;">
+            
+            <!-- Brilho de Holograma Retrô -->
+            <div style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle at 30% 30%, rgba(245, 158, 11, 0.12) 0%, rgba(139, 92, 246, 0.08) 35%, transparent 70%); pointer-events: none;"></div>
+            
+            <!-- Linhas de fita magnética / marca d'água -->
+            <div style="position: absolute; right: -20px; bottom: -20px; font-size: 9rem; opacity: 0.04; font-family: var(--font-heading); font-weight: 900; pointer-events: none; user-select: none;">
+              DEV
+            </div>
+
+            <!-- Topo do Cartão -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; position: relative; z-index: 2;">
+              <div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <span style="font-size: 1.4rem;">📼</span>
+                  <span style="font-family: var(--font-heading); font-size: 1.35rem; font-weight: 800; letter-spacing: 1px;">
+                    DEV<span style="color: #f59e0b;">CINE</span>
+                  </span>
+                </div>
+                <span style="font-size: 0.7rem; letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase;">Vídeo Locadora & Clube Cinéfilo</span>
+              </div>
+              <div style="text-align: right;">
+                <span id="member-card-tier" style="display: inline-block; background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; font-weight: 800; font-size: 0.72rem; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.5px;">
+                  👑 SÓCIO VIP OURO
+                </span>
+              </div>
+            </div>
+
+            <!-- Chip do Cartão -->
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 24px; position: relative; z-index: 2;">
+              <div style="width: 48px; height: 36px; border-radius: 6px; background: linear-gradient(135deg, #fbbf24 0%, #b45309 100%); position: relative; overflow: hidden; border: 1px solid rgba(0,0,0,0.3); box-shadow: inset 0 1px 2px rgba(255,255,255,0.4);">
+                <div style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: rgba(0,0,0,0.3);"></div>
+                <div style="position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(0,0,0,0.3);"></div>
+                <div style="position: absolute; top: 25%; bottom: 25%; left: 25%; right: 25%; border: 1px solid rgba(0,0,0,0.25); border-radius: 3px;"></div>
+              </div>
+              <span style="font-size: 1.2rem; opacity: 0.8;" title="Locação por Aproximação / RFID">📶</span>
+            </div>
+
+            <!-- Número da Carteirinha -->
+            <div style="margin-bottom: 20px; position: relative; z-index: 2;">
+              <span style="display: block; font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Número de Matrícula</span>
+              <div id="member-card-number" style="font-family: 'Courier New', Courier, monospace; font-size: 1.35rem; font-weight: 700; letter-spacing: 3px; color: #fde68a; text-shadow: 0 2px 4px rgba(0,0,0,0.8);">
+                DEV-2026-8891
+              </div>
+            </div>
+
+            <!-- Dados do Membro e Validade -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; position: relative; z-index: 2;">
+              <div>
+                <span style="display: block; font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Titular da Fita</span>
+                <strong id="member-card-name" style="font-size: 1rem; color: #fff; text-transform: uppercase; letter-spacing: 0.5px;">Cinéfilo DevCine</strong>
+                <span id="member-card-handle" style="display: block; font-size: 0.78rem; color: #f59e0b;">@cinefilo</span>
+              </div>
+              <div style="text-align: right;">
+                <span style="display: block; font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Validade</span>
+                <span style="font-family: 'Courier New', Courier, monospace; font-size: 0.85rem; font-weight: 700; color: #34d399;">VITALÍCIO</span>
+              </div>
+            </div>
+
+            <!-- Código de Barras Decorativo no Fundo do Cartão -->
+            <div style="margin-top: 22px; padding-top: 14px; border-top: 1px dashed rgba(255,255,255,0.12); display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 2;">
+              <div style="font-family: 'Courier New', Courier, monospace; font-size: 1.25rem; letter-spacing: 5px; color: rgba(255,255,255,0.7); user-select: none;">
+                ||| | ||||| || |||| |||
+              </div>
+              <span style="font-size: 0.75rem; color: #f59e0b; display: flex; align-items: center; gap: 4px;">
+                🍿 <span id="member-card-pipocas">150</span> Pipocas Acumuladas
+              </span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Painel de Benefícios e Ações -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+          <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 1.25rem;">
+            <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⏱️</div>
+            <strong style="color: #fff; display: block; margin-bottom: 0.25rem;">Prazo de 72 Horas</strong>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Alugue suas fitas e aproveite 3 dias inteiros antes de precisar devolver ao balcão.</p>
+          </div>
+          <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 1.25rem;">
+            <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🍿</div>
+            <strong style="color: #fff; display: block; margin-bottom: 0.25rem;">Bônus Pontualidade</strong>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Devolva o filme dentro do prazo e ganhe automaticamente 50 Pipocas para trocar por benefícios.</p>
+          </div>
+          <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 1.25rem;">
+            <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⭐</div>
+            <strong style="color: #fff; display: block; margin-bottom: 0.25rem;">Acervo Exclusivo</strong>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Acesso ilimitado às coleções especiais e fitas clássicas restauradas da locadora.</p>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+          <button type="button" class="btn btn-outline" id="btn-print-member-card" style="border-radius: var(--radius-pill); padding: 0.6rem 1.5rem; display: inline-flex; align-items: center; gap: 8px;">
+            🖨️ Imprimir Carteirinha
+          </button>
+          <a href="terminal-legado.html" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="border-radius: var(--radius-pill); padding: 0.6rem 1.5rem; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; border-color: #3b82f6; color: #60a5fa;">
+            🖥️ Terminal MS-DOS (1995) ↗
+          </a>
+          <a href="dashboard.html" class="btn btn-primary btn-glow" style="border-radius: var(--radius-pill); padding: 0.6rem 1.8rem; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            🎬 Ir Alugar Filmes no Catálogo
+          </a>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal para Ajustar / Enquadrar Foto de Perfil -->
+  <div class="photo-adjust-modal-overlay hidden" id="photo-adjust-modal" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
+    <div class="photo-adjust-modal-card glass-panel">
+      
+      <div class="photo-modal-header">
+        <h3 id="photo-modal-title">✂️ Ajustar e Enquadrar Foto</h3>
+        <button type="button" class="btn-modal-close" id="btn-close-photo-modal" title="Fechar">&times;</button>
+      </div>
+
+      <div class="photo-modal-body">
+        <p class="photo-modal-instruction" id="photo-modal-instruction">💡 Arraste a imagem para mover e use a barra de zoom para enquadrar:</p>
+
+        <!-- Container do Cropper Interativo -->
+        <div class="cropper-viewport-wrapper mode-avatar" id="cropper-viewport-wrapper">
+          <div class="cropper-canvas-box" id="cropper-canvas-box">
+            <img id="cropper-target-img" src="" alt="Sua Imagem" draggable="false">
+          </div>
+          <!-- Guideline mask overlay -->
+          <div class="cropper-mask-overlay" id="cropper-mask-overlay"></div>
+        </div>
+
+        <!-- Controles do Cropper -->
+        <div class="cropper-controls-panel">
+          
+          <!-- Slider Zoom -->
+          <div class="cropper-control-row">
+            <span class="control-label">🔍 Zoom:</span>
+            <button type="button" class="btn-control-step" id="btn-zoom-out" title="Diminuir Zoom">➖</button>
+            <input type="range" id="cropper-zoom-slider" min="0.5" max="3.5" step="0.02" value="1.0" class="cropper-range-input">
+            <button type="button" class="btn-control-step" id="btn-zoom-in" title="Aumentar Zoom">➕</button>
+            <span class="zoom-value-badge" id="zoom-val-text">100%</span>
+          </div>
+
+          <!-- Botões de Ação Visual -->
+          <div class="cropper-action-buttons">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-rotate-left">
+              🔄 Girar -90°
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-rotate-right">
+              🔁 Girar +90°
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-reset-crop">
+              🎯 Centralizar
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="photo-modal-footer">
+        <button type="button" class="btn btn-outline" id="btn-cancel-crop">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-apply-crop">✨ Salvar Foto Ajustada</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Notificações Toast -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Rodapé -->
+  <footer class="minimal-footer">
+    <div class="container footer-row">
+      <span>© 2026 <strong>DevCine</strong> — Seu perfil personalizado no cinema.</span>
+    </div>
+  </footer>
+
+  <script type="module" src="js/perfil.js"></script>
+</body>
+</html>

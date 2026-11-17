@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LexCine — Catálogo & Avaliações de Filmes</title>
+  <title>DevCine — Catálogo & Avaliações de Filmes</title>
   <meta name="description" content="Explore filmes e séries, descubra o que está em alta e veja as avaliações da comunidade. Dê sua própria nota, compartilhe sua opinião e mantenha seus favoritos sempre por perto.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,9 +20,9 @@
       <!-- Brand Logo -->
       <a href="dashboard.html" class="brand-logo" id="dash-logo">
         <span class="logo-icon">
-          <img src="assets/images/popcorn_soda.jpg" alt="LexCine Pipoca e Refrigerante" class="logo-img">
+          <img src="assets/images/popcorn_soda.jpg" alt="DevCine Pipoca e Refrigerante" class="logo-img">
         </span>
-        <span class="logo-text">LEX<span class="highlight">CINE</span></span>
+        <span class="logo-text">DEV<span class="highlight">CINE</span></span>
       </a>
 
       <!-- Barra de Busca Global OMDb -->
@@ -50,23 +50,56 @@
       <!-- Ações do Usuário e Perfil -->
       <div class="user-nav-actions">
         
-        <!-- Botão Abrir Categorias (Mobile / Tablet) -->
-        <button class="btn-sidebar-toggle" id="btn-sidebar-toggle" aria-label="Abrir categorias">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="3" y1="12" x2="21" y2="12"></line>
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <line x1="3" y1="18" x2="21" y2="18"></line>
-          </svg>
-          <span>Categorias</span>
-        </button>
+        <!-- Botão BlogFilm -->
+        <a href="blogfilm.html" class="nav-chip-btn nav-chip-blog" id="btn-goto-blogfilm" title="Ir para o BlogFilm — comunidade de cinema">
+          <span class="blog-live-dot"></span>
+          <span class="chip-icon">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </span>
+          <span class="chip-text">BlogFilm</span>
+        </a>
 
         <!-- Botão Ver Favoritos -->
-        <button class="nav-chip-btn" id="btn-show-favorites" title="Ver meus filmes favoritos">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-          </svg>
-          <span class="chip-text">Favoritos (<span id="fav-count">0</span>)</span>
+        <button class="nav-chip-btn nav-chip-favs" id="btn-show-favorites" title="Ver meus filmes favoritos">
+          <span class="chip-icon">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+          </span>
+          <span class="chip-text">Favoritos</span>
+          <span class="nav-chip-badge fav-badge" id="fav-count">0</span>
         </button>
+
+        <!-- Botão Amigos & Comunidade -->
+        <button class="nav-chip-btn nav-chip-friends" id="btn-show-friends" title="Sua rede de amigos e cinéfilos">
+          <span class="chip-icon">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </span>
+          <span class="chip-text">Amigos</span>
+          <span class="nav-chip-badge friends-badge" id="fav-friends-count">0</span>
+        </button>
+
+        <!-- Botão Meus Filmes Alugados -->
+        <button class="nav-chip-btn nav-chip-rentals" id="btn-show-rentals" title="Meus Filmes Alugados na Locadora">
+          <span class="chip-icon">📼</span>
+          <span class="chip-text">Alugados</span>
+          <span class="nav-chip-badge rental-badge" id="rental-count">0</span>
+        </button>
+
+
+        <!-- Botão Terminal Legado MS-DOS (1995) -->
+        <a href="terminal-legado.html" target="_blank" rel="noopener noreferrer" class="nav-chip-btn nav-chip-dos" id="btn-goto-dos" title="Sistema Antigo da Locadora em MS-DOS / Clipper (1995) (Abre em nova aba)">
+          <span class="chip-icon">🖥️</span>
+          <span class="chip-text">Terminal 1995</span>
+          <span class="nav-chip-badge dos-badge">DOS ↗</span>
+        </a>
 
         <!-- Card de Perfil do Usuário Logado -->
         <div class="user-profile-menu" id="user-profile-menu">
@@ -85,12 +118,69 @@
               <small id="dropdown-status">Cinéfilo Verificado</small>
             </div>
             <hr class="dropdown-divider">
+            <a href="perfil.html" class="dropdown-item" id="btn-view-my-profile" style="text-decoration: none; color: inherit;">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span>Meu Perfil (Editar)</span>
+            </a>
+            <button class="dropdown-item" id="btn-toggle-theme">
+              <span class="theme-icon" id="theme-toggle-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="5"></circle>
+                  <line x1="12" y1="1" x2="12" y2="3"></line>
+                  <line x1="12" y1="21" x2="12" y2="23"></line>
+                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                  <line x1="1" y1="12" x2="3" y2="12"></line>
+                  <line x1="21" y1="12" x2="23" y2="12"></line>
+                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+              </span>
+              <span id="theme-toggle-text">Modo Claro</span>
+            </button>
+            <button class="dropdown-item" id="btn-open-options">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+              <span>Opções</span>
+            </button>
             <button class="dropdown-item" id="btn-filter-my-reviews">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
               </svg>
               Minhas Avaliações
             </button>
+            <a href="blogfilm.html" class="dropdown-item" id="dropdown-blogfilm-link" style="text-decoration: none; color: inherit;">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span>💬 BlogFilm</span>
+            </a>
+            <button class="dropdown-item" id="btn-dropdown-wallet">
+              <span style="font-size: 15px;">🪙</span>
+              <span>Minha Carteira (<strong id="dropdown-wallet-balance" style="color: #34d399;">R$ 35,00</strong>)</span>
+            </button>
+            <button class="dropdown-item" id="btn-dropdown-rentals">
+              <span style="font-size: 15px;">📼</span>
+              <span>Meus Filmes Alugados</span>
+            </button>
+            <a href="perfil.html" class="dropdown-item" style="text-decoration: none; color: inherit;">
+              <span style="font-size: 15px;">🎟️</span>
+              <span>Carteirinha de Sócio DevCine</span>
+            </a>
+            <a href="terminal-legado.html" target="_blank" rel="noopener noreferrer" class="dropdown-item" style="text-decoration: none; color: #60a5fa; font-weight: 600;">
+              <span style="font-size: 15px;">🖥️</span>
+              <span>Terminal Antigo MS-DOS (1995) ↗</span>
+            </a>
+            <button class="dropdown-item hidden" id="btn-dropdown-admin-locadora" style="color: #ffd700;">
+              <span style="font-size: 15px;">👑</span>
+              <span>Painel da Locadora (Admin)</span>
+            </button>
+            <hr class="dropdown-divider">
             <button class="dropdown-item text-danger" id="btn-logout-dash">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -136,6 +226,12 @@
               <span class="sidebar-item-badge" id="cat-all-count">12</span>
             </button>
 
+            <button class="sidebar-item" id="cat-rented" data-category="rented" data-label="Meus Filmes Alugados">
+              <span class="sidebar-item-icon">📼</span>
+              <span>Meus Alugados</span>
+              <span class="sidebar-item-badge" id="cat-rented-count" style="background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; font-weight: 700;">0</span>
+            </button>
+
             <button class="sidebar-item" id="cat-oscar" data-category="oscar" data-query="Academy Award Best Picture" data-label="Indicados ao Oscar">
               <span class="sidebar-item-icon">🏆</span>
               <span>Indicados ao Oscar</span>
@@ -154,11 +250,21 @@
 
           <!-- Seção Gêneros -->
           <div class="sidebar-section">
-            <span class="sidebar-section-label">Gêneros</span>
+            <span class="sidebar-section-label">Gêneros & Coleções</span>
 
             <button class="sidebar-item" id="cat-action" data-category="action" data-query="action" data-label="Ação">
               <span class="sidebar-item-icon">💥</span>
               <span>Ação</span>
+            </button>
+
+            <button class="sidebar-item" id="cat-scifi" data-category="scifi" data-query="sci-fi" data-label="Ficção Científica">
+              <span class="sidebar-item-icon">🚀</span>
+              <span>Ficção Científica</span>
+            </button>
+
+            <button class="sidebar-item" id="cat-superheroes" data-category="superheroes" data-query="superhero" data-label="Super-Heróis">
+              <span class="sidebar-item-icon">🦸</span>
+              <span>Super-Heróis</span>
             </button>
 
             <button class="sidebar-item" id="cat-drama" data-category="drama" data-query="drama" data-label="Drama">
@@ -171,9 +277,33 @@
               <span>Terror</span>
             </button>
 
+            <button class="sidebar-item" id="cat-comedy" data-category="comedy" data-query="comedy" data-label="Comédia">
+              <span class="sidebar-item-icon">😂</span>
+              <span>Comédia</span>
+            </button>
+
+            <button class="sidebar-item" id="cat-anime" data-category="anime" data-query="anime" data-label="Animes">
+              <span class="sidebar-item-icon">🎌</span>
+              <span>Animes</span>
+            </button>
+
             <button class="sidebar-item" id="cat-kids" data-category="kids" data-query="animation family" data-label="Filmes Infantis">
               <span class="sidebar-item-icon">🧒</span>
               <span>Filmes Infantis</span>
+            </button>
+
+            <button class="sidebar-item" id="cat-series" data-category="series" data-query="series" data-label="Séries de TV">
+              <span class="sidebar-item-icon">📺</span>
+              <span>Séries de TV</span>
+            </button>
+          </div>
+
+          <div class="sidebar-section mt-3">
+            <span class="sidebar-section-label">Rede Social</span>
+            <button class="sidebar-item" id="cat-friends-sidebar" data-category="friends" data-label="Amigos & Cinéfilos">
+              <span class="sidebar-item-icon">👥</span>
+              <span>Amigos & Cinéfilos</span>
+              <span class="sidebar-item-badge" id="sidebar-friends-count">4</span>
             </button>
           </div>
 
@@ -188,14 +318,14 @@
       <!-- Conteúdo Principal -->
       <div class="dash-content">
 
-    <!-- Spotlight Banner (Filme em Destaque) -->
+    <!-- Spotlight Banner (Filme em Destaque Rotativo) -->
     <section class="spotlight-banner" id="spotlight-banner">
-      <div class="spotlight-backdrop" id="spotlight-backdrop"></div>
+      <div class="spotlight-backdrop" id="spotlight-backdrop" style="background-image: url('assets/images/interstellar.jpg');"></div>
       <div class="spotlight-overlay"></div>
       
-      <div class="spotlight-content">
+      <div class="spotlight-content" id="spotlight-content">
         <div class="spotlight-badges">
-          <span class="spotlight-badge-gold">✦ Destaque LexCine</span>
+          <span class="spotlight-badge-gold">✦ Destaque DevCine</span>
           <span class="spotlight-badge" id="spotlight-year">2014</span>
           <span class="spotlight-badge" id="spotlight-runtime">169 min</span>
           <span class="spotlight-score" id="spotlight-imdb">★ 8.7 IMDb</span>
@@ -225,6 +355,21 @@
           </button>
         </div>
       </div>
+
+      <!-- Controls do Carrossel do Banner -->
+      <button class="spotlight-nav-btn prev" id="spotlight-prev-btn" title="Filme anterior">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <button class="spotlight-nav-btn next" id="spotlight-next-btn" title="Próximo filme">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+
+      <!-- Indicadores do Carrossel (Dots) -->
+      <div class="spotlight-dots" id="spotlight-dots"></div>
     </section>
 
     <!-- Barra de Filtros e Status da Lista -->
@@ -266,6 +411,64 @@
 
       </div><!-- /dash-content -->
 
+      <!-- Sidebar Direita: Meus Alugados (Locadora DevCine) -->
+      <aside class="rentals-sidebar" id="rentals-sidebar" aria-label="Painel de Filmes Alugados">
+        
+        <!-- Header da Sidebar Direita -->
+        <div class="rentals-sidebar-header">
+          <div class="rentals-sidebar-title-group">
+            <div class="rentals-sidebar-title-row">
+              <span class="rentals-sidebar-icon">📼</span>
+              <h3 class="rentals-sidebar-title">Meus Alugados</h3>
+            </div>
+            <p class="rentals-sidebar-subtitle">Locadora Híbrida 3 Dias</p>
+          </div>
+          <span class="rentals-active-pill" id="sidebar-rentals-count-badge" title="Alugados ativos">0</span>
+        </div>
+
+        <!-- Widget de Saldo Rápido da Carteira -->
+        <div class="sidebar-wallet-card">
+          <div class="sidebar-wallet-left">
+            <span class="sidebar-wallet-label">SALDO DISPONÍVEL</span>
+            <div class="sidebar-wallet-amount" id="sidebar-wallet-balance">R$ 0,00</div>
+          </div>
+          <button type="button" class="btn-sidebar-recharge" id="btn-sidebar-wallet" title="Adicionar saldo via Pix ou Cartão">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Recarregar</span>
+          </button>
+        </div>
+
+        <!-- Cabeçalho de Seção com Link da Estante -->
+        <div class="rentals-sidebar-subheader">
+          <span class="rentals-sidebar-subheader-label">DISPONÍVEIS AGORA</span>
+          <button type="button" class="btn-sidebar-view-all" id="btn-sidebar-open-shelf" title="Abrir Estante Completa">
+            <span>Ver Todos</span>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Lista de Cards de Filmes Alugados -->
+        <div class="sidebar-rentals-list" id="sidebar-rentals-list">
+          <!-- Preenchido dinamicamente via JavaScript -->
+        </div>
+
+        <!-- Dica / Footer da Sidebar -->
+        <div class="rentals-sidebar-footer">
+          <div class="sidebar-info-banner">
+            <span class="sidebar-info-icon">💡</span>
+            <div class="sidebar-info-text">
+              Cada aluguel garante <strong>3 dias (72h)</strong> de acesso ilimitado com devolução automática.
+            </div>
+          </div>
+        </div>
+
+      </aside><!-- /rentals-sidebar -->
+
     </div><!-- /dash-layout -->
 
   </main>
@@ -289,6 +492,18 @@
                 <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
               </svg>
               <span id="modal-fav-text">Salvar nos Favoritos</span>
+            </button>
+            <button class="btn btn-block mt-2 btn-youtube-trailer" id="modal-btn-trailer" style="background: linear-gradient(135deg, #ff0000, #cc0000); color: white; border: none; display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; padding: 10px 16px; border-radius: 8px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; box-shadow: 0 4px 12px rgba(255,0,0,0.3);">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+              </svg>
+              <span>Assistir Trailer (YouTube)</span>
+            </button>
+
+            <!-- Botão de Locação (Locadora) -->
+            <button class="btn btn-block mt-2 btn-rent-action" id="modal-btn-rent">
+              <span>📼</span>
+              <span id="modal-rent-text">Alugar por R$ 6,90 (3 dias)</span>
             </button>
           </div>
 
@@ -331,7 +546,7 @@
 
             <!-- Seção de Avaliação e Crítica do Usuário -->
             <div class="user-review-box">
-              <h3 class="review-box-title">Sua Avaliação no LexCine</h3>
+              <h3 class="review-box-title">Sua Avaliação no DevCine</h3>
               
               <div class="review-stars-select">
                 <span>Dê sua nota:</span>
@@ -350,7 +565,7 @@
                 <textarea 
                   id="user-review-text" 
                   class="form-input review-textarea" 
-                  placeholder="Compartilhe sua opinião sobre este filme com a comunidade LexCine..." 
+                  placeholder="Compartilhe sua opinião sobre este filme com a comunidade DevCine..." 
                   rows="3"
                 ></textarea>
                 <button type="submit" class="btn btn-primary btn-sm mt-2" id="btn-submit-review">
@@ -374,16 +589,1099 @@
     </div>
   </div>
 
+  <!-- Modal de Trailer do Filme (YouTube Integration) -->
+  <div class="modal-backdrop hidden" id="trailer-modal-backdrop" aria-hidden="true" style="z-index: 10000;">
+    <div class="modal-dialog glass-panel trailer-modal-dialog" style="max-width: 860px; width: 92%; padding: 0; overflow: hidden; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+      <div class="trailer-modal-header" style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: rgba(18, 18, 24, 0.95); border-bottom: 1px solid rgba(255,255,255,0.1);">
+        <h3 style="margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 600;">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="#FF0000">
+            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+          </svg>
+          <span id="trailer-modal-title">Trailer do Filme</span>
+        </h3>
+        <button class="modal-close-btn" id="trailer-modal-close" style="position: static; font-size: 1.6rem; line-height: 1; border: none; background: none; color: #fff; cursor: pointer; padding: 4px 8px;">&times;</button>
+      </div>
+      <div class="trailer-iframe-container" style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; background: #000;">
+        <iframe id="trailer-youtube-iframe" style="position: absolute; top:0; left:0; width:100%; height:100%; border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+      <div class="trailer-modal-footer" style="padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; background: rgba(18, 18, 24, 0.9); font-size: 0.88rem; color: rgba(255,255,255,0.7); flex-wrap: wrap; gap: 10px;">
+        <span>🎬 Reprodutor de Trailer Oficial (YouTube Embed API)</span>
+        <a id="trailer-youtube-external-link" href="#" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 500;">
+          Abrir diretamente no YouTube ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Opções do Sistema (Resolução, Som, Legendas) -->
+  <div class="modal-backdrop hidden" id="options-modal-backdrop" aria-hidden="true">
+    <div class="modal-dialog options-modal-dialog glass-panel" id="options-modal">
+      
+      <!-- Cabeçalho do Modal de Opções -->
+      <div class="options-modal-header">
+        <div class="options-header-title">
+          <span class="options-header-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </span>
+          <div>
+            <h2 class="options-title">Opções & Preferências</h2>
+            <p class="options-subtitle">Ajuste resolução, som, legendas e o modo de exibição</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" id="options-modal-close-btn" aria-label="Fechar opções">&times;</button>
+      </div>
+
+      <!-- Abas de Navegação das Opções -->
+      <nav class="options-tabs-nav" aria-label="Abas de Opções">
+        <button class="opt-tab-btn active" data-tab="profile">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>Meu Perfil</span>
+        </button>
+
+        <button class="opt-tab-btn" data-tab="resolution">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span>Resolução de Tela</span>
+        </button>
+
+        <button class="opt-tab-btn" data-tab="sound">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <span>Som & Áudio</span>
+        </button>
+
+        <button class="opt-tab-btn" data-tab="subtitles">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            <line x1="8" y1="9" x2="16" y2="9"></line>
+            <line x1="8" y1="13" x2="13" y2="13"></line>
+          </svg>
+          <span>Legendas</span>
+        </button>
+      </nav>
+
+      <!-- Conteúdo das Abas -->
+      <div class="options-body">
+        
+        <!-- Aba 0: Meu Perfil -->
+        <div class="opt-tab-panel active" id="tab-panel-profile">
+          <div class="opt-group">
+            <label class="opt-group-label">Editar Dados do Seu Perfil</label>
+            <p class="opt-group-desc">Altere sua idade, biografia e filmes favoritos visíveis na comunidade.</p>
+            
+            <div class="opt-row-2cols mt-3">
+              <div class="opt-field">
+                <label for="opt-profile-display-name" class="opt-label">Nome de Exibição</label>
+                <input type="text" id="opt-profile-display-name" class="form-input" placeholder="Seu nome completo ou apelido">
+              </div>
+              <div class="opt-field">
+                <label for="opt-profile-age" class="opt-label">Idade (Anos)</label>
+                <input type="number" id="opt-profile-age" class="form-input" min="1" max="120" placeholder="Ex: 24">
+              </div>
+            </div>
+
+            <div class="opt-field mt-3">
+              <label for="opt-profile-bio" class="opt-label">Biografia / Sobre Você</label>
+              <textarea id="opt-profile-bio" class="form-input opt-textarea" rows="3" placeholder="Conte aos outros cinéfilos sobre você, seus diretores ou gêneros preferidos..."></textarea>
+            </div>
+
+            <div class="opt-field mt-3">
+              <label for="opt-profile-fav-movies" class="opt-label">Filmes Favoritos</label>
+              <input type="text" id="opt-profile-fav-movies" class="form-input" placeholder="Ex: Interestelar, O Poderoso Chefão, Matrix, Duna: Parte 2">
+              <small class="text-muted mt-1 d-block" style="font-size: 0.75rem; color: #94a3b8;">Dica: Separe os nomes dos seus filmes favoritos por vírgula</small>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba 1: Resolução de Tela -->
+        <div class="opt-tab-panel hidden" id="tab-panel-resolution">
+          <div class="opt-group">
+            <label class="opt-group-label">Qualidade de Reprodução</label>
+            <p class="opt-group-desc">Selecione a resolução desejada para streaming e trailers</p>
+            <div class="opt-grid-options">
+              <label class="opt-card-radio">
+                <input type="radio" name="opt-resolution" value="auto" checked>
+                <div class="opt-card-content">
+                  <span class="opt-badge-pill">Automática</span>
+                  <strong>Auto (Recomendado)</strong>
+                  <small>Ajusta conforme a velocidade da internet</small>
+                </div>
+              </label>
+
+              <label class="opt-card-radio">
+                <input type="radio" name="opt-resolution" value="4k">
+                <div class="opt-card-content">
+                  <span class="opt-badge-pill badge-gold">4K UHD</span>
+                  <strong>Ultra HD (2160p)</strong>
+                  <small>Máxima nitidez e suporte a HDR</small>
+                </div>
+              </label>
+
+              <label class="opt-card-radio">
+                <input type="radio" name="opt-resolution" value="1080p">
+                <div class="opt-card-content">
+                  <span class="opt-badge-pill">Full HD</span>
+                  <strong>1080p</strong>
+                  <small>Equilíbrio perfeito de nitidez</small>
+                </div>
+              </label>
+
+              <label class="opt-card-radio">
+                <input type="radio" name="opt-resolution" value="720p">
+                <div class="opt-card-content">
+                  <span class="opt-badge-pill">HD</span>
+                  <strong>720p</strong>
+                  <small>Economia de dados móveis</small>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="opt-row-2cols mt-4">
+            <div class="opt-field">
+              <label for="opt-fps" class="opt-label">Taxa de Quadros (FPS)</label>
+              <select id="opt-fps" class="form-input opt-select">
+                <option value="60">60 FPS — Suavidade Máxima</option>
+                <option value="30">30 FPS — Padrão Web</option>
+                <option value="24" selected>24 FPS — Cinemático Autêntico</option>
+              </select>
+            </div>
+
+            <div class="opt-field">
+              <label for="opt-aspect" class="opt-label">Proporção da Tela</label>
+              <select id="opt-aspect" class="form-input opt-select">
+                <option value="16:9" selected>Widescreen 16:9 (Padrão)</option>
+                <option value="21:9">Ultrawide / Cinema 21:9</option>
+                <option value="fit">Ajustar Automaticamente à Janela</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="opt-row-action mt-4">
+            <div class="opt-action-text">
+              <strong>Modo Tela Cheia</strong>
+              <small>Expandir o DevCine para tela inteira do monitor</small>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-fullscreen">
+              ⛶ Alternar Tela Cheia
+            </button>
+          </div>
+        </div>
+
+        <!-- Aba 2: Som & Áudio -->
+        <div class="opt-tab-panel hidden" id="tab-panel-sound">
+          <div class="opt-group">
+            <div class="opt-range-header">
+              <label for="opt-volume-slider" class="opt-group-label">Volume Principal do Player</label>
+              <span class="opt-value-tag" id="opt-volume-val">80%</span>
+            </div>
+            <div class="opt-slider-row">
+              <span class="slider-icon">🔈</span>
+              <input type="range" id="opt-volume-slider" min="0" max="100" value="80" class="opt-range-input">
+              <span class="slider-icon">🔊</span>
+            </div>
+          </div>
+
+          <div class="opt-audio-test-bar mt-3">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-test-sound">
+              <span>▶</span> Ouvir Teste de Som Cinemático
+            </button>
+            <span class="opt-test-hint" id="opt-audio-hint">Clique para testar o som nos seus alto-falantes</span>
+          </div>
+
+          <div class="opt-group mt-4">
+            <label class="opt-group-label">Perfil de Saída Sonora</label>
+            <div class="opt-grid-options">
+              <label class="opt-card-radio">
+                <input type="radio" name="opt-audio-profile" value="stereo" checked>
+                <div class="opt-card-content">
+                  <span class="opt-badge-pill">2.0</span>
+                  <strong>Estéreo Padrão</strong>
+                  <small>Fones e caixas estéreo normais</small>
+                </div>
+              </label>
+
+              <label class="opt-card-radio">
+                <input type="radio" name="opt-audio-profile" value="surround">
+                <div class="opt-card-content">
+                  <span class="opt-badge-pill badge-gold">5.1</span>
+                  <strong>Surround Virtual</strong>
+                  <small>Imersão 3D e palco sonoro expandido</small>
+                </div>
+              </label>
+
+              <label class="opt-card-radio">
+                <input type="radio" name="opt-audio-profile" value="night">
+                <div class="opt-card-content">
+                  <span class="opt-badge-pill">Modo Noturno</span>
+                  <strong>Diálogos Nítidos</strong>
+                  <small>Realça as vozes e reduz explosões</small>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div class="opt-row-2cols mt-4">
+            <div class="opt-field">
+              <label for="opt-audio-lang" class="opt-label">Idioma Padrão do Áudio</label>
+              <select id="opt-audio-lang" class="form-input opt-select">
+                <option value="pt-BR" selected>Português (Brasil)</option>
+                <option value="en-US">Inglês (Original)</option>
+                <option value="es-ES">Espanhol</option>
+                <option value="fr-FR">Francês</option>
+                <option value="ja-JP">Japonês</option>
+              </select>
+            </div>
+
+            <div class="opt-field opt-switch-field">
+              <div class="opt-switch-text">
+                <label for="opt-audio-boost" class="opt-label mb-0">Normalização de Diálogos</label>
+                <small>Equilibra picos bruscos de volume</small>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="opt-audio-boost" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aba 3: Legendas -->
+        <div class="opt-tab-panel hidden" id="tab-panel-subtitles">
+          <div class="opt-switch-row">
+            <div>
+              <strong class="d-block text-white">Exibir Legendas Automaticamente</strong>
+              <small class="text-muted">Ativar legendas por padrão ao reproduzir títulos</small>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="opt-subs-enabled" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="opt-row-2cols mt-4">
+            <div class="opt-field">
+              <label for="opt-subs-lang" class="opt-label">Idioma da Legenda</label>
+              <select id="opt-subs-lang" class="form-input opt-select">
+                <option value="pt-BR" selected>Português (Brasil)</option>
+                <option value="en-US">Inglês [SDH]</option>
+                <option value="es-ES">Espanhol</option>
+                <option value="fr-FR">Francês</option>
+              </select>
+            </div>
+
+            <div class="opt-field">
+              <label for="opt-subs-size" class="opt-label">Tamanho da Fonte</label>
+              <select id="opt-subs-size" class="form-input opt-select">
+                <option value="small">Pequeno (14px)</option>
+                <option value="medium" selected>Médio (18px — Padrão)</option>
+                <option value="large">Grande (22px)</option>
+                <option value="huge">Extra Grande (28px)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="opt-field mt-3">
+            <label for="opt-subs-style" class="opt-label">Estilo e Cor da Legenda</label>
+            <select id="opt-subs-style" class="form-input opt-select">
+              <option value="yellow-black" selected>Amarelo Cinema com Contorno Preto</option>
+              <option value="white-shadow">Branco Clássico com Sombra Projetada</option>
+              <option value="white-box">Branco com Fundo Preto Semitransparente</option>
+              <option value="high-contrast">Alto Contraste (Amarelo no Preto Total)</option>
+            </select>
+          </div>
+
+          <!-- Prévia ao Vivo da Legenda -->
+          <div class="subs-preview-box mt-4">
+            <div class="subs-preview-header">
+              <span>🎬 Pré-visualização em Tempo Real</span>
+              <span class="subs-preview-tag" id="subs-preview-tag">1080p • Português</span>
+            </div>
+            <div class="subs-preview-screen" id="subs-preview-screen">
+              <div class="subs-preview-bg"></div>
+              <div class="subs-text-display sub-yellow-black sub-size-medium" id="subs-text-display">
+                "O cinema é a escrita moderna cujos caracteres são os homens vivos."
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Rodapé das Opções -->
+      <div class="options-modal-footer">
+        <button type="button" class="btn btn-outline" id="btn-reset-options">
+          Restaurar Padrões
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-save-options">
+          Salvar Preferências
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal de Amigos e Rede de Cinéfilos -->
+  <div class="modal-backdrop hidden" id="friends-modal-backdrop" aria-modal="true" role="dialog">
+    <div class="modal-container friends-modal-container glass-panel">
+      
+      <!-- Cabeçalho do Modal -->
+      <div class="modal-header friends-modal-header">
+        <div class="modal-header-title-group">
+          <span class="modal-badge-icon">👥</span>
+          <div>
+            <h2 class="modal-dialog-title">Rede de Amigos & Cinéfilos</h2>
+            <p class="modal-dialog-subtitle">Conecte-se com quem compartilha a mesma paixão por cinema</p>
+          </div>
+        </div>
+        <button class="modal-close-btn" id="friends-modal-close" aria-label="Fechar modal de amigos">&times;</button>
+      </div>
+
+      <!-- Barra de Ações Rápidas: Adicionar Amigo por Username -->
+      <div class="friends-add-bar">
+        <form class="friends-add-form" id="friends-add-form">
+          <div class="input-with-icon">
+            <span class="input-icon">@</span>
+            <input type="text" id="friends-username-input" class="form-input" placeholder="Digite o @username do amigo (ex: @marcos_cinema)..." required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-add-friend">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <line x1="20" y1="8" x2="20" y2="14"></line>
+              <line x1="17" y1="11" x2="23" y2="11"></line>
+            </svg>
+            <span>Adicionar Amigo</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Navegação das Abas de Amigos -->
+      <div class="friends-tabs-bar">
+        <button class="friends-tab-btn active" id="friends-tab-my" data-tab="my">
+          👥 Meus Amigos (<span id="friends-count-badge-tab">4</span>)
+        </button>
+        <button class="friends-tab-btn" id="friends-tab-requests" data-tab="requests">
+          📩 Solicitações (<span id="friends-requests-count-badge">0</span>)
+        </button>
+        <button class="friends-tab-btn" id="friends-tab-discover" data-tab="discover">
+          ✨ Descobrir Cinéfilos
+        </button>
+        <button class="friends-tab-btn" id="friends-tab-feed" data-tab="feed">
+          🍿 Feed de Atividades
+        </button>
+      </div>
+
+      <!-- Conteúdo das Abas -->
+      <div class="friends-modal-body">
+        
+        <!-- Conteúdo Aba 1: Meus Amigos -->
+        <div class="friends-tab-content active" id="tab-content-my">
+          <div class="friends-grid" id="my-friends-grid"></div>
+        </div>
+
+        <!-- Conteúdo Aba 2: Solicitações Pendentes -->
+        <div class="friends-tab-content hidden" id="tab-content-requests">
+          <div class="friends-grid" id="requests-friends-grid"></div>
+        </div>
+
+        <!-- Conteúdo Aba 3: Descobrir Cinéfilos -->
+        <div class="friends-tab-content hidden" id="tab-content-discover">
+          <div class="friends-grid" id="discover-friends-grid"></div>
+        </div>
+
+        <!-- Conteúdo Aba 4: Feed de Atividades -->
+        <div class="friends-tab-content hidden" id="tab-content-feed">
+          <div class="friends-activity-list" id="friends-activity-list"></div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Floating Chat Widget (Estilo Facebook Messenger) -->
+  <div class="chat-widget-wrapper" id="chat-widget-wrapper">
+    
+    <!-- Janela de Chat Expansível -->
+    <div class="chat-widget-window glass-panel hidden" id="chat-widget-window">
+      
+      <!-- Cabeçalho do Chat -->
+      <div class="chat-header">
+        <div class="chat-active-user-info">
+          <div class="chat-avatar-wrap">
+            <div class="chat-avatar" id="chat-active-avatar" style="background-color: #38bdf8">M</div>
+            <span class="online-indicator online" id="chat-active-status"></span>
+          </div>
+          <div class="chat-user-text">
+            <strong class="chat-user-name" id="chat-active-name">Marcos Silva</strong>
+            <small class="chat-user-handle" id="chat-active-handle">@marcos_cinema</small>
+          </div>
+        </div>
+        <div class="chat-header-actions">
+          <button class="chat-action-btn" id="btn-minimize-chat" title="Minimizar chat">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+          <button class="chat-action-btn" id="btn-close-chat" title="Fechar chat">&times;</button>
+        </div>
+      </div>
+
+      <!-- Carrossel de Amigos no Topo do Chat (Quick Switcher) -->
+      <div class="chat-friends-row" id="chat-friends-row">
+        <!-- Ícones de Amigos com indicador de status -->
+      </div>
+
+      <!-- Área de Mensagens -->
+      <div class="chat-messages-body" id="chat-messages-body">
+        <!-- Balões de Mensagem -->
+      </div>
+
+      <!-- Formulário de Envio -->
+      <form class="chat-input-bar" id="chat-input-form">
+        <!-- Painel Popover de Emojis -->
+        <div class="chat-emoji-panel hidden" id="chat-emoji-panel">
+          <div class="chat-emoji-header">
+            <span>Selecione um Emoji</span>
+          </div>
+          <div class="chat-emoji-grid" id="chat-emoji-grid"></div>
+        </div>
+
+        <button type="button" class="chat-emoji-btn" id="btn-chat-emoji" title="Adicionar emoji">😀</button>
+        <input type="text" id="chat-message-input" class="chat-input-field" placeholder="Escreva uma mensagem..." autocomplete="off" required>
+        <button type="submit" class="btn-chat-send" id="btn-chat-send" title="Enviar mensagem">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+          </svg>
+        </button>
+      </form>
+
+    </div>
+
+    <!-- Botão Flutuante (Floating Launcher) -->
+    <button class="chat-widget-trigger" id="chat-widget-trigger" title="Abrir Chat com Amigos">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+      <span class="chat-badge" id="chat-unread-badge">2</span>
+    </button>
+
+  </div>
+
+  <!-- Modal de Visualização de Perfil de Usuário -->
+  <div class="modal-backdrop hidden" id="user-profile-view-modal" aria-modal="true" role="dialog">
+    <div class="modal-container profile-view-container glass-panel">
+      
+      <!-- Banner de Capa & Avatar -->
+      <div class="profile-view-banner">
+        <button class="modal-close-btn profile-close-btn" id="user-profile-modal-close" aria-label="Fechar perfil">&times;</button>
+        <div class="profile-banner-overlay"></div>
+      </div>
+
+      <div class="profile-view-header">
+        <div class="profile-avatar-wrapper">
+          <div class="profile-avatar-circle" id="upm-avatar">F</div>
+          <span class="profile-online-indicator online" id="upm-online-status"></span>
+        </div>
+
+        <div class="profile-user-titles">
+          <div class="profile-name-row">
+            <h2 class="profile-display-name" id="upm-display-name">Carregando...</h2>
+            <span class="profile-badge-pill" id="upm-badge">Cinéfilo</span>
+          </div>
+          <div class="profile-handle-row">
+            <span class="profile-handle" id="upm-handle">@usuario</span>
+            <span class="profile-dot-separator">•</span>
+            <span class="profile-age-tag" id="upm-age">Idade não informada</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conteúdo do Perfil -->
+      <div class="profile-view-body">
+        
+        <!-- Biografia -->
+        <div class="profile-section">
+          <h4 class="profile-section-title">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            Biografia
+          </h4>
+          <p class="profile-bio-text" id="upm-bio">Nenhuma biografia informada ainda.</p>
+        </div>
+
+        <!-- Filmes Favoritos -->
+        <div class="profile-section">
+          <h4 class="profile-section-title">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+            Filmes Favoritos
+          </h4>
+          <div class="profile-fav-movies-tags" id="upm-fav-movies">
+            <span class="fav-movie-chip">🎬 Cinema & Séries</span>
+          </div>
+        </div>
+
+        <!-- Estatísticas do Cinéfilo -->
+        <div class="profile-stats-grid">
+          <div class="profile-stat-card">
+            <span class="stat-number" id="upm-stat-reviews">0</span>
+            <span class="stat-label">Avaliações</span>
+          </div>
+          <div class="profile-stat-card">
+            <span class="stat-number" id="upm-stat-favorites">0</span>
+            <span class="stat-label">Favoritos</span>
+          </div>
+          <div class="profile-stat-card">
+            <span class="stat-number" id="upm-stat-friends">0</span>
+            <span class="stat-label">Amigos</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Rodapé de Ações -->
+      <div class="profile-view-footer">
+        <button type="button" class="btn btn-outline" id="upm-btn-friend-action">
+          👤 Adicionar Amigo
+        </button>
+        <button type="button" class="btn btn-primary" id="upm-btn-chat">
+          💬 Enviar Mensagem
+        </button>
+        <button type="button" class="btn btn-secondary hidden" id="upm-btn-edit-self">
+          ✏️ Editar Meu Perfil
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAIS DA LOCADORA (CONFIRMAÇÃO, CARTEIRA, ESTANTE & ADMIN)
+       ====================================================================== -->
+
+  <!-- Modal 1: Confirmação de Aluguel na Locadora -->
+  <div class="modal-backdrop hidden" id="rent-confirm-modal-backdrop" aria-modal="true" role="dialog" style="z-index: 10050;">
+    <div class="modal-dialog glass-panel" style="max-width: 500px; width: 92%; padding: 1.75rem; border-radius: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+        <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+          <span>📼</span> Confirmar Locação
+        </h3>
+        <button class="modal-close-btn" id="btn-close-rent-confirm" style="position: static; font-size: 1.4rem;">&times;</button>
+      </div>
+
+      <div style="display: flex; gap: 1rem; align-items: center; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); padding: 12px; border-radius: 10px; margin-bottom: 1.25rem;">
+        <img id="rc-poster-img" src="" alt="Poster" style="width: 60px; height: 85px; object-fit: cover; border-radius: 6px; background: #000;">
+        <div>
+          <h4 id="rc-movie-title" style="margin: 0 0 4px 0; font-size: 1.05rem; font-weight: 700;">Título do Filme</h4>
+          <span id="rc-movie-year" style="font-size: 0.8rem; color: var(--text-muted);">2024</span>
+          <div style="display: flex; align-items: center; gap: 6px; margin-top: 6px;">
+            <span style="background: rgba(245,158,11,0.2); color: #fbbf24; font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; font-weight: 700;">⏳ 3 Dias de Acesso (72h)</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="background: rgba(6, 10, 18, 0.6); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 14px; margin-bottom: 1.25rem; font-size: 0.9rem;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+          <span style="color: var(--text-muted);">Preço do Aluguel:</span>
+          <strong style="color: #fbbf24;" id="rc-rental-price">R$ 6,90</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+          <span style="color: var(--text-muted);">Seu Saldo Atual:</span>
+          <span id="rc-wallet-balance" style="color: #34d399; font-weight: 700;">R$ 35,00</span>
+        </div>
+        <hr style="border: 0; border-top: 1px dashed rgba(255,255,255,0.1); margin: 8px 0;">
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-muted);">Saldo Restante:</span>
+          <strong id="rc-wallet-remaining" style="color: #fff;">R$ 28,10</strong>
+        </div>
+      </div>
+
+      <div id="rc-insufficient-alert" class="hidden" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; padding: 10px 12px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1.25rem;">
+        ⚠️ Saldo insuficiente na carteira para realizar este aluguel.
+        <button type="button" class="btn btn-outline" id="rc-btn-deposit-now" style="width: 100%; margin-top: 8px; padding: 6px; font-size: 0.8rem; border-color: #34d399; color: #34d399;">
+          🪙 Recarregar Carteira Agora
+        </button>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button type="button" class="btn btn-outline" id="btn-cancel-rental" style="flex: 1;">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-rental-submit" style="flex: 2; background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; font-weight: 800; border: none;">
+          Confirmar e Alugar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Carteira Digital & Recargas -->
+  <div class="modal-backdrop hidden" id="wallet-modal-backdrop" aria-modal="true" role="dialog" style="z-index: 10050;">
+    <div class="modal-dialog glass-panel" style="max-width: 480px; width: 92%; padding: 1.75rem; border-radius: 16px; position: relative;">
+      
+      <!-- ETAPA 1: Seleção de Valor e Forma de Pagamento -->
+      <div id="wallet-step-select">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+          <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+            <span>🪙</span> Carteira da Locadora
+          </h3>
+          <button class="modal-close-btn" id="btn-close-wallet" style="position: static; font-size: 1.4rem;">&times;</button>
+        </div>
+
+        <!-- Card Saldo -->
+        <div class="wallet-hero-card">
+          <span style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted);">Saldo Disponível</span>
+          <div class="wallet-balance-huge" id="modal-wallet-balance-val">R$ 35,00</div>
+          <span style="font-size: 0.78rem; color: #34d399;">✓ Saldo pronto para alugar filmes na locadora</span>
+        </div>
+
+        <!-- Recarga de Saldo -->
+        <div style="margin-bottom: 1.25rem;">
+          <label style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); display: block; margin-bottom: 6px;">
+            Escolha o valor de recarga:
+          </label>
+          <div class="wallet-quick-amounts">
+            <button type="button" class="btn-quick-amount" data-amount="15">+ R$ 15,00</button>
+            <button type="button" class="btn-quick-amount selected" data-amount="25">+ R$ 25,00</button>
+            <button type="button" class="btn-quick-amount" data-amount="50">+ R$ 50,00</button>
+            <button type="button" class="btn-quick-amount" data-amount="100">+ R$ 100,00</button>
+          </div>
+
+          <!-- Campo de Valor Personalizado -->
+          <div class="wallet-custom-amount-wrap">
+            <span class="currency-prefix">R$</span>
+            <input type="number" id="wallet-custom-amount-input" min="15" max="250" step="1" value="25" placeholder="Outro valor (15 a 250)" class="wallet-custom-input">
+          </div>
+          <div class="wallet-limit-hint">
+            <span>💡 Mínimo: <strong>R$ 15,00</strong></span>
+            <span>Máximo: <strong>R$ 250,00</strong></span>
+          </div>
+
+          <label style="font-size: 0.82rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); display: block; margin-bottom: 6px;">
+            Forma de Pagamento:
+          </label>
+          <div class="wallet-payment-methods">
+            <div class="payment-method-pill active" id="pay-method-pix" data-method="Pix (Imediato)">
+              <span>⚡ Pix (Imediato)</span>
+            </div>
+            <div class="payment-method-pill" id="pay-method-card" data-method="Cartão de Crédito">
+              <span>💳 Cartão de Crédito</span>
+            </div>
+            <div class="payment-method-pill" id="pay-method-debit" data-method="Cartão de Débito">
+              <span>💳 Cartão de Débito</span>
+            </div>
+            <div class="payment-method-pill" id="pay-method-paypal" data-method="PayPal">
+              <span>🅿️ PayPal</span>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block btn-glow" id="btn-submit-wallet-deposit" style="background: linear-gradient(135deg, #10b981, #059669); border: none; font-weight: 700;">
+            Pagar R$ 25,00 (Pix (Imediato)) ➔
+          </button>
+        </div>
+
+        <!-- Extrato Recente -->
+        <div>
+          <label style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); display: block; margin-bottom: 4px;">
+            Histórico de Movimentações:
+          </label>
+          <div class="wallet-tx-list" id="wallet-transactions-list">
+            <!-- Renderizado via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ETAPA 2: Checkout / Conclusão do Pagamento -->
+      <div id="wallet-step-checkout" class="hidden">
+        
+        <!-- Top Bar do Checkout -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+          <button type="button" class="btn-checkout-back" id="btn-checkout-back" title="Voltar para seleção">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>Voltar</span>
+          </button>
+          <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 6px;">
+            <span>🔒</span> Concluir Pagamento
+          </h3>
+          <button class="modal-close-btn" id="btn-close-checkout" style="position: static; font-size: 1.4rem;">&times;</button>
+        </div>
+
+        <!-- Box de Resumo da Recarga -->
+        <div class="checkout-summary-box">
+          <div class="checkout-summary-row">
+            <span class="checkout-summary-label">Recarga de Saldo</span>
+            <strong class="checkout-summary-val" id="checkout-amount-display">R$ 25,00</strong>
+          </div>
+          <div class="checkout-summary-row">
+            <span class="checkout-summary-label">Método Escolhido</span>
+            <span class="checkout-summary-badge" id="checkout-method-display">⚡ Pix (Imediato)</span>
+          </div>
+          <div class="checkout-summary-row checkout-summary-fee-row">
+            <span>Taxa de Intermediação:</span>
+            <span class="fee-free">Grátis (R$ 0,00)</span>
+          </div>
+        </div>
+
+        <!-- Método 1: PIX -->
+        <div class="checkout-method-view" id="checkout-view-pix">
+          <div class="pix-qr-container">
+            <div class="pix-timer-badge">
+              <span class="pix-timer-dot"></span>
+              <span>Expira em <strong id="pix-countdown-timer">10:00</strong></span>
+            </div>
+            
+            <div class="pix-qr-box">
+              <svg viewBox="0 0 160 160" width="150" height="150" class="pix-qr-svg">
+                <rect width="160" height="160" fill="#ffffff" rx="8"/>
+                <rect x="15" y="15" width="35" height="35" fill="#0b0f17" rx="3"/>
+                <rect x="20" y="20" width="25" height="25" fill="#ffffff" rx="2"/>
+                <rect x="25" y="25" width="15" height="15" fill="#0b0f17"/>
+                
+                <rect x="110" y="15" width="35" height="35" fill="#0b0f17" rx="3"/>
+                <rect x="115" y="20" width="25" height="25" fill="#ffffff" rx="2"/>
+                <rect x="120" y="25" width="15" height="15" fill="#0b0f17"/>
+
+                <rect x="15" y="110" width="35" height="35" fill="#0b0f17" rx="3"/>
+                <rect x="20" y="115" width="25" height="25" fill="#ffffff" rx="2"/>
+                <rect x="25" y="120" width="15" height="15" fill="#0b0f17"/>
+
+                <path d="M55 20h10v5h-10zm20 0h15v5h-15zm-20 15h5v15h-5zm15 5h10v5h-10zm20 5h5v10h-5zm-35 15h15v5h-15zm30 0h10v5h-10zm-30 15h5v15h-5zm15 10h10v5h-10zm25-10h10v15h-10zm-40 20h20v5h-20zm30 5h15v5h-15zm-15 15h10v10h-10zm25 0h10v10h-10zm-65-15h10v5h-10zm0 15h5v10h-5zm75-65h10v10h-10zm-15 15h10v5h-10zm15 15h10v10h-10z" fill="#0b0f17"/>
+                
+                <circle cx="80" cy="80" r="16" fill="#32bcad"/>
+                <path d="M74 80l4 4 8-8" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <span style="font-size: 0.75rem; color: var(--text-muted); text-align: center;">
+              Aponte a câmera do seu app bancário para escanear
+            </span>
+          </div>
+
+          <div style="margin-bottom: 1.25rem;">
+            <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 5px;">
+              Código Pix Copia e Cola:
+            </label>
+            <div class="pix-copy-wrap">
+              <input type="text" readonly id="pix-code-text" value="00020126580014br.gov.bcb.pix0136123e4567-e89b-12d3-a456-4266141740005204000053039865802BR5925LexCine Locadora 3D6009Sao Paulo62070503***6304E8A1" class="pix-copy-input">
+              <button type="button" class="btn-copy-pix" id="btn-copy-pix" title="Copiar Código Pix">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span id="btn-copy-pix-text">Copiar</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-block btn-glow btn-confirm-checkout-pay" id="btn-confirm-pix-pay" style="background: linear-gradient(135deg, #10b981, #059669); border: none; font-weight: 700;">
+            ✅ Já realizei o pagamento Pix
+          </button>
+        </div>
+
+        <!-- Método 2: Cartão de Crédito -->
+        <div class="checkout-method-view hidden" id="checkout-view-credit">
+          <form id="form-checkout-credit" onsubmit="return false;" style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1rem;">
+            <div>
+              <label class="checkout-input-label">Número do Cartão:</label>
+              <div class="checkout-card-input-wrap">
+                <input type="text" id="cc-number" placeholder="4532 •••• •••• 8890" maxlength="19" class="checkout-input" value="4532 8890 1234 5678">
+                <span class="checkout-card-brand-icon">💳</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="checkout-input-label">Nome impresso no Cartão:</label>
+              <input type="text" id="cc-name" placeholder="FLAVIO SILVA" class="checkout-input" style="text-transform: uppercase;" value="FLAVIO SILVA">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <div>
+                <label class="checkout-input-label">Validade:</label>
+                <input type="text" id="cc-expiry" placeholder="12/28" maxlength="5" class="checkout-input" value="12/28">
+              </div>
+              <div>
+                <label class="checkout-input-label">CVV:</label>
+                <input type="password" id="cc-cvv" placeholder="•••" maxlength="4" class="checkout-input" value="888">
+              </div>
+            </div>
+
+            <div>
+              <label class="checkout-input-label">Parcelamento:</label>
+              <select id="cc-installments" class="checkout-input checkout-select">
+                <option value="1">1x à vista (Sem juros)</option>
+                <option value="2">2x sem juros</option>
+                <option value="3">3x sem juros</option>
+              </select>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block btn-glow btn-confirm-checkout-pay" id="btn-confirm-credit-pay" style="background: linear-gradient(135deg, #38bdf8, #0284c7); border: none; font-weight: 700; margin-top: 0.5rem;">
+              🔒 Pagar com Cartão de Crédito
+            </button>
+          </form>
+        </div>
+
+        <!-- Método 3: Cartão de Débito -->
+        <div class="checkout-method-view hidden" id="checkout-view-debit">
+          <form id="form-checkout-debit" onsubmit="return false;" style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1rem;">
+            <div>
+              <label class="checkout-input-label">Selecione seu Banco:</label>
+              <select id="debit-bank" class="checkout-input checkout-select">
+                <option value="nubank">🟣 Nubank</option>
+                <option value="inter">🟠 Banco Inter</option>
+                <option value="itau">🟦 Itaú Unibanco</option>
+                <option value="bradesco">🔴 Bradesco</option>
+                <option value="bb">🟡 Banco do Brasil</option>
+                <option value="santander">🔴 Santander</option>
+                <option value="caixa">🔵 Caixa Econômica</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="checkout-input-label">Número do Cartão de Débito:</label>
+              <input type="text" id="debit-number" placeholder="5412 •••• •••• 9921" maxlength="19" class="checkout-input" value="5412 7701 4452 9921">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+              <div>
+                <label class="checkout-input-label">Validade:</label>
+                <input type="text" id="debit-expiry" placeholder="10/29" maxlength="5" class="checkout-input" value="10/29">
+              </div>
+              <div>
+                <label class="checkout-input-label">CVV:</label>
+                <input type="password" id="debit-cvv" placeholder="•••" maxlength="4" class="checkout-input" value="321">
+              </div>
+            </div>
+
+            <div style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.25); padding: 10px; border-radius: 8px; font-size: 0.75rem; color: #c7d2fe; display: flex; align-items: center; gap: 8px;">
+              <span>🛡️</span>
+              <span>Autenticação segura via 3D Secure / Token no app bancário.</span>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block btn-glow btn-confirm-checkout-pay" id="btn-confirm-debit-pay" style="background: linear-gradient(135deg, #6366f1, #4f46e5); border: none; font-weight: 700; margin-top: 0.5rem;">
+              🔒 Autenticar e Pagar no Débito
+            </button>
+          </form>
+        </div>
+
+        <!-- Método 4: PayPal -->
+        <div class="checkout-method-view hidden" id="checkout-view-paypal">
+          <div class="paypal-checkout-box">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 0.75rem;">
+              <span style="font-size: 1.8rem; font-weight: 900; color: #003087; letter-spacing: -1px;">Pay</span>
+              <span style="font-size: 1.8rem; font-weight: 900; color: #0079c1; letter-spacing: -1px;">Pal</span>
+            </div>
+
+            <p style="font-size: 0.82rem; color: var(--text-muted); text-align: center; margin: 0 0 1rem;">
+              Pague com seu saldo do PayPal ou cartões vinculados sem expor dados financeiros.
+            </p>
+
+            <div style="margin-bottom: 1rem;">
+              <label class="checkout-input-label">Conta PayPal conectada:</label>
+              <input type="email" id="paypal-email" value="flavio@devcine.com" class="checkout-input" placeholder="seu-email@paypal.com">
+            </div>
+
+            <div style="background: rgba(255, 196, 57, 0.1); border: 1px solid rgba(255, 196, 57, 0.3); border-radius: 8px; padding: 10px; font-size: 0.75rem; color: #fde047; display: flex; align-items: center; gap: 8px; margin-bottom: 1rem;">
+              <span>🛡️</span>
+              <span>Transação protegida pelo Programa de Proteção ao Comprador PayPal.</span>
+            </div>
+
+            <button type="button" class="btn btn-block btn-confirm-checkout-pay" id="btn-confirm-paypal-pay" style="background: #ffc439; color: #003087; font-weight: 800; font-size: 0.95rem; border: none; padding: 12px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 14px rgba(255, 196, 57, 0.35); cursor: pointer;">
+              🅿️ Concluir Pagamento com PayPal
+            </button>
+          </div>
+        </div>
+
+        <!-- Overlay de Processamento do Pagamento (Simulação de Gateway) -->
+        <div class="checkout-processing-overlay hidden" id="checkout-processing-overlay">
+          <div class="processing-content">
+            <div class="loading-spinner" style="width: 44px; height: 44px; border-width: 4px; border-top-color: #34d399;"></div>
+            <h4 id="processing-status-title" style="margin: 1rem 0 0.25rem; font-size: 1.1rem; color: #fff;">Conectando ao gateway...</h4>
+            <p id="processing-status-desc" style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">Validando transação com segurança</p>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal 3: Estante de Filmes Alugados -->
+  <div class="modal-backdrop hidden" id="rentals-shelf-modal-backdrop" aria-modal="true" role="dialog" style="z-index: 10040;">
+    <div class="modal-dialog glass-panel" style="max-width: 900px; width: 94%; max-height: 90vh; display: flex; flex-direction: column; padding: 1.75rem; border-radius: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+        <div>
+          <h3 style="margin: 0; font-size: 1.35rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">
+            <span>📼</span> Minha Estante de Alugados
+          </h3>
+          <p style="margin: 4px 0 0; font-size: 0.82rem; color: var(--text-muted);">
+            Seus filmes alugados ficam disponíveis por 3 dias (72 horas) para você assistir quantas vezes quiser.
+          </p>
+        </div>
+        <button class="modal-close-btn" id="btn-close-rentals-shelf" style="position: static; font-size: 1.4rem;">&times;</button>
+      </div>
+
+      <!-- Abas: Ativos vs Histórico -->
+      <div style="display: flex; gap: 10px; margin-bottom: 1rem; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
+        <button type="button" class="btn btn-outline" id="tab-rentals-active" style="padding: 6px 14px; font-size: 0.82rem; border-color: #f59e0b; color: #f59e0b;">
+          ▶ Alugados Ativos (<span id="shelf-active-count">0</span>)
+        </button>
+        <button type="button" class="btn btn-outline" id="tab-rentals-history" style="padding: 6px 14px; font-size: 0.82rem; color: var(--text-muted);">
+          📜 Histórico Completo (<span id="shelf-history-count">0</span>)
+        </button>
+      </div>
+
+      <!-- Container dos Cards -->
+      <div id="shelf-rentals-container" style="flex: 1; overflow-y: auto; padding-right: 6px;">
+        <!-- Renderizado dinamicamente via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Painel Administrativo da Locadora (Super Admin) -->
+  <div class="modal-backdrop hidden" id="locadora-admin-modal-backdrop" aria-modal="true" role="dialog" style="z-index: 10050;">
+    <div class="modal-dialog glass-panel" style="max-width: 840px; width: 94%; max-height: 90vh; overflow-y: auto; padding: 1.75rem; border-radius: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+        <h3 style="margin: 0; font-size: 1.35rem; font-weight: 800; display: flex; align-items: center; gap: 8px; color: #ffd700;">
+          <span>👑</span> Painel de Gestão da Locadora
+        </h3>
+        <button class="modal-close-btn" id="btn-close-locadora-admin" style="position: static; font-size: 1.4rem;">&times;</button>
+      </div>
+
+      <!-- KPIs -->
+      <div class="locadora-admin-kpis">
+        <div class="kpi-card">
+          <span class="kpi-card-label">Total de Locações</span>
+          <span class="kpi-card-val" id="admin-stat-total-rentals">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-card-label">Faturamento Total</span>
+          <span class="kpi-card-val" id="admin-stat-total-revenue" style="color: #34d399;">R$ 0,00</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-card-label">Locações Ativas (Agora)</span>
+          <span class="kpi-card-val" id="admin-stat-active-rentals" style="color: #fbbf24;">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-card-label">Filmes Devolvidos</span>
+          <span class="kpi-card-val" id="admin-stat-returned-rentals">0</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-card-label">Reembolsos (30m)</span>
+          <span class="kpi-card-val" id="admin-stat-refunded-rentals" style="color: #38bdf8;">0</span>
+        </div>
+      </div>
+
+      <!-- Top Filmes & Logs -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;">
+        <div>
+          <h4 style="margin: 0 0 10px; font-size: 0.95rem; text-transform: uppercase; color: var(--text-muted);">🏆 Filmes Mais Alugados</h4>
+          <div id="admin-top-movies-list" style="display: flex; flex-direction: column; gap: 6px;"></div>
+        </div>
+        <div>
+          <h4 style="margin: 0 0 10px; font-size: 0.95rem; text-transform: uppercase; color: var(--text-muted);">🕒 Locações Recentes</h4>
+          <div id="admin-recent-rentals-list" style="max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Notificações Toast -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+
+  <!-- Modal 6: Recibo Térmico de Aluguel (Cupom de Locadora Retrô) -->
+  <div class="modal-backdrop hidden" id="receipt-modal-backdrop" aria-modal="true" role="dialog" style="z-index: 10070;">
+    <div class="modal-dialog glass-panel" style="max-width: 440px; width: 92%; padding: 1.5rem; border-radius: 18px; display: flex; flex-direction: column; align-items: center;">
+      
+      <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <span style="font-size: 0.85rem; font-weight: 700; color: #f59e0b; display: flex; align-items: center; gap: 6px;">
+          🧾 CUPOM FISCAL DA LOCADORA
+        </span>
+        <button class="modal-close-btn" id="btn-close-receipt" style="position: static; font-size: 1.4rem;">&times;</button>
+      </div>
+
+      <!-- Papel Térmico da Impressora -->
+      <div class="thermal-receipt-paper" id="thermal-receipt-content" style="width: 100%; background: #fdfbf7; color: #1a1a1a; font-family: 'Courier New', Courier, monospace; padding: 22px 18px; border-radius: 4px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); font-size: 0.78rem; line-height: 1.4; border-top: 3px dashed #d1c7b7; border-bottom: 3px dashed #d1c7b7;">
+        <!-- Conteúdo preenchido dinamicamente via JS -->
+      </div>
+
+      <div style="display: flex; gap: 8px; width: 100%; margin-top: 1.25rem; flex-wrap: wrap;">
+        <button type="button" class="btn btn-outline" id="btn-close-receipt-bottom" style="flex: 1; min-width: 90px; border-radius: var(--radius-pill); font-size: 0.85rem;">
+          Fechar
+        </button>
+        <button type="button" class="btn btn-outline hidden" id="btn-receipt-refund" style="flex: 1.5; min-width: 140px; border-radius: var(--radius-pill); font-size: 0.82rem; border-color: rgba(56, 189, 248, 0.4); color: #38bdf8;">
+          💰 Pedir Reembolso
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-print-receipt" style="flex: 1.5; min-width: 140px; border-radius: var(--radius-pill); background: #f59e0b; color: #000; font-weight: 800; border: none; font-size: 0.85rem;">
+          🖨️ Imprimir
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Modal 7: Modo VHS Trailer Player -->
+  <div class="modal-backdrop hidden" id="vhs-player-modal-backdrop" aria-modal="true" role="dialog" style="z-index: 10080;">
+    <div class="modal-dialog glass-panel" style="max-width: 860px; width: 94%; padding: 0; border-radius: 18px; overflow: hidden; border: 1px solid rgba(34, 197, 94, 0.4); box-shadow: 0 25px 60px rgba(0,0,0,0.95), 0 0 35px rgba(34, 197, 94, 0.2);">
+      <div style="background: #111; padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.1);">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 1.2rem;">📼</span>
+          <span id="vhs-player-title" style="font-family: var(--font-heading); font-weight: 700; color: #fff; font-size: 1.05rem;">Sessão Fita VHS DevCine</span>
+          <span style="font-size: 0.72rem; padding: 2px 8px; border-radius: 4px; background: #22c55e; color: #000; font-weight: 800;">HI-FI STEREO</span>
+        </div>
+        <button class="modal-close-btn" id="btn-close-vhs-player" style="position: static; font-size: 1.4rem;">&times;</button>
+      </div>
+
+      <!-- Tela com Filtro CRT / VHS -->
+      <div id="vhs-screen-container" style="position: relative; width: 100%; padding-bottom: 56.25%; height: 0; background: #000; overflow: hidden;">
+        <div class="vhs-crt-overlay"></div>
+        <div class="vhs-osd-text" id="vhs-osd-status">PLAY ▶ SP</div>
+        <div class="vhs-channel-text">CH 03</div>
+        <div class="vhs-tape-counter" id="vhs-counter">TAPE 00:14:22</div>
+        <iframe id="vhs-iframe" src="" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+
+      <!-- Controles Retrô da Fita -->
+      <div style="background: #181920; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-vhs-rewind" style="font-size: 0.8rem; font-family: 'Courier New', monospace; font-weight: 800;">
+            ⏪ REBOBINAR FITA
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-vhs-scanlines-toggle" style="font-size: 0.8rem;">
+            📺 Filtro CRT: LIGADO
+          </button>
+        </div>
+        <div style="font-size: 0.75rem; color: #fbbf24; display: flex; align-items: center; gap: 6px;">
+          🏷️ <em>"Por favor, rebobine antes de devolver"</em>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Rodapé do Dashboard -->
   <footer class="minimal-footer">
     <div class="container footer-row">
-      <span>© 2026 <strong>LexCine</strong> — Dados integrados via OMDb API. Feito para quem ama cinema.</span>
+      <span>© 2026 <strong>DevCine</strong> — Dados integrados via OMDb API. Feito para quem ama cinema.</span>
     </div>
   </footer>
 
-  <script src="js/dashboard.js"></script>
+  <script type="module" src="js/dashboard.js"></script>
 </body>
 </html>

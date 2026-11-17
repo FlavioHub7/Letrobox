@@ -1,0 +1,30 @@
+{
+  "name": "letrobox",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FlavioHub7/Letrobox.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/FlavioHub7/Letrobox/issues"
+  },
+  "homepage": "https://github.com/FlavioHub7/Letrobox#readme",
+  "devDependencies": {
+    "vite": "^8.3.3"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.117.3"
+  }
+}

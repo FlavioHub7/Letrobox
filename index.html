@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LexCine — Avaliações, Críticas e Comunidade de Cinema</title>
+  <title>DevCine — Avaliações, Críticas e Comunidade de Cinema</title>
   <meta name="description"
     content="Explore filmes e séries, descubra o que está em alta e veja as avaliações da comunidade. Dê sua própria nota, compartilhe sua opinião e mantenha seus favoritos sempre por perto.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,11 +32,10 @@
     <div class="header-inner container">
       <a href="#" class="brand-logo" id="brand-logo">
         <span class="logo-icon">
-          <img src="assets/images/popcorn_soda.jpg" alt="LexCine Pipoca e Refrigerante" class="logo-img">
+          <img src="assets/images/popcorn_soda.jpg" alt="DevCine Pipoca e Refrigerante" class="logo-img">
         </span>
-        <span class="logo-text">LEX<span class="highlight">CINE</span></span>
+        <span class="logo-text">DEV<span class="highlight">CINE</span></span>
       </a>
-
     </div>
   </header>
 
@@ -72,6 +71,12 @@
           <h2 class="current-movie-name" id="current-movie-title">Interestelar</h2>
           <p class="current-movie-quote" id="current-movie-tagline">"O fim da Terra não será o fim da humanidade." —
             Dir. Christopher Nolan</p>
+          <button class="btn btn-sm mt-3" id="btn-hero-trailer" style="background: linear-gradient(135deg, #ff0000, #cc0000); color: white; border: none; padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 12px rgba(255,0,0,0.3); transition: transform 0.2s;">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+            </svg>
+            <span>Assistir Trailer (YouTube)</span>
+          </button>
         </div>
 
       </section>
@@ -87,7 +92,7 @@
                 <circle cx="12" cy="7" r="4" />
               </svg>
             </div>
-            <h2 class="auth-title" id="auth-title-text">Entrar no LexCine</h2>
+            <h2 class="auth-title" id="auth-title-text">Entrar no DevCine</h2>
             <p class="auth-subtitle" id="auth-sub-text">Acesse sua conta para avaliar e favoritar filmes</p>
           </div>
 
@@ -148,14 +153,14 @@
 
             <div class="form-checkbox-row">
               <label class="checkbox-container">
-                <input type="checkbox" id="remember-me" checked>
+                <input type="checkbox" id="remember-me">
                 <span class="checkmark"></span>
                 <span class="checkbox-label">Lembrar de mim</span>
               </label>
             </div>
 
             <button type="submit" class="btn btn-primary btn-block btn-glow" id="submit-login-btn">
-              <span class="btn-text-content">Entrar no LexCine</span>
+              <span class="btn-text-content">Entrar no DevCine</span>
               <span class="btn-icon">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -226,23 +231,7 @@
               <span class="error-msg" id="reg-username-error"></span>
             </div>
 
-            <!-- 3. Número de Celular -->
-            <div class="form-group">
-              <label for="reg-phone" class="form-label">Número de Celular</label>
-              <div class="input-wrapper">
-                <span class="input-icon">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
-                    <line x1="12" y1="18" x2="12.01" y2="18" />
-                  </svg>
-                </span>
-                <input type="tel" id="reg-phone" name="phone" class="form-input" placeholder="(11) 98765-4321" required
-                  autocomplete="tel" maxlength="15">
-              </div>
-              <span class="error-msg" id="reg-phone-error"></span>
-            </div>
-
-            <!-- 4. Senha -->
+            <!-- 3. Senha -->
             <div class="form-group">
               <label for="reg-password" class="form-label">Senha</label>
               <div class="input-wrapper">
@@ -273,7 +262,7 @@
             </div>
 
             <button type="submit" class="btn btn-primary btn-block btn-glow" id="submit-register-btn">
-              <span class="btn-text-content">Criar Conta & Receber Código</span>
+              <span class="btn-text-content">Criar Minha Conta</span>
               <span class="btn-icon">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
                   <polyline points="20 6 9 17 4 12"></polyline>
@@ -320,50 +309,75 @@
             </div>
           </div>
 
-          <!-- Estado Logado (Simulação Interativa) -->
+          <!-- Estado Logado (Sessão Ativa Detectada) -->
           <div class="auth-logged-in hidden" id="auth-logged-in-state">
             <div class="user-avatar-badge">
               <span class="avatar-initials" id="user-avatar-initials">L</span>
             </div>
-            <h3 class="user-welcome-title">Conta Verificada com Sucesso!</h3>
+            <h3 class="user-welcome-title" id="user-welcome-title">Você já está conectado!</h3>
             <p class="user-welcome-name" id="user-display-name">@cinefilo_lex</p>
-            <div class="verified-phone-chip">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="20 6 9 17 4 12"></polyline>
+            <div class="verified-phone-chip" id="user-role-badge-chip" style="margin-bottom: 1.25rem;">
+              <span id="verified-phone-text">Cinéfilo Ativo</span>
+            </div>
+            <a href="dashboard.html" class="btn btn-primary btn-block btn-glow" id="btn-go-dashboard" style="text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 0.8rem;">
+              <span>Acessar Catálogo</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
               </svg>
-              <span id="verified-phone-text">Celular verificado</span>
-            </div>
-            <div class="user-stats-strip mt-3">
-              <div><strong>0</strong><span>Assistidos</span></div>
-              <div><strong>0</strong><span>Críticas</span></div>
-              <div><strong>0★</strong><span>Favoritos</span></div>
-            </div>
-            <button class="btn btn-outline btn-block mt-3" id="btn-logout">Sair da Conta</button>
+            </a>
+            <button type="button" class="btn btn-outline btn-block" id="btn-logout">Sair / Trocar de Conta</button>
           </div>
 
           <div class="auth-footer">
             <p class="terms-notice">
-              Ao continuar, você concorda com os termos da comunidade <strong>LexCine</strong>.
+              Ao continuar, você concorda com os termos da comunidade <strong>DevCine</strong>.
             </p>
           </div>
 
         </div>
       </section>
 
-    </div>
+    </div><!-- /hero-grid -->
+
   </main>
+
 
   <!-- Rodapé Minimalista -->
   <footer class="minimal-footer">
     <div class="container footer-row">
-      <span>© 2026 <strong>LexCine</strong> — Feito para quem ama cinema.</span>
+      <span>© 2026 <strong>DevCine</strong> — Feito para quem ama cinema.</span>
     </div>
   </footer>
+
+  <!-- Modal de Trailer (YouTube Integration) -->
+  <div class="modal-backdrop hidden" id="trailer-modal-backdrop" aria-hidden="true" style="z-index: 10000;">
+    <div class="modal-dialog glass-panel trailer-modal-dialog" style="max-width: 860px; width: 92%; padding: 0; overflow: hidden; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
+      <div class="trailer-modal-header" style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: rgba(18, 18, 24, 0.95); border-bottom: 1px solid rgba(255,255,255,0.1);">
+        <h3 style="margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 600;">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="#FF0000">
+            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+          </svg>
+          <span id="trailer-modal-title">Trailer do Filme</span>
+        </h3>
+        <button class="modal-close-btn" id="trailer-modal-close" style="position: static; font-size: 1.6rem; line-height: 1; border: none; background: none; color: #fff; cursor: pointer; padding: 4px 8px;">&times;</button>
+      </div>
+      <div class="trailer-iframe-container" style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; background: #000;">
+        <iframe id="trailer-youtube-iframe" style="position: absolute; top:0; left:0; width:100%; height:100%; border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+      <div class="trailer-modal-footer" style="padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; background: rgba(18, 18, 24, 0.9); font-size: 0.88rem; color: rgba(255,255,255,0.7); flex-wrap: wrap; gap: 10px;">
+        <span>🎬 Reprodutor de Trailer Oficial (YouTube Embed API)</span>
+        <a id="trailer-youtube-external-link" href="#" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 500;">
+          Abrir diretamente no YouTube ↗
+        </a>
+      </div>
+    </div>
+  </div>
 
   <!-- Notificações Toast -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
-  <script src="js/app.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 
 </html>
