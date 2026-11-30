@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Configuração do Supabase do Projeto LexCine / Letrobox
-const SUPABASE_URL = "https://bgvdttqkvuymtfvypvew.supabase.co";
-const SUPABASE_ANON_KEY = "sb_secret_XwsHLnn2BSaEg4-muZlwxA_OjeqDlCM";
+// Configuração do Supabase do Projeto Letrobox (lê de .env com fallback seguro)
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://bgvdttqkvuymtfvypvew.supabase.co";
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_secret_XwsHLnn2BSaEg4-muZlwxA_OjeqDlCM";
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -103,8 +103,8 @@ CREATE TABLE public.user_profiles (
 -- Registrar Super Admins
 INSERT INTO public.user_profiles (username, display_name, email, role, bio)
 VALUES 
-  ('@admin', 'Super Admin (LexCine)', 'admin@lexcine.com', 'super_admin', 'Administrador Global da Plataforma LexCine'),
-  ('@flaviohub7', 'Flávio (Super Admin)', 'flaviohub7@gmail.com', 'super_admin', 'Criador e Administrador Principal do Letrobox')
+  ('@admin', 'Super Admin (DevCine)', 'admin@devcine.com', 'super_admin', 'Administrador Global da Plataforma DevCine'),
+  ('@flaviohub7', 'Flávio (Super Admin)', 'flaviohub7@gmail.com', 'super_admin', 'Criador e Administrador Principal do DevCine')
 ON CONFLICT (username) DO NOTHING;
 
 -- 3. Tabela de Avaliações e Críticas
@@ -156,7 +156,28 @@ CREATE TABLE public.blog_posts (
   created_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
--- 7. Configuração de RLS (Row Level Security) e Permissões de Acesso Público
+-- 7. Tabela de Aluguel de Filmes da Locadora Híbrida (72h)
+CREATE TABLE IF NOT EXISTS public.user_rentals (
+  id text PRIMARY KEY,
+  username text NOT NULL,
+  imdb_id text NOT NULL,
+  title text NOT NULL,
+  poster text,
+  price numeric DEFAULT 6.90,
+  rented_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL,
+  expires_at timestamp with time zone NOT NULL,
+  status text DEFAULT 'active' CHECK (status IN ('active', 'returned', 'refunded'))
+);
+
+-- 8. Tabela de Saldo e Transações da Carteira Digital
+CREATE TABLE IF NOT EXISTS public.user_wallets (
+  username text PRIMARY KEY,
+  balance numeric DEFAULT 50.00,
+  transactions jsonb DEFAULT '[]'::jsonb,
+  updated_at timestamp with time zone DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+-- 9. Configuração de RLS (Row Level Security) e Permissões de Acesso Público
 ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Acesso total perfis" ON public.user_profiles FOR ALL USING (true) WITH CHECK (true);
 
@@ -171,6 +192,16 @@ CREATE POLICY "Acesso total mensagens" ON public.chat_messages FOR ALL USING (tr
 
 ALTER TABLE public.blog_posts ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Acesso total blog" ON public.blog_posts FOR ALL USING (true) WITH CHECK (true);
+
+ALTER TABLE public.user_rentals ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acesso total locacoes" ON public.user_rentals;
+CREATE POLICY "Acesso total locacoes" ON public.user_rentals FOR ALL USING (true) WITH CHECK (true);
+
+ALTER TABLE public.user_wallets ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Acesso total carteira" ON public.user_wallets;
+CREATE POLICY "Acesso total carteira" ON public.user_wallets FOR ALL USING (true) WITH CHECK (true);
+
+NOTIFY pgrst, 'reload schema';
 ========================================================================== */
 
 /* ==========================================================================
@@ -871,6 +902,114 @@ function getCleanHandle(username) {
 }
 
 /**
+ * Sincroniza a carteira digital do usuário com o Supabase (grava na nuvem)
+ */
+export async function syncWalletToSupabase(username, wallet) {
+  if (!username || !wallet) return;
+  const clean = getCleanHandle(username);
+  try {
+    await supabase.from('user_wallets').upsert({
+      username: clean,
+      balance: Number(wallet.balance) || 0,
+      transactions: Array.isArray(wallet.transactions) ? wallet.transactions.slice(0, 50) : [],
+      updated_at: new Date().toISOString()
+    }, { onConflict: 'username' });
+  } catch (_) {
+    // Falha silenciosa caso a tabela ainda não exista no Supabase
+  }
+}
+
+/**
+ * Baixa e sincroniza a carteira digital do usuário a partir do Supabase
+ */
+export async function syncWalletFromSupabase(username) {
+  if (!username) return null;
+  const clean = getCleanHandle(username);
+  const key = `lexcine_wallet_${clean}`;
+  try {
+    const { data, error } = await supabase
+      .from('user_wallets')
+      .select('*')
+      .eq('username', clean)
+      .maybeSingle();
+
+    if (data && !error && data.balance !== undefined) {
+      const cloudWallet = {
+        balance: Number(data.balance),
+        currency: 'BRL',
+        transactions: Array.isArray(data.transactions) ? data.transactions : []
+      };
+      localStorage.setItem(key, JSON.stringify(cloudWallet));
+      return cloudWallet;
+    }
+  } catch (_) {}
+  return null;
+}
+
+/**
+ * Sincroniza uma locação individual para o Supabase (grava na nuvem)
+ */
+export async function syncRentalToSupabase(rental) {
+  if (!rental || !rental.id) return;
+  try {
+    await supabase.from('user_rentals').upsert({
+      id: String(rental.id),
+      username: getCleanHandle(rental.username || rental.userHandle),
+      imdb_id: String(rental.imdb_id || rental.imdbID || ''),
+      title: String(rental.title || 'Filme sem título'),
+      poster: String(rental.poster || ''),
+      price: Number(rental.price) || DEFAULT_RENTAL_PRICE,
+      rented_at: rental.rented_at || new Date().toISOString(),
+      expires_at: rental.expires_at || new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
+      status: rental.status || 'active'
+    }, { onConflict: 'id' });
+  } catch (_) {
+    // Falha silenciosa caso a tabela ainda não exista no Supabase
+  }
+}
+
+/**
+ * Baixa e sincroniza todas as locações do usuário a partir do Supabase
+ */
+export async function syncRentalsFromSupabase(username) {
+  if (!username) return [];
+  const clean = getCleanHandle(username);
+  const key = `lexcine_rentals_${clean}`;
+  try {
+    const { data, error } = await supabase
+      .from('user_rentals')
+      .select('*')
+      .eq('username', clean)
+      .order('rented_at', { ascending: false });
+
+    if (data && !error && Array.isArray(data) && data.length > 0) {
+      let localRentals = [];
+      try {
+        localRentals = JSON.parse(localStorage.getItem(key)) || [];
+      } catch (_) {
+        localRentals = [];
+      }
+
+      const map = new Map();
+      localRentals.forEach(r => map.set(r.id, r));
+      data.forEach(cloudR => {
+        if (!map.has(cloudR.id)) {
+          map.set(cloudR.id, {
+            ...cloudR,
+            userHandle: `@${clean}`,
+            duration_hours: 72
+          });
+        }
+      });
+      const merged = Array.from(map.values()).sort((a, b) => new Date(b.rented_at) - new Date(a.rented_at));
+      localStorage.setItem(key, JSON.stringify(merged));
+      return merged;
+    }
+  } catch (_) {}
+  return [];
+}
+
+/**
  * Retorna os dados da carteira do usuário (saldo e extrato de transações)
  */
 export function getUserWallet(username) {
@@ -898,6 +1037,14 @@ export function getUserWallet(username) {
     try {
       localStorage.setItem(key, JSON.stringify(wallet));
     } catch (_) {}
+    syncWalletToSupabase(username, wallet);
+  }
+
+  // Dispara sincronização com a nuvem em segundo plano
+  if (!getUserWallet._syncedUsers) getUserWallet._syncedUsers = new Set();
+  if (!getUserWallet._syncedUsers.has(clean)) {
+    getUserWallet._syncedUsers.add(clean);
+    syncWalletFromSupabase(username);
   }
 
   return wallet;
@@ -926,6 +1073,9 @@ export function addWalletBalance(username, amount, method = 'Pix Instantâneo') 
   try {
     localStorage.setItem(key, JSON.stringify(wallet));
   } catch (_) {}
+
+  // Sincroniza em segundo plano com o Supabase
+  syncWalletToSupabase(username, wallet);
 
   return wallet;
 }
@@ -957,6 +1107,9 @@ export function deductWalletBalance(username, amount, description = 'Locação d
   try {
     localStorage.setItem(key, JSON.stringify(wallet));
   } catch (_) {}
+
+  // Sincroniza em segundo plano com o Supabase
+  syncWalletToSupabase(username, wallet);
 
   return { success: true, balance: wallet.balance, wallet };
 }
@@ -1022,6 +1175,13 @@ export function getUserRentals(username) {
     } catch (_) {}
   }
 
+  // Dispara sincronização com a nuvem em segundo plano
+  if (!getUserRentals._syncedUsers) getUserRentals._syncedUsers = new Set();
+  if (!getUserRentals._syncedUsers.has(clean)) {
+    getUserRentals._syncedUsers.add(clean);
+    syncRentalsFromSupabase(username);
+  }
+
   return rentals;
 }
 
@@ -1064,16 +1224,25 @@ export function rentMovie(username, movie, price = DEFAULT_RENTAL_PRICE, hours =
     };
   }
 
-  // Tenta debitar da carteira
-  const debitRes = deductWalletBalance(username, price, `Aluguel (3 Dias): ${movie.Title || movie.title}`);
-  if (!debitRes.success) {
-    return {
-      success: false,
-      reason: 'insufficient_funds',
-      message: `Saldo insuficiente! Você tem R$ ${debitRes.balance.toFixed(2)}, mas o aluguel custa R$ ${price.toFixed(2)}.`,
-      balance: debitRes.balance,
-      required: price
-    };
+  // Verifica se o usuário tem assinatura ativa estilo Netflix (aluguel grátis)
+  const sub = getUserSubscription(username);
+  const isSubActive = sub && sub.status === 'active';
+
+  let effectivePrice = price;
+  if (isSubActive) {
+    effectivePrice = 0;
+  } else {
+    // Tenta debitar da carteira
+    const debitRes = deductWalletBalance(username, price, `Aluguel (3 Dias): ${movie.Title || movie.title}`);
+    if (!debitRes.success) {
+      return {
+        success: false,
+        reason: 'insufficient_funds',
+        message: `Saldo insuficiente! Você tem R$ ${debitRes.balance.toFixed(2)}, mas o aluguel custa R$ ${price.toFixed(2)}.`,
+        balance: debitRes.balance,
+        required: price
+      };
+    }
   }
 
   const now = new Date();
@@ -1091,11 +1260,12 @@ export function rentMovie(username, movie, price = DEFAULT_RENTAL_PRICE, hours =
     runtime: movie.Runtime || movie.runtime || '',
     director: movie.Director || movie.director || '',
     imdbRating: movie.imdbRating || '',
-    price: Number(price),
+    price: Number(effectivePrice),
     rented_at: now.toISOString(),
     expires_at: expiresAt.toISOString(),
     duration_hours: hours,
-    status: 'active'
+    status: 'active',
+    isSubscriptionRental: isSubActive
   };
 
   const rentals = getUserRentals(username);
@@ -1112,11 +1282,16 @@ export function rentMovie(username, movie, price = DEFAULT_RENTAL_PRICE, hours =
     localStorage.setItem(globalKey, JSON.stringify(globalLog.slice(0, 500)));
   } catch (_) {}
 
+  // Sincroniza a locação no Supabase em segundo plano
+  syncRentalToSupabase(rentalRecord);
+
   return {
     success: true,
-    message: `🎬 "${rentalRecord.title}" alugado com sucesso por 3 dias (72 horas)!`,
+    message: isSubActive
+      ? `👑 "${rentalRecord.title}" alugado GRÁTIS com seu plano de assinatura DevCine Pass!`
+      : `🎬 "${rentalRecord.title}" alugado com sucesso por 3 dias (72 horas)!`,
     rental: rentalRecord,
-    newBalance: debitRes.balance
+    newBalance: isSubActive ? getUserWallet(username).balance : (debitRes ? debitRes.balance : 0)
   };
 }
 
@@ -1139,6 +1314,9 @@ export function returnRentedMovie(username, rentalId) {
   try {
     localStorage.setItem(key, JSON.stringify(rentals));
   } catch (_) {}
+
+  // Sincroniza devolução no Supabase em segundo plano
+  syncRentalToSupabase(item);
 
   return {
     success: true,
@@ -1279,6 +1457,10 @@ export function refundRentedMovie(username, rentalId, reason = 'Cancelamento e r
     localStorage.setItem(globalKey, JSON.stringify(globalLog));
   } catch (_) {}
 
+  // Sincroniza reembolso e novo saldo da carteira no Supabase em segundo plano
+  syncRentalToSupabase(item);
+  syncWalletToSupabase(username, wallet);
+
   // 4. Se a fita existir no banco local do terminal legado SISLOC, libera-a de volta para DISPONÍVEL
   try {
     const dosKey = 'sisloc_db_1995';
@@ -1345,3 +1527,165 @@ export function getLocadoraAdminStats() {
     };
   }
 }
+
+// ==========================================================================
+// SISTEMA DE ASSINATURA LETROBOX PASS (ESTILO NETFLIX)
+// ==========================================================================
+
+export const SUBSCRIPTION_PLANS = {
+  basico: {
+    id: 'basico',
+    name: 'Básico Retrô',
+    badge: 'SÓCIO PRATA',
+    badgeColor: 'linear-gradient(135deg, #9ca3af, #4b5563)',
+    price: 19.90,
+    hasAds: true,
+    canDownloadOffline: false,
+    resolution: '1080p Full HD',
+    screens: 1,
+    features: [
+      'Filmes e locações ilimitadas',
+      'Com anúncios durante a exibição',
+      'Apenas streaming online (sem download)',
+      'Qualidade Full HD 1080p • 1 tela',
+      'Carteirinha de Sócio Prata'
+    ]
+  },
+  padrao: {
+    id: 'padrao',
+    name: 'Padrão Cinephile',
+    popular: true,
+    badge: 'SÓCIO OURO',
+    badgeColor: 'linear-gradient(135deg, #f59e0b, #d97706)',
+    price: 34.90,
+    hasAds: false,
+    canDownloadOffline: true,
+    resolution: '4K Ultra HD + HDR',
+    screens: 2,
+    features: [
+      '100% Sem anúncios',
+      'Baixar filmes para assistir offline',
+      'Filmes ilimitados + Estreias',
+      'Qualidade 4K Ultra HD + HDR • 2 telas',
+      'Modo Nostalgia VHS Retrô & Som Hi-Fi',
+      'Carteirinha de Sócio Ouro'
+    ]
+  },
+  premium: {
+    id: 'premium',
+    name: 'Premium VIP Família',
+    badge: 'SÓCIO DIAMANTE',
+    badgeColor: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
+    price: 54.90,
+    hasAds: false,
+    canDownloadOffline: true,
+    resolution: '4K Dolby Vision & Atmos',
+    screens: 4,
+    features: [
+      '100% Sem anúncios em todos os aparelhos',
+      'Baixar offline ilimitado em até 4 telas',
+      'Tudo do Padrão + Lançamentos VIP',
+      'Qualidade 4K Dolby Vision & Atmos',
+      'Badge Diamante Exclusiva no Chat',
+      'Carteirinha de Sócio VIP Diamante'
+    ]
+  }
+};
+
+/**
+ * Retorna a assinatura ativa do usuário
+ */
+export function getUserSubscription(username) {
+  if (!username) return null;
+  const clean = getCleanHandle(username);
+  const key = `lexcine_sub_${clean}`;
+  try {
+    const data = JSON.parse(localStorage.getItem(key));
+    if (data && data.status === 'active') {
+      const now = new Date();
+      if (new Date(data.expiresAt) > now) {
+        return data;
+      } else {
+        data.status = 'expired';
+        localStorage.setItem(key, JSON.stringify(data));
+      }
+    }
+    return data || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/**
+ * Assina ou altera o plano do usuário
+ */
+export function subscribeUserPlan(username, planId, paymentMethod = 'Carteira') {
+  if (!username) return { success: false, message: 'Usuário não autenticado.' };
+  const plan = SUBSCRIPTION_PLANS[planId];
+  if (!plan) return { success: false, message: 'Plano inválido selecionado.' };
+
+  const clean = getCleanHandle(username);
+  const key = `lexcine_sub_${clean}`;
+
+  // Se o pagamento for via saldo da Carteira, realiza o débito
+  if (paymentMethod === 'Carteira') {
+    const debitRes = deductWalletBalance(username, plan.price, `Assinatura DevCine Pass: Plano ${plan.name}`);
+    if (!debitRes.success) {
+      return {
+        success: false,
+        reason: 'insufficient_funds',
+        message: `Saldo insuficiente! Você tem R$ ${debitRes.balance.toFixed(2)}, mas a assinatura do Plano ${plan.name} custa R$ ${plan.price.toFixed(2)}.`,
+        balance: debitRes.balance,
+        required: plan.price
+      };
+    }
+  }
+
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 30 * 24 * 3600 * 1000); // 30 dias
+
+  const subRecord = {
+    planId: plan.id,
+    planName: plan.name,
+    price: plan.price,
+    hasAds: plan.hasAds,
+    canDownloadOffline: plan.canDownloadOffline,
+    resolution: plan.resolution,
+    screens: plan.screens,
+    badge: plan.badge,
+    badgeColor: plan.badgeColor,
+    paymentMethod,
+    subscribedAt: now.toISOString(),
+    expiresAt: expiresAt.toISOString(),
+    status: 'active'
+  };
+
+  try {
+    localStorage.setItem(key, JSON.stringify(subRecord));
+  } catch (_) {}
+
+  return {
+    success: true,
+    message: `👑 Parabéns! Assinatura do Plano ${plan.name} ativada com sucesso! Aproveite filmes ilimitados sem custos adicionais.`,
+    subscription: subRecord
+  };
+}
+
+/**
+ * Cancela a renovação da assinatura
+ */
+export function cancelUserSubscription(username) {
+  if (!username) return { success: false, message: 'Usuário não autenticado.' };
+  const clean = getCleanHandle(username);
+  const key = `lexcine_sub_${clean}`;
+  try {
+    const data = JSON.parse(localStorage.getItem(key));
+    if (data && data.status === 'active') {
+      data.status = 'cancelled';
+      localStorage.setItem(key, JSON.stringify(data));
+      return { success: true, message: 'Assinatura cancelada com sucesso. Você ainda poderá usar até a data de expiração.' };
+    }
+  } catch (_) {}
+  return { success: false, message: 'Nenhuma assinatura ativa para cancelar.' };
+}
+

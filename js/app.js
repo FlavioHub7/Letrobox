@@ -8,14 +8,15 @@ import { isSuperAdmin, validateSuperAdminPassword, registerUserAccount, verifyUs
 
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Suporte a logout explícito via URL (?logout=true)
+  // Na tela inicial (index.html), sempre exibe o formulário de Login / Criar Conta limpo,
+  // limpando qualquer sessão automática anterior para que qualquer visitante possa logar ou criar conta.
   try {
+    localStorage.removeItem('devcine_user');
+    sessionStorage.removeItem('devcine_user');
+    localStorage.removeItem('lexcine_user');
+    sessionStorage.removeItem('lexcine_user');
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('logout') === 'true') {
-      localStorage.removeItem('devcine_user');
-      sessionStorage.removeItem('devcine_user');
-      localStorage.removeItem('lexcine_user');
-      sessionStorage.removeItem('lexcine_user');
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   } catch (_) {}
@@ -248,7 +249,21 @@ document.addEventListener('DOMContentLoaded', () => {
     'o fabuloso destino de amélie poulain': 'clAWZ_3o5yo',
     'kill bill: vol. 1': '_J4Ufh8K390',
     'terminator 2: judgment day': 'CRRlbK5w8AE',
-    'exterminador do futuro 2': 'CRRlbK5w8AE'
+    'exterminador do futuro 2': 'CRRlbK5w8AE',
+    'transformers': '4UMxTqfZC-0',
+    'transformers: revenge of the fallen': 'fnXzKwUgDhg',
+    'transformers: a vingança dos derrotados': 'fnXzKwUgDhg',
+    'transformers: dark of the moon': '3H8bnKdf654',
+    'transformers: o lado oculto da lua': '3H8bnKdf654',
+    'transformers: age of extinction': 'dYDGqmxMZFI',
+    'transformers: a era da extinção': 'dYDGqmxMZFI',
+    'transformers: the last knight': 'AntcyqJ6nxk',
+    'transformers: o último cavaleiro': 'AntcyqJ6nxk',
+    'bumblebee': 'lcwmDAYt22k',
+    'transformers: rise of the beasts': 'itnqEauWQZM',
+    'transformers: o despertar das feras': 'itnqEauWQZM',
+    'transformers one': 'u2NuUWuwPCM',
+    'transformers: o início': 'u2NuUWuwPCM'
   };
 
   const YOUTUBE_API_KEY = 'AIzaSyCYA1SFX8EF35mTU3Hsh_KCgIxgVs2Fkzc';
@@ -323,28 +338,48 @@ document.addEventListener('DOMContentLoaded', () => {
     return null;
   }
 
+  const trailerTogglePip = document.getElementById('trailer-toggle-pip');
+  const pipBtnText = document.getElementById('pip-btn-text');
+  const trailerLoader = document.getElementById('trailer-loader');
+  const trailerBtnCopyLink = document.getElementById('trailer-btn-copy-link');
+  const trailerBtnWatchMovie = document.getElementById('trailer-btn-watch-movie');
+
   async function openTrailerModal(title, year) {
     if (!title) return;
 
-    if (trailerModalTitle) trailerModalTitle.textContent = `Carregando trailer: ${title}...`;
+    if (trailerModalTitle) trailerModalTitle.textContent = `${title} (${year || 'Trailer'})`;
 
     if (trailerModalBackdrop) {
       trailerModalBackdrop.classList.remove('hidden');
+      trailerModalBackdrop.classList.remove('pip-mode');
+      if (pipBtnText) pipBtnText.textContent = 'Minimizar';
       document.body.style.overflow = 'hidden';
+    }
+
+    if (trailerLoader) {
+      trailerLoader.classList.remove('hidden');
     }
 
     const videoId = await getYouTubeVideoId(title, year);
     const searchQuery = `${title} ${year || ''} trailer oficial dublado brasil`;
-    const externalUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}`;
+    const externalUrl = videoId
+      ? `https://www.youtube.com/watch?v=${videoId}`
+      : `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}`;
 
-    if (trailerModalTitle) trailerModalTitle.textContent = `Trailer Oficial: ${title}`;
+    if (trailerModalTitle) trailerModalTitle.textContent = `${title} (${year || 'Trailer Oficial'})`;
     if (trailerYoutubeExternalLink) trailerYoutubeExternalLink.href = externalUrl;
+    if (trailerBtnWatchMovie) {
+      trailerBtnWatchMovie.href = `dashboard.html?query=${encodeURIComponent(title)}`;
+    }
 
     const embedUrl = videoId 
-      ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&vq=hd1080&hd=1&playsinline=1&cc_load_policy=1&cc_lang_pref=pt-BR&hl=pt-BR`
-      : `https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(searchQuery)}&autoplay=1&vq=hd1080&hd=1&cc_load_policy=1&cc_lang_pref=pt-BR&hl=pt-BR`;
+      ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&vq=hd1080&hd=1&playsinline=1&enablejsapi=1`
+      : `https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(searchQuery)}&autoplay=1&vq=hd1080&hd=1`;
 
     if (trailerYoutubeIframe) {
+      trailerYoutubeIframe.onload = () => {
+        if (trailerLoader) trailerLoader.classList.add('hidden');
+      };
       trailerYoutubeIframe.src = embedUrl;
     }
   }
@@ -352,9 +387,36 @@ document.addEventListener('DOMContentLoaded', () => {
   function closeTrailerModal() {
     if (trailerModalBackdrop) {
       trailerModalBackdrop.classList.add('hidden');
+      trailerModalBackdrop.classList.remove('pip-mode');
+      if (pipBtnText) pipBtnText.textContent = 'Minimizar';
       if (trailerYoutubeIframe) trailerYoutubeIframe.src = '';
       document.body.style.overflow = '';
     }
+  }
+
+  if (trailerTogglePip) {
+    trailerTogglePip.addEventListener('click', () => {
+      if (!trailerModalBackdrop) return;
+      const isPip = trailerModalBackdrop.classList.toggle('pip-mode');
+      if (pipBtnText) {
+        pipBtnText.textContent = isPip ? 'Expandir' : 'Minimizar';
+      }
+      if (isPip) {
+        document.body.style.overflow = '';
+        showToast('🗗 Modo Flutuante ativado! Continue navegando enquanto o trailer toca.', 'info');
+      } else {
+        document.body.style.overflow = 'hidden';
+      }
+    });
+  }
+
+  if (trailerBtnCopyLink) {
+    trailerBtnCopyLink.addEventListener('click', () => {
+      const url = trailerYoutubeExternalLink?.href || window.location.href;
+      navigator.clipboard?.writeText(url).then(() => {
+        showToast('🔗 Link do trailer copiado para a área de transferência!', 'success');
+      }).catch(() => {});
+    });
   }
 
   if (btnHeroTrailer) {
@@ -369,7 +431,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (trailerModalClose) trailerModalClose.addEventListener('click', closeTrailerModal);
   if (trailerModalBackdrop) {
     trailerModalBackdrop.addEventListener('click', (e) => {
-      if (e.target === trailerModalBackdrop) closeTrailerModal();
+      if (e.target === trailerModalBackdrop && !trailerModalBackdrop.classList.contains('pip-mode')) {
+        closeTrailerModal();
+      }
     });
   }
 
@@ -380,8 +444,427 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // --------------------------------------------------------------------------
-  // Alternância das Abas (Entrar vs Criar Conta)
+  // ROLETA CINÉFILA & RECOMENDADOR POR HUMOR ("O Que Assistir Hoje?")
   // --------------------------------------------------------------------------
+  const RECOMMENDER_MOVIES = [
+    {
+      title: 'Interestelar',
+      year: '2014',
+      runtime: '169 min',
+      durationMinutes: 169,
+      rating: '★ 9.2/10',
+      genre: 'Ficção Científica • Drama',
+      moods: ['mindfuck', 'cry'],
+      blurb: 'Uma odisseia espacial e quântica sobre tempo, gravidade e o amor que transcende dimensões.',
+      poster: 'assets/images/interstellar.jpg'
+    },
+    {
+      title: 'A Origem (Inception)',
+      year: '2010',
+      runtime: '148 min',
+      durationMinutes: 148,
+      rating: '★ 8.8/10',
+      genre: 'Ficção Científica • Ação',
+      moods: ['mindfuck', 'action'],
+      blurb: 'Ladrões que entram na mente de pessoas através dos sonhos para plantar uma ideia irreversível.',
+      poster: 'assets/images/inception.jpg'
+    },
+    {
+      title: 'Se7en: Os Sete Crimes Capitais',
+      year: '1995',
+      runtime: '127 min',
+      durationMinutes: 127,
+      rating: '★ 8.6/10',
+      genre: 'Policial • Suspense Psicológico',
+      moods: ['thriller', 'mindfuck'],
+      blurb: 'Dois detetives caçam um serial killer metódico que executa vítimas baseando-se nos 7 pecados capitais.',
+      poster: 'assets/images/seven.jpg'
+    },
+    {
+      title: 'Duna: Parte 2',
+      year: '2024',
+      runtime: '166 min',
+      durationMinutes: 166,
+      rating: '★ 8.9/10',
+      genre: 'Ficção Científica • Ação Épica',
+      moods: ['action', 'magic'],
+      blurb: 'Paul Atreides se une a Chani e aos Fremen em busca de vingança contra os conspiradores que destruíram sua família.',
+      poster: 'assets/images/dune2.jpg'
+    },
+    {
+      title: 'Clube da Luta',
+      year: '1999',
+      runtime: '139 min',
+      durationMinutes: 139,
+      rating: '★ 8.8/10',
+      genre: 'Drama • Suspense Psicológico',
+      moods: ['mindfuck', 'action'],
+      blurb: 'Um funcionário de escritório insone e um fabricante de sabão criam um clube de luta clandestino que sai do controle.',
+      poster: 'assets/images/fightclub.jpg'
+    },
+    {
+      title: 'Gladiador',
+      year: '2000',
+      runtime: '155 min',
+      durationMinutes: 155,
+      rating: '★ 8.5/10',
+      genre: 'Ação • Histórico Épico',
+      moods: ['action', 'cry'],
+      blurb: 'Um ex-general romano jura vingança contra o imperador corrupto que assassinou sua família e o tornou gladiador.',
+      poster: 'assets/images/gladiator.jpg'
+    },
+    {
+      title: 'De Volta Para o Futuro',
+      year: '1985',
+      runtime: '116 min',
+      durationMinutes: 116,
+      rating: '★ 8.5/10',
+      genre: 'Ficção Científica • Comédia',
+      moods: ['funny', 'magic'],
+      blurb: 'Marty McFly é acidentalmente enviado para 1955 em um DeLorean construído pelo excêntrico cientista Doc Brown.',
+      poster: 'assets/images/starwars.jpg'
+    },
+    {
+      title: 'Harry Potter e a Pedra Filosofal',
+      year: '2001',
+      runtime: '152 min',
+      durationMinutes: 152,
+      rating: '★ 7.6/10',
+      genre: 'Fantasia • Aventura Mágica',
+      moods: ['magic', 'funny'],
+      blurb: 'Um garoto órfão descobre no seu 11º aniversário que é um bruxo e é convidado para estudar em Hogwarts.',
+      poster: 'assets/images/harrypotter.jpg'
+    },
+    {
+      title: 'Star Wars: Uma Nova Esperança',
+      year: '1977',
+      runtime: '121 min',
+      durationMinutes: 121,
+      rating: '★ 8.6/10',
+      genre: 'Aventura Espacial • Ficção',
+      moods: ['magic', 'action'],
+      blurb: 'Luke Skywalker se junta a um cavaleiro Jedi, um piloto arrogante e dois dróides para salvar a galáxia da Estrela da Morte.',
+      poster: 'assets/images/starwars.jpg'
+    },
+    {
+      title: 'O Coringa (Joker)',
+      year: '2019',
+      runtime: '122 min',
+      durationMinutes: 122,
+      rating: '★ 8.4/10',
+      genre: 'Drama Psicológico • Suspense',
+      moods: ['thriller', 'cry'],
+      blurb: 'Em Gotham City, o comediante Arthur Fleck é ignorado pela sociedade e inicia uma espiral de loucura e revolta.',
+      poster: 'assets/images/joker.jpg'
+    },
+    {
+      title: 'Oppenheimer',
+      year: '2023',
+      runtime: '180 min',
+      durationMinutes: 180,
+      rating: '★ 8.9/10',
+      genre: 'Biografia • Drama Histórico',
+      moods: ['mindfuck', 'thriller'],
+      blurb: 'A história do físico J. Robert Oppenheimer e o projeto ultrassecreto Manhattan durante o desenvolvimento da bomba atômica.',
+      poster: 'assets/images/oppenheimer.jpg'
+    }
+  ];
+
+  const btnHeaderRoulette = document.getElementById('btn-header-roulette');
+  const btnHeroRoulette = document.getElementById('btn-hero-roulette');
+  const rouletteModalBackdrop = document.getElementById('roulette-modal-backdrop');
+  const rouletteModalClose = document.getElementById('roulette-modal-close');
+  const tabRouletteMood = document.getElementById('tab-roulette-mood');
+  const tabRouletteReel = document.getElementById('tab-roulette-reel');
+  const panelRouletteMood = document.getElementById('panel-roulette-mood');
+  const panelRouletteReel = document.getElementById('panel-roulette-reel');
+  const btnTriggerMoodPick = document.getElementById('btn-trigger-mood-pick');
+  const btnSpinRoulette = document.getElementById('btn-spin-roulette');
+  const rouletteResultCard = document.getElementById('roulette-result-card');
+  const rouletteReelStrip = document.getElementById('roulette-reel-strip');
+  const confettiCanvas = document.getElementById('roulette-confetti-canvas');
+
+  let selectedMood = 'mindfuck';
+  let selectedTime = 'any';
+  let currentResultMovie = null;
+
+  function openRouletteModal(defaultTab = 'mood') {
+    if (!rouletteModalBackdrop) return;
+    rouletteModalBackdrop.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    switchRouletteTab(defaultTab);
+    buildReelStrip();
+  }
+
+  function closeRouletteModal() {
+    if (!rouletteModalBackdrop) return;
+    rouletteModalBackdrop.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  function switchRouletteTab(tab) {
+    if (tab === 'mood') {
+      tabRouletteMood?.classList.add('active');
+      tabRouletteReel?.classList.remove('active');
+      panelRouletteMood?.classList.remove('hidden');
+      panelRouletteReel?.classList.add('hidden');
+    } else {
+      tabRouletteMood?.classList.remove('active');
+      tabRouletteReel?.classList.add('active');
+      panelRouletteMood?.classList.add('hidden');
+      panelRouletteReel?.classList.remove('hidden');
+    }
+  }
+
+  // Seleção de Cartões de Humor
+  document.querySelectorAll('.mood-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.mood-card').forEach((c) => c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedMood = card.getAttribute('data-mood') || 'mindfuck';
+    });
+  });
+
+  // Filtro de Duração
+  document.querySelectorAll('.time-pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.time-pill-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedTime = btn.getAttribute('data-time') || 'any';
+    });
+  });
+
+  function pickMovieByMood() {
+    let pool = RECOMMENDER_MOVIES.filter((m) => m.moods.includes(selectedMood));
+    if (selectedTime === 'short') {
+      const shortPool = pool.filter((m) => m.durationMinutes < 135);
+      if (shortPool.length > 0) pool = shortPool;
+    } else if (selectedTime === 'long') {
+      const longPool = pool.filter((m) => m.durationMinutes >= 135);
+      if (longPool.length > 0) pool = longPool;
+    }
+
+    if (pool.length === 0) pool = RECOMMENDER_MOVIES;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    const matchScores = [95, 97, 98, 99];
+    const matchScore = matchScores[Math.floor(Math.random() * matchScores.length)];
+    displayRouletteResult(chosen, `${matchScore}% Match com seu Humor`);
+    fireConfetti();
+  }
+
+  function displayRouletteResult(movie, badgeText = 'Recomendado para Você') {
+    if (!rouletteResultCard) return;
+    currentResultMovie = movie;
+
+    const posterEl = document.getElementById('result-poster');
+    const badgeEl = document.getElementById('result-match-badge');
+    const titleEl = document.getElementById('result-title');
+    const yearEl = document.getElementById('result-year');
+    const runtimeEl = document.getElementById('result-runtime');
+    const ratingEl = document.getElementById('result-rating');
+    const genreEl = document.getElementById('result-genre');
+    const blurbEl = document.getElementById('result-blurb');
+    const btnRent = document.getElementById('result-btn-rent');
+
+    if (posterEl) {
+      posterEl.src = movie.poster;
+      posterEl.alt = movie.title;
+    }
+    const badgeTextEl = document.getElementById('result-match-text');
+    if (badgeTextEl) {
+      badgeTextEl.textContent = badgeText;
+    } else if (badgeEl) {
+      badgeEl.innerHTML = `
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+        </svg>
+        <span id="result-match-text">${badgeText}</span>
+      `;
+    }
+    if (titleEl) titleEl.textContent = movie.title;
+    if (yearEl) yearEl.textContent = movie.year;
+    if (runtimeEl) runtimeEl.textContent = movie.runtime;
+    if (ratingEl) ratingEl.textContent = movie.rating;
+    if (genreEl) genreEl.textContent = movie.genre;
+    if (blurbEl) blurbEl.textContent = movie.blurb;
+    if (btnRent) btnRent.href = `dashboard.html?query=${encodeURIComponent(movie.title)}`;
+
+    rouletteResultCard.classList.remove('hidden');
+    rouletteResultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // Roleta da Sorte 3D
+  let isSpinning = false;
+  function buildReelStrip() {
+    if (!rouletteReelStrip || rouletteReelStrip.children.length > 0) return;
+    // Cria 40 itens repetidos para permitir giro longo suave
+    const fullReel = [];
+    for (let r = 0; r < 5; r++) {
+      fullReel.push(...RECOMMENDER_MOVIES);
+    }
+
+    rouletteReelStrip.innerHTML = fullReel
+      .map(
+        (m, idx) => `
+      <div class="reel-item" data-index="${idx}" data-title="${m.title}">
+        <img src="${m.poster}" alt="${m.title}" loading="lazy">
+        <span class="reel-item-title">${m.title}</span>
+      </div>
+    `
+      )
+      .join('');
+  }
+
+  function spinReel() {
+    if (isSpinning || !rouletteReelStrip) return;
+    isSpinning = true;
+    buildReelStrip();
+
+    if (btnSpinRoulette) {
+      btnSpinRoulette.disabled = true;
+      btnSpinRoulette.style.opacity = '0.7';
+      btnSpinRoulette.innerHTML = `
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="spin-icon-anim">
+          <line x1="12" y1="2" x2="12" y2="6"></line>
+          <line x1="12" y1="18" x2="12" y2="22"></line>
+          <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+          <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+          <line x1="2" y1="12" x2="6" y2="12"></line>
+          <line x1="18" y1="12" x2="22" y2="12"></line>
+          <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
+          <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
+        </svg>
+        <span>Sorteando Filme...</span>
+      `;
+    }
+
+    const itemWidth = 132; // 120px + 12px gap
+    const randomIndex = Math.floor(Math.random() * RECOMMENDER_MOVIES.length);
+    // Para na 4ª volta
+    const stopIndex = RECOMMENDER_MOVIES.length * 3 + randomIndex;
+    const offset = stopIndex * itemWidth;
+
+    rouletteReelStrip.style.transition = 'transform 4.5s cubic-bezier(0.12, 0.8, 0.2, 1)';
+    rouletteReelStrip.style.transform = `translateX(-${offset}px)`;
+
+    setTimeout(() => {
+      isSpinning = false;
+      const winner = RECOMMENDER_MOVIES[randomIndex];
+      displayRouletteResult(winner, 'Sorteado pela Roleta Cinéfila!');
+      fireConfetti();
+
+      if (btnSpinRoulette) {
+        btnSpinRoulette.disabled = false;
+        btnSpinRoulette.style.opacity = '1';
+        btnSpinRoulette.innerHTML = `
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+          </svg>
+          <span>Girar Novamente</span>
+        `;
+      }
+    }, 4600);
+  }
+
+  // Efeito de Confetes Cinéfilos
+  function fireConfetti() {
+    if (!confettiCanvas) return;
+    const ctx = confettiCanvas.getContext('2d');
+    const width = (confettiCanvas.width = confettiCanvas.offsetWidth || 600);
+    const height = (confettiCanvas.height = confettiCanvas.offsetHeight || 400);
+
+    const particles = [];
+    const colors = ['#f59e0b', '#ef4444', '#38bdf8', '#10b981', '#c084fc', '#ffffff'];
+
+    for (let i = 0; i < 45; i++) {
+      particles.push({
+        x: width / 2,
+        y: height / 2 - 40,
+        vx: (Math.random() - 0.5) * 10,
+        vy: (Math.random() - 0.8) * 12,
+        size: Math.random() * 7 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rotation: Math.random() * 360,
+        vr: (Math.random() - 0.5) * 10,
+        alpha: 1
+      });
+    }
+
+    let frame = 0;
+    function render() {
+      ctx.clearRect(0, 0, width, height);
+      let alive = false;
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.28; // gravidade
+        p.rotation += p.vr;
+        p.alpha -= 0.015;
+
+        if (p.alpha > 0) {
+          alive = true;
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rotation * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+          ctx.restore();
+        }
+      });
+
+      frame++;
+      if (alive && frame < 90) {
+        requestAnimationFrame(render);
+      } else {
+        ctx.clearRect(0, 0, width, height);
+      }
+    }
+    render();
+  }
+
+  // Event Listeners da Roleta
+  if (btnHeaderRoulette) btnHeaderRoulette.addEventListener('click', () => openRouletteModal('mood'));
+  if (btnHeroRoulette) btnHeroRoulette.addEventListener('click', () => openRouletteModal('mood'));
+  if (rouletteModalClose) rouletteModalClose.addEventListener('click', closeRouletteModal);
+  if (tabRouletteMood) tabRouletteMood.addEventListener('click', () => switchRouletteTab('mood'));
+  if (tabRouletteReel) tabRouletteReel.addEventListener('click', () => switchRouletteTab('reel'));
+  if (btnTriggerMoodPick) btnTriggerMoodPick.addEventListener('click', pickMovieByMood);
+  if (btnSpinRoulette) btnSpinRoulette.addEventListener('click', spinReel);
+
+  const resultBtnTrailer = document.getElementById('result-btn-trailer');
+  const resultBtnRetry = document.getElementById('result-btn-retry');
+
+  if (resultBtnTrailer) {
+    resultBtnTrailer.addEventListener('click', () => {
+      if (currentResultMovie) {
+        closeRouletteModal();
+        openTrailerModal(currentResultMovie.title, currentResultMovie.year);
+      }
+    });
+  }
+
+  if (resultBtnRetry) {
+    resultBtnRetry.addEventListener('click', () => {
+      if (tabRouletteReel?.classList.contains('active')) {
+        spinReel();
+      } else {
+        pickMovieByMood();
+      }
+    });
+  }
+
+  if (rouletteModalBackdrop) {
+    rouletteModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === rouletteModalBackdrop) closeRouletteModal();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && rouletteModalBackdrop && !rouletteModalBackdrop.classList.contains('hidden')) {
+      closeRouletteModal();
+    }
+  });
   const tabLogin = document.getElementById('tab-login');
   const tabRegister = document.getElementById('tab-register');
   const loginForm = document.getElementById('login-form');

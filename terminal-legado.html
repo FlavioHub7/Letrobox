@@ -3,11 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SISLOC 1995 — Terminal Legado MS-DOS da Locadora | DevCine</title>
+  <title>DevCine — Terminal Retrô 1995</title>
   <meta name="description" content="Sistema operacional retrô MS-DOS / Clipper de 1995 para gerenciamento de locadora de fitas VHS, com sincronização para DevCine Cloud.">
+  
+  <!-- PWA & Mobile Web App Settings -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b0f19">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DevCine">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/terminal.css">
 </head>
 <body class="dos-body theme-clipper">
@@ -90,6 +101,8 @@
     </div>
   </div>
 
+  <script type="module" src="js/pwa.js"></script>
   <script type="module" src="js/terminal.js"></script>
+  <script type="module" src="js/interactive-bg.js"></script>
 </body>
 </html>

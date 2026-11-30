@@ -1,7 +1,8 @@
 import { 
   getUserProfile, 
   updateUserProfile, 
-  isSuperAdmin 
+  isSuperAdmin,
+  getUserSubscription
 } from './db.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -431,10 +432,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (cardNumber) cardNumber.textContent = `DEV-2026-${memberNum}`;
     if (cardPipocas) cardPipocas.textContent = pipocas.toLocaleString('pt-BR');
 
+    const sub = getUserSubscription(currentUser.username);
+    const isSubActive = sub && sub.status === 'active';
+
     if (cardTier) {
       if (isUserSuperAdmin) {
         cardTier.textContent = '👑 SUPER ADMIN LOCADORA';
         cardTier.style.background = 'linear-gradient(135deg, #ef4444, #b91c1c)';
+        cardTier.style.color = '#fff';
+      } else if (isSubActive && sub.planId === 'premium') {
+        cardTier.textContent = '💎 SÓCIO VIP DIAMANTE (PASS)';
+        cardTier.style.background = 'linear-gradient(135deg, #06b6d4, #3b82f6)';
+        cardTier.style.color = '#fff';
+      } else if (isSubActive && sub.planId === 'padrao') {
+        cardTier.textContent = '⭐ SÓCIO VIP OURO (PASS)';
+        cardTier.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+        cardTier.style.color = '#000';
+      } else if (isSubActive && sub.planId === 'basico') {
+        cardTier.textContent = '📼 SÓCIO PRATA (PASS)';
+        cardTier.style.background = 'linear-gradient(135deg, #9ca3af, #4b5563)';
         cardTier.style.color = '#fff';
       } else if (rentalsCount >= 5) {
         cardTier.textContent = '💎 SÓCIO VIP DIAMANTE';
@@ -480,7 +496,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       grid.innerHTML = favs.map((m, idx) => {
-        const posterUrl = m.Poster && m.Poster !== 'N/A' ? m.Poster : 'assets/images/popcorn_soda.jpg';
+        let posterUrl = m.Poster && m.Poster !== 'N/A' ? m.Poster : 'assets/images/popcorn_soda.jpg';
+        const normTitle = (m.Title || m.title || '').toLowerCase().trim();
+        if (m.imdbID === 'tt0114369' || m.imdbID === 'tt5883564' || normTitle === 'se7en' || normTitle === 'seven' || normTitle.includes('se7en')) {
+          posterUrl = 'assets/images/seven.jpg';
+        }
         const ratingStr = m.imdbRating || m.Rating || '8.5';
         const yearStr = m.Year || m.year || 'Cinema';
         const titleStr = m.Title || m.title || 'Filme Favorito';
@@ -488,7 +508,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         return `
           <div class="fav-movie-card glass-panel" data-movie-id="${m.imdbID || m.id || idx}">
             <div class="fav-poster-wrap">
-              <img src="${posterUrl}" alt="${titleStr}" class="fav-poster-img" loading="lazy">
+              <img src="${posterUrl}" alt="${titleStr}" class="fav-poster-img" loading="lazy" onerror="this.onerror=null; this.src='assets/images/popcorn_soda.jpg';">
               <span class="fav-badge-star" title="Filme Favorito">⭐</span>
               <button type="button" class="btn-remove-fav" data-index="${idx}" title="Remover dos favoritos">&times;</button>
               <div class="fav-poster-overlay">

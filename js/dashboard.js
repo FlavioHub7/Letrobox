@@ -28,8 +28,13 @@ import {
   REFUND_TIME_LIMIT_MINUTES,
   getLocadoraAdminStats,
   DEFAULT_RENTAL_PRICE,
-  DEFAULT_RENTAL_DURATION_HOURS
+  DEFAULT_RENTAL_DURATION_HOURS,
+  SUBSCRIPTION_PLANS,
+  getUserSubscription,
+  subscribeUserPlan,
+  cancelUserSubscription
 } from './db.js';
+import sounds from './sound-effects.js';
 
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -84,14 +89,14 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  // Verifica e força privilégios de Super Admin se aplicável
+  // Verifica e aplica privilégios de Super Admin se aplicável (mantendo apenas na sessão atual)
   if (isSuperAdmin(currentUser.username) || isSuperAdmin(currentUser.email) || currentUser.role === 'super_admin') {
     currentUser.role = 'super_admin';
     currentUser.isSuperAdmin = true;
     currentUser.badge = '👑 SUPER ADMIN';
     try {
-      localStorage.setItem('devcine_user', JSON.stringify(currentUser));
-      localStorage.setItem('lexcine_user', JSON.stringify(currentUser));
+      sessionStorage.setItem('devcine_user', JSON.stringify(currentUser));
+      sessionStorage.setItem('lexcine_user', JSON.stringify(currentUser));
     } catch (_) {}
   }
 
@@ -101,7 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const userAvatarBadgeEl = document.getElementById('user-avatar-badge');
 
   const adminBadgeHtml = currentUser.isSuperAdmin
-    ? ` <span class="super-admin-badge" style="background: linear-gradient(135deg, #FFD700, #FF8C00); color: #000; font-weight: 800; font-size: 0.68rem; padding: 2px 8px; border-radius: 12px; margin-left: 6px; letter-spacing: 0.5px; box-shadow: 0 0 10px rgba(255, 215, 0, 0.4); display: inline-block; vertical-align: middle;">👑 SUPER ADMIN</span>`
+    ? ` <span class="super-admin-badge">ADMIN</span>`
     : '';
 
   if (dashUsernameEl) {
@@ -131,7 +136,53 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
   }
+  function renderMiniMembershipCard() {
+    const cardUser = document.getElementById('mini-card-username');
+    const cardMatr = document.getElementById('mini-card-matr');
+    const cardTier = document.getElementById('mini-card-tier');
+    const cardElem = document.getElementById('mini-member-card');
+
+    const cleanUser = cleanUserHandle((currentUser && currentUser.username) ? currentUser.username : 'cinefilo');
+    let hash = 0;
+    for (let i = 0; i < cleanUser.length; i++) {
+      hash = (hash << 5) - hash + cleanUser.charCodeAt(i);
+      hash |= 0;
+    }
+    const memberNum = Math.abs(hash % 90000) + 10000;
+
+    if (cardUser) cardUser.textContent = currentUser.username.startsWith('@') ? currentUser.username : `@${currentUser.username}`;
+    if (cardMatr) cardMatr.textContent = `DEV-2026-${memberNum}`;
+
+    const sub = typeof getUserSubscription === 'function' ? getUserSubscription(currentUser.username) : null;
+    const isSubActive = sub && sub.status === 'active';
+
+    if (cardTier) {
+      if (currentUser.isSuperAdmin || isSuperAdmin(currentUser.username)) {
+        cardTier.textContent = '👑 SUPER ADMIN';
+        cardTier.className = 'mini-card-tier-badge tier-admin';
+        if (cardElem) cardElem.className = 'mini-member-card card-admin';
+      } else if (isSubActive && sub.planId === 'premium') {
+        cardTier.textContent = '💎 VIP DIAMANTE';
+        cardTier.className = 'mini-card-tier-badge tier-diamond';
+        if (cardElem) cardElem.className = 'mini-member-card card-diamond';
+      } else if (isSubActive && sub.planId === 'padrao') {
+        cardTier.textContent = '⭐ SÓCIO OURO';
+        cardTier.className = 'mini-card-tier-badge tier-gold';
+        if (cardElem) cardElem.className = 'mini-member-card card-gold';
+      } else if (isSubActive && sub.planId === 'basico') {
+        cardTier.textContent = '🎟️ SÓCIO PRATA';
+        cardTier.className = 'mini-card-tier-badge tier-silver';
+        if (cardElem) cardElem.className = 'mini-member-card card-silver';
+      } else {
+        cardTier.textContent = '🎞️ MEMBRO CLUBE';
+        cardTier.className = 'mini-card-tier-badge tier-bronze';
+        if (cardElem) cardElem.className = 'mini-member-card card-bronze';
+      }
+    }
+  }
+
   renderHeaderUserAvatar();
+  renderMiniMembershipCard();
 
   // Logout
   const btnLogoutDash = document.getElementById('btn-logout-dash');
@@ -528,7 +579,25 @@ document.addEventListener('DOMContentLoaded', () => {
   function getFavorites() {
     try {
       const userKey = `lexcine_favorites_${cleanUserHandle(currentUser ? currentUser.username : '')}`;
-      return JSON.parse(localStorage.getItem(userKey)) || [];
+      let favs = JSON.parse(localStorage.getItem(userKey)) || [];
+      let changed = false;
+      favs = favs.map((f) => {
+        if (f.imdbID === 'tt5883564' || (f.Title && f.Title.toLowerCase() === 'se7en')) {
+          changed = true;
+          return {
+            ...f,
+            imdbID: 'tt0114369',
+            Title: 'Se7en',
+            Year: '1995',
+            Poster: 'assets/images/seven.jpg'
+          };
+        }
+        return f;
+      });
+      if (changed) {
+        localStorage.setItem(userKey, JSON.stringify(favs));
+      }
+      return favs;
     } catch {
       return [];
     }
@@ -555,7 +624,7 @@ document.addEventListener('DOMContentLoaded', () => {
         Title: movie.Title,
         Year: movie.Year,
         Type: movie.Type || 'movie',
-        Poster: movie.Poster
+        Poster: getMoviePoster(movie)
       });
       setFavorites(favs);
       showToast(`⭐ Adicionado aos favoritos: ${movie.Title}`, 'success');
@@ -610,6 +679,9 @@ document.addEventListener('DOMContentLoaded', () => {
   function getUserRating(imdbID) {
     try {
       const ratings = JSON.parse(localStorage.getItem('lexcine_user_ratings')) || {};
+      if (imdbID === 'tt0114369' && !ratings[imdbID] && ratings['tt5883564']) {
+        return ratings['tt5883564'];
+      }
       return ratings[imdbID] || 0;
     } catch {
       return 0;
@@ -640,12 +712,23 @@ document.addEventListener('DOMContentLoaded', () => {
   const searchClearBtn = document.getElementById('search-clear-btn');
   const filterPills = document.querySelectorAll('.filter-pill');
 
+  // Atalho global de teclado Ctrl+K ou / para focar a barra de busca
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (searchInput) {
+        searchInput.focus();
+        searchInput.select();
+      }
+    }
+  });
+
   let currentFilter = 'all'; // 'all' | 'movie' | 'series' | 'favorites'
   let currentSearchQuery = '';
   let activeMoviesList = [];
   let currentModalMovie = null;
 
-  // Filmes e Séries Populares Padrão para Carregamento Inicial (72 obras consagradas)
+  // Filmes e Séries Populares Padrão para Carregamento Inicial (158 obras consagradas)
   const DEFAULT_TITLES = [
     'Interstellar',
     'Inception',
@@ -718,7 +801,93 @@ document.addEventListener('DOMContentLoaded', () => {
     'The Grand Budapest Hotel',
     'Amélie',
     'Kill Bill: Vol. 1',
-    'Terminator 2: Judgment Day'
+    'Terminator 2: Judgment Day',
+    'Dune',
+    'Barbie',
+    'Spider-Man: Across the Spider-Verse',
+    'Inside Out 2',
+    'Poor Things',
+    'The Substance',
+    'Alien: Romulus',
+    'The Godfather Part II',
+    'The Lord of the Rings: The Return of the King',
+    '12 Angry Men',
+    'Good Will Hunting',
+    'Taxi Driver',
+    'The Social Network',
+    'Arrival',
+    'Her',
+    'Blade Runner',
+    'Zodiac',
+    'Drive',
+    'Nightcrawler',
+    'American Psycho',
+    'Oldboy',
+    'Cinema Paradiso',
+    'Central Station',
+    'Elite Squad',
+    'The Dark Knight Rises',
+    'The Matrix Reloaded',
+    'A Quiet Place',
+    'Midsommar',
+    'Transformers',
+    'Transformers: Revenge of the Fallen',
+    'Transformers: Dark of the Moon',
+    'Transformers: Age of Extinction',
+    'Transformers: The Last Knight',
+    'Bumblebee',
+    'Transformers: Rise of the Beasts',
+    'Transformers One',
+    'The Lord of the Rings: The Two Towers',
+    'Avengers: Infinity War',
+    'Logan',
+    'Batman Begins',
+    'Spider-Man 2',
+    'Pirates of the Caribbean: The Curse of the Black Pearl',
+    'Raiders of the Lost Ark',
+    'Mission: Impossible - Fallout',
+    'Die Hard',
+    'John Wick',
+    'Kill Bill: Vol. 2',
+    'The Terminator',
+    'Fast Five',
+    '2001: A Space Odyssey',
+    'Ex Machina',
+    'The Fifth Element',
+    'District 9',
+    'Children of Men',
+    'The Martian',
+    'Eternal Sunshine of the Spotless Mind',
+    'Donnie Darko',
+    'Psycho',
+    'The Thing',
+    'The Exorcist',
+    'Prisoners',
+    'Gone Girl',
+    'The Usual Suspects',
+    'Fargo',
+    'Heat',
+    'The Conjuring',
+    'Black Swan',
+    'Casablanca',
+    'Apocalypse Now',
+    'There Will Be Blood',
+    'American Beauty',
+    'Requiem for a Dream',
+    'A Clockwork Orange',
+    'The Pianist',
+    'Full Metal Jacket',
+    'The Revenant',
+    'Braveheart',
+    'Scarface',
+    'Toy Story',
+    'The Lion King',
+    'Up',
+    'Ratatouille',
+    'Shrek',
+    'How to Train Your Dragon',
+    'O Auto da Compadecida',
+    'Bacurau'
   ];
 
   // --------------------------------------------------------------------------
@@ -851,7 +1020,120 @@ document.addEventListener('DOMContentLoaded', () => {
     'sexta-feira 13': 'Um grupo de monitores de acampamento no acampamento Crystal Lake é perseguido e assassinado um a um por um assassino desconhecido.',
     'sexta feira 13': 'Um grupo de monitores de acampamento no acampamento Crystal Lake é perseguido e assassinado um a um por um assassino desconhecido.',
     'terminator 2: judgment day': 'Um ciborgue idêntico ao que tentou matar Sarah Connor deve agora proteger seu filho adolescente John Connor de um ciborgue mais avançado.',
-    'exterminador do futuro 2': 'Um ciborgue idêntico ao que tentou matar Sarah Connor deve agora proteger seu filho adolescente John Connor de um ciborgue mais avançado.'
+    'exterminador do futuro 2': 'Um ciborgue idêntico ao que tentou matar Sarah Connor deve agora proteger seu filho adolescente John Connor de um ciborgue mais avançado.',
+    'dune': 'Paul Atreides lidera os guerreiros nômades em uma batalha contra o imperador galáctico para vingar a morte de seu pai e salvar o planeta desértico Arrakis.',
+    'duna': 'Paul Atreides lidera os guerreiros nômades em uma batalha contra o imperador galáctico para vingar a morte de seu pai e salvar o planeta desértico Arrakis.',
+    'barbie': 'Barbie e Ken estão se divertindo no colorido e aparentemente perfeito mundo da Barbieland. No entanto, quando têm a chance de ir para o mundo real, descobrem as alegrias e os perigos de viver entre humanos.',
+    'spider-man: across the spider-verse': 'Miles Morales é catapultado através do Multiverso, onde encontra uma equipe de Pessoas-Aranha encarregadas de proteger sua própria existência.',
+    'homem-aranha: através do aranhaverso': 'Miles Morales é catapultado através do Multiverso, onde encontra uma equipe de Pessoas-Aranha encarregadas de proteger sua própria existência.',
+    'inside out 2': 'Riley entra na adolescência e a sede das emoções passa por uma demolição repentina para dar lugar a sentimentos totalmente inesperados: Ansiedade, Vergonha, Inveja e Tédio.',
+    'divertida mente 2': 'Riley entra na adolescência e a sede das emoções passa por uma demolição repentina para dar lugar a sentimentos totalmente inesperados: Ansiedade, Vergonha, Inveja e Tédio.',
+    'poor things': 'A incrível história da evolução fantástica de Bella Baxter, uma jovem mulher trazida de volta à vida pelo brilhante e pouco ortodoxo cientista Dr. Godwin Baxter.',
+    'pobres criaturas': 'A incrível história da evolução fantástica de Bella Baxter, uma jovem mulher trazida de volta à vida pelo brilhante e pouco ortodoxo cientista Dr. Godwin Baxter.',
+    'the substance': 'Uma celebridade em decadência usa uma droga do mercado negro que replica células para criar temporariamente uma versão mais jovem e perfeita de si mesma.',
+    'a substância': 'Uma celebridade em decadência usa uma droga do mercado negro que replica células para criar temporariamente uma versão mais jovem e perfeita de si mesma.',
+    'alien: romulus': 'Enquanto vasculham as profundezas de uma estação espacial abandonada, um grupo de jovens colonizadores espaciais fica cara a cara com a forma de vida mais aterrorizante do universo.',
+    'the godfather part ii': 'Os primeiros anos de vida e carreira de Vito Corleone na cidade de Nova York na década de 1920 são retratados, enquanto seu filho Michael expande o sindicato da família para Nevada e Cuba.',
+    'o poderoso chefão parte ii': 'Os primeiros anos de vida e carreira de Vito Corleone na cidade de Nova York na década de 1920 são retratados, enquanto seu filho Michael expande o sindicato da família para Nevada e Cuba.',
+    'the lord of the rings: the return of the king': 'Gandalf e Aragorn lideram o Mundo dos Homens contra o exército de Sauron para desviar o olhar dele de Frodo e Sam enquanto eles se aproximam da Montanha da Perdição com o Um Anel.',
+    'o senhor dos anéis: o retorno do rei': 'Gandalf e Aragorn lideram o Mundo dos Homens contra o exército de Sauron para desviar o olhar dele de Frodo e Sam enquanto eles se aproximam da Montanha da Perdição com o Um Anel.',
+    '12 angry men': 'O líder do júri tenta persuadir os outros 11 membros de que o caso não é tão claro quanto parece durante o julgamento por assassinato de um jovem de 18 anos.',
+    '12 homens e uma sentença': 'O líder do júri tenta persuadir os outros 11 membros de que o caso não é tão claro quanto parece durante o julgamento por assassinato de um jovem de 18 anos.',
+    'good will hunting': 'Will Hunting, um jovem gênio com problemas com a lei, trabalha como faxineiro no MIT. Ele recebe ajuda de um psicólogo compassivo para encontrar direção em sua vida.',
+    'gênio indomável': 'Will Hunting, um jovem gênio com problemas com a lei, trabalha como faxineiro no MIT. Ele recebe ajuda de um psicólogo compassivo para encontrar direção em sua vida.',
+    'taxi driver': 'Um veterano da Guerra do Vietnã mentalmente instável trabalha como motorista de táxi no turno da noite em Nova York, onde a decadência percebida alimenta seu impulso de ação violenta.',
+    'the social network': 'Enquanto criava o revolucionário site de rede social que viria a ser o Facebook, o estudante de Harvard Mark Zuckerberg é processado por dois irmãos que alegavam que ele roubou sua ideia.',
+    'a rede social': 'Enquanto criava o revolucionário site de rede social que viria a ser o Facebook, o estudante de Harvard Mark Zuckerberg é processado por dois irmãos que alegavam que ele roubou sua ideia.',
+    'arrival': 'Uma linguista trabalha com o exército para se comunicar com formas de vida alienígenas após doze espaçonaves misteriosas pousarem ao redor da Terra.',
+    'a chegada': 'Uma linguista trabalha com o exército para se comunicar com formas de vida alienígenas após doze espaçonaves misteriosas pousarem ao redor da Terra.',
+    'her': 'Em um futuro próximo, um escritor solitário desenvolve um relacionamento improvável com um sistema operacional projetado para atender a todas as suas necessidades.',
+    'ela': 'Em um futuro próximo, um escritor solitário desenvolve um relacionamento improvável com um sistema operacional projetado para atender a todas as suas necessidades.',
+    'blade runner': 'Um caçador de andróides no século XXI futurista é designado para rastrear e eliminar quatro replicantes fugitivos que voltaram à Terra para prolongar suas vidas.',
+    'zodiac': 'Entre 1968 e 1983, um cartunista de São Francisco fica obcecado em rastrear o Assassino do Zodíaco, um serial killer que aterroriza a região.',
+    'zodíaco': 'Entre 1968 e 1983, um cartunista de São Francisco fica obcecado em rastrear o Assassino do Zodíaco, um serial killer que aterroriza a região.',
+    'drive': 'Um piloto de dublês misterioso de Hollywood que trabalha como motorista de fuga à noite se envolve com criminosos perigosos após ajudar sua vizinha.',
+    'nightcrawler': 'Quando Louis Bloom, um vigarista em busca de trabalho, entra no mundo do jornalismo criminal em Los Angeles, ele descobre uma linha tênue entre observar e participar.',
+    'o abutre': 'Quando Louis Bloom, um vigarista em busca de trabalho, entra no mundo do jornalismo criminal em Los Angeles, ele descobre uma linha tênue entre observar e participar.',
+    'american psycho': 'Um rico executivo bancário de investimentos de Nova York esconde seu alter ego psicopata de seus colegas de trabalho e amigos.',
+    'psicopata americano': 'Um rico executivo bancário de investimentos de Nova York esconde seu alter ego psicopata de seus colegas de trabalho e amigos.',
+    'oldboy': 'Depois de ser sequestrado e mantido preso por quinze anos sem explicação, Oh Dae-Su é libertado e tem apenas cinco dias para encontrar seu captor.',
+    'cinema paradiso': 'Um cineasta recorda sua infância se apaixonando pelo cinema na vila de sua infância na Sicília e sua profunda amizade com o projecionista do cinema local.',
+    'central station': 'Uma ex-professora escreve cartas para pessoas analfabetas na estação central do Rio de Janeiro e decide ajudar um menino cuja mãe morreu a encontrar seu pai no Nordeste.',
+    'central do brasil': 'Uma ex-professora escreve cartas para pessoas analfabetas na estação central do Rio de Janeiro e decide ajudar um menino cuja mãe morreu a encontrar seu pai no Nordeste.',
+    'elite squad': 'Em 1997, o Capitão Nascimento do BOPE procura um sucessor substituto enquanto combate o crime nas favelas do Rio de Janeiro antes da visita do Papa.',
+    'tropa de elite': 'Em 1997, o Capitão Nascimento do BOPE procura um sucessor substituto enquanto combate o crime nas favelas do Rio de Janeiro antes da visita do Papa.',
+    'the dark knight rises': 'Oito anos após o reinado de caos do Coringa, Batman é forçado a sair do exílio com a ajuda da ladra Selina Kyle para salvar Gotham do terrorista mascarado Bane.',
+    'batman: o cavaleiro das trevas ressurge': 'Oito anos após o reinado de caos do Coringa, Batman é forçado a sair do exílio com a ajuda da ladra Selina Kyle para salvar Gotham do terrorista mascarado Bane.',
+    'the matrix reloaded': 'Neo, Morpheus e Trinity lutam contra o exército de máquinas que ataca Zion, enquanto Neo aprende mais sobre a profecia do Escolhido.',
+    'a quiet place': 'Em um mundo pós-apocalíptico, uma família é forçada a viver em silêncio absoluto para evitar monstros cegos com audição ultrassensível.',
+    'um lugar silencioso': 'Em um mundo pós-apocalíptico, uma família é forçada a viver em silêncio absoluto para evitar monstros cegos com audição ultrassensível.',
+    'midsommar': 'Um casal viaja para a Suécia rural para visitar o festival de verão de seus amigos, mas a celebração rapidamente se torna um pesadelo violento e bizarro.',
+    'midsommar - o mal não espera a noite': 'Um casal viaja para a Suécia rural para visitar o festival de verão de seus amigos, mas a celebração rapidamente se torna um pesadelo violento e bizarro.',
+    'transformers': 'Duas raças de alienígenas robóticos, os pacíficos Autobots e os destrutivos Decepticons, trazem sua guerra antiga para a Terra, e a chave para o destino da humanidade fica nas mãos do jovem Sam Witwicky.',
+    'transformers: revenge of the fallen': 'Sam Witwicky tenta ter uma vida universitária normal, mas é puxado de volta para a guerra dos Autobots contra os Decepticons quando o ancestral Fallen retorna buscando vingança.',
+    'transformers: a vingança dos derrotados': 'Sam Witwicky tenta ter uma vida universitária normal, mas é puxado de volta para a guerra dos Autobots contra os Decepticons quando o ancestral Fallen retorna buscando vingança.',
+    'transformers: dark of the moon': 'Os Autobots descobrem que uma espaçonave de Cybertron caiu no lado oculto da Lua durante a Guerra Fria, iniciando uma corrida frenética contra os Decepticons.',
+    'transformers: o lado oculto da lua': 'Os Autobots descobrem que uma espaçonave de Cybertron caiu no lado oculto da Lua durante a Guerra Fria, iniciando uma corrida frenética contra os Decepticons.',
+    'transformers: age of extinction': 'Após a destruição de Chicago, os Transformers são caçados pelos humanos. Um mecânico do Texas e sua filha descobrem Optimus Prime e entram na mira de caçadores espaciais.',
+    'transformers: a era da extinção': 'Após a destruição de Chicago, os Transformers são caçados pelos humanos. Um mecânico do Texas e sua filha descobrem Optimus Prime e entram na mira de caçadores espaciais.',
+    'transformers: the last knight': 'Com Optimus Prime longe no cosmos, uma guerra entre humanos e robôs se intensifica. Apenas uma aliança improvável pode desvendar os segredos milenares dos Transformers na Terra.',
+    'transformers: o último cavaleiro': 'Com Optimus Prime longe no cosmos, uma guerra entre humanos e robôs se intensifica. Apenas uma aliança improvável pode desvendar os segredos milenares dos Transformers na Terra.',
+    'bumblebee': 'Em 1987, refugiado em um ferro-velho na Califórnia, o Autobot Bumblebee é acolhido pela jovem Charlie, descobrindo uma conexão transformadora antes de defender o planeta.',
+    'transformers: rise of the beasts': 'Nos anos 1990, os Autobots se unem aos Maximals em uma jornada global pelo Peru e Nova York para impedir que a colossal entidade cósmica Unicron devore a Terra.',
+    'transformers: o despertar das feras': 'Nos anos 1990, os Autobots se unem aos Maximals em uma jornada global pelo Peru e Nova York para impedir que a colossal entidade cósmica Unicron devore a Terra.',
+    'transformers one': 'A espetacular história de origem jamais contada de Orion Pax e D-16 em Cybertron, revelando como grandes amigos e irmãos de armas se tornaram os lendários Optimus Prime e Megatron.',
+    'transformers: o início': 'A espetacular história de origem jamais contada de Orion Pax e D-16 em Cybertron, revelando como grandes amigos e irmãos de armas se tornaram os lendários Optimus Prime e Megatron.',
+    'the transformers: the movie': 'No ano de 2005, Autobots e Decepticons se enfrentam em sua batalha mais decisiva enquanto a monstruosa entidade planetária Unicron ameaça destruir Cybertron.',
+    'the lord of the rings: the two towers': 'Enquanto Frodo e Sam se aproximam de Mordor com a ajuda do astuto Gollum, a comunidade dividida enfrenta novos aliados e se prepara para o ataque ao forte de Saruman.',
+    'avengers: infinity war': 'Os Vingadores e seus aliados devem estar dispostos a sacrificar tudo em uma tentativa de derrotar o poderoso Thanos antes que sua explosão de devastação acabe com metade do universo.',
+    'logan': 'Em um futuro próximo, um Logan cansado cuida de um Professor X doente em um esconderijo na fronteira mexicana. Mas suas tentativas de se esconder do mundo são viradas do avesso quando uma jovem mutante perseguida chega.',
+    'batman begins': 'Depois de treinar com seu mentor, Bruce Wayne retorna para Gotham City e adota o manto do Batman para libertá-la do crime organizado e de uma conspiração criminosa terrível.',
+    'spider-man 2': 'Peter Parker é atormentado por problemas em sua vida pessoal enquanto luta contra um cientista brilhante chamado Doutor Octopus, que se torna obcecado por vingança.',
+    'pirates of the caribbean: the curse of the black pearl': 'O ferreiro Will Turner une forças com o pirata excêntrico Jack Sparrow para salvar seu amor dos antigos aliados piratas de Jack, que agora são amaldiçoados e mortos-vivos.',
+    'raiders of the lost ark': 'Em 1936, o arqueólogo e aventureiro Indiana Jones é contratado pelo governo dos Estados Unidos para encontrar a Arca da Aliança antes que os nazistas possam obter seus poderes sobrenaturais.',
+    'mission: impossible - fallout': 'Ethan Hunt e sua equipe do FMI unem forças com o assassino da CIA August Walker para evitar um desastre nuclear global após uma missão em Berlim dar errado.',
+    'die hard': 'Um policial de Nova York tenta salvar sua esposa e vários outros que foram feitos reféns por terroristas alemães durante uma festa de Natal no Nakatomi Plaza em Los Angeles.',
+    'john wick': 'Um ex-assassino profissional sai da aposentadoria para rastrear os gângsteres que mataram seu cachorro e tiraram tudo dele, desencadeando um rastro implacável de vingança em Nova York.',
+    'kill bill: vol. 2': 'A Noiva continua sua busca por vingança contra seu ex-amante e mentor Bill, bem como os membros restantes de seu Esquadrão Assassino de Víboras Mortais.',
+    'the terminator': 'Um assassino cibernético é enviado do futuro de 2029 para 1984 para matar Sarah Connor, cujo filho ainda não nascido liderará a humanidade em uma guerra contra máquinas inteligentes.',
+    'fast five': 'Dominic Toretto e sua equipe de corredores de rua planejam um assalto massivo de cem milhões de dólares para comprar sua liberdade no Rio de Janeiro enquanto são caçados por um agente federal.',
+    '2001: a space odyssey': 'Após descobrirem um misterioso monólito na Lua, astronautas são enviados em uma expedição para Júpiter acompanhados pelo supercomputador consciente HAL 9000.',
+    'ex machina': 'Um jovem programador é selecionado para participar de um experimento inovador em inteligência sintética avaliando os traços humanos de uma inteligência artificial feminina deslumbrante.',
+    'the fifth element': 'Em um futuro colorido e caótico do século XXIII, um motorista de táxi inadvertidamente se torna a figura central na busca por uma arma cósmica lendária para manter o Mal Supremo afastado.',
+    'district 9': 'Em Joanesburgo, alienígenas refugiados são forçados a viver em condições miseráveis na Terra em um gueto segregado, até que um burocrata do governo é exposto à sua biotecnologia.',
+    'children of men': 'Em 2027, em um mundo caótico onde as mulheres se tornaram inférteis por razões desconhecidas, um ex-ativista concorda em ajudar a transportar uma mulher milagrosamente grávida para um santuário no mar.',
+    'the martian': 'Um astronauta fica preso em Marte depois que sua tripulação o presume morto e deve confiar em sua ingenuidade e conhecimento botânico para encontrar uma maneira de sinalizar para a Terra que está vivo.',
+    'eternal sunshine of the spotless mind': 'Quando seu relacionamento azeda, um casal passa por um procedimento médico para apagar um ao outro de suas memórias, apenas para redescobrirem seu amor através dos fragmentos restantes.',
+    'donnie darko': 'Após escapar por pouco de um bizarro acidente, um adolescente problemático é atormentado por visões de um homem em um terno de coelho grande que o manipula para cometer uma série de crimes.',
+    'psycho': 'Uma secretária de Phoenix foge com o dinheiro de seu empregador e se hospeda em um motel remoto administrado por um jovem tímido dominado por sua mãe sinistra.',
+    'the thing': 'Uma equipe de pesquisa na Antártica é caçada por um alienígena metamorfo que assume a aparência e os trejeitos de suas vítimas, espalhando uma paranoia incontrolável entre os cientistas.',
+    'the exorcist': 'Quando uma garota de doze anos é possuída por uma entidade demoníaca misteriosa, sua mãe busca a ajuda de dois padres para salvar sua filha através de um exorcismo ritual.',
+    'prisoners': 'Quando sua filha de seis anos e a amiga desaparecem e a polícia não tem pistas concretas, um pai desesperado decide fazer justiça com as próprias mãos para encontrar o culpado.',
+    'gone girl': 'Com o desaparecimento de sua esposa se tornando o foco de um circo midiático intenso, um homem descobre que as suspeitas recaem sobre ele enquanto segredos sombrios de seu casamento vêm à tona.',
+    'the usual suspects': 'Um único sobrevivente conta os eventos distorcidos que levaram a um tiroteio horrível em um barco, começando quando cinco criminosos se encontraram em uma fila de suspeitos aparentemente aleatória.',
+    'fargo': 'Um vendedor de carros desesperado por dinheiro contrata dois criminosos ineptos para sequestrar sua própria esposa e extorquir um resgate de seu sogro rico em Minnesota.',
+    'heat': 'Um grupo de ladrões de banco profissionais de alto escalão começa a sentir o peso da polícia de Los Angeles quando um detetive obsessivo assume sua trilha.',
+    'the conjuring': 'Os investigadores paranormais Ed e Lorraine Warren trabalham para ajudar uma família aterrorizada por uma presença sombria e perigosa em sua fazenda isolada.',
+    'black swan': 'Uma bailarina dedicada ganha o papel principal em uma produção de O Lago dos Cisnes, mas sua sanidade começa a se desgastar sob a imensa pressão psicológica da perfeição artística.',
+    'casablanca': 'Durante a Segunda Guerra Mundial, um expatriado americano cínico que administra uma casa noturna em Casablanca é forçado a escolher entre o amor de sua vida e ajudar seu marido rebelde a escapar dos nazistas.',
+    'apocalypse now': 'Durante a Guerra do Vietnã, um capitão do exército americano é enviado em uma missão secreta e perigosa rio acima para assassinar um coronel renegado que enlouqueceu no Camboja.',
+    'there will be blood': 'Uma história impiedosa sobre família, religião, ódio e ganância centrada em um prospector do início do século XX durante o boom do petróleo na Califórnia.',
+    'american beauty': 'Um executivo de publicidade com crise de meia-idade se apaixona pela melhor amiga atraente de sua filha adolescente enquanto sua vida nos subúrbios desmorona.',
+    'requiem for a dream': 'As esperanças e ambições de quatro pessoas de Coney Island são devastadas quando suas respectivas dependências e vícios se aprofundam em um pesadelo de alucinações e perda.',
+    'a clockwork orange': 'No futuro distópico da Grã-Bretanha, o jovem delinquente Alex DeLarge lidera uma gangue ultraviolenta antes de ser submetido a uma controversa terapia experimental de aversão à violência.',
+    'the pianist': 'Um músico judeu-polonês luta para sobreviver à destruição sistemática do Gueto de Varsóvia durante a Segunda Guerra Mundial através da música e da resiliência humana.',
+    'full metal jacket': 'Um fuzileiro naval americano pragmático observa os efeitos desumanizadores do brutal treinamento militar e os horrores sangrentos dos combates urbanos na Guerra do Vietnã.',
+    'the revenant': 'Um explorador de fronteira nos anos 1820 sobrevive milagrosamente ao ataque selvagem de um urso pardo e embarca em uma odisseia de sobrevivência e vingança contra os homens que o abandonaram.',
+    'braveheart': 'O guerreiro escocês William Wallace lidera seus compatriotas em uma rebelião épica para libertar a Escócia da tirania do cruel rei Eduardo I da Inglaterra.',
+    'scarface': 'Em 1980 em Miami, um refugiado cubano determinado assume um poderoso cartel de drogas e sucumbe à sua própria paranoia, ganância e excessos.',
+    'toy story': 'Um boneco caubói tradicional chamado Woody fica profundamente ameaçado e ciumento quando uma nova figura de ação espacial moderna, Buzz Lightyear, se torna o brinquedo favorito de seu dono.',
+    'the lion king': 'O jovem leão Simba foge de seu reino após o assassinato trágico de seu pai pelo tio Scar, aprendendo o verdadeiro significado de responsabilidade e bravura para reivindicar seu trono.',
+    'up': 'Um vendedor de balões viúvo de 78 anos amarra milhares de balões em sua casa para voar até a América do Sul, levando acidentalmente um jovem escoteiro animado em sua jornada mágica.',
+    'ratatouille': 'Um rato gourmet com olfato e paladar refinados faz uma aliança incomum com um jovem ajudante de cozinha desajeitado em um prestigiado restaurante parisiense.',
+    'shrek': 'Um ogro antissocial que preza sua solidão em um pântano é forçado a resgatar uma princesa destemida para um lorde pretensioso em troca de suas terras.',
+    'how to train your dragon': 'Um jovem viking desajeitado que aspira caçar dragões se torna amigo improvável de um dos mais raros e temidos dragões, mudando a visão de toda a sua aldeia.',
+    'o auto da compadecida': 'As aventuras cômicas e peripécias dos sertanejos João Grilo e Chicó no sertão da Paraíba, que enfrentam cangaceiros, coronéis e o próprio julgamento celestial com a intercessão da Virgem Maria.',
+    'bacurau': 'Logo após a morte de sua matriarca centenária, os moradores de um pequeno povoado no sertão brasileiro descobrem que sua comunidade foi misteriosamente apagada dos mapas e atacada por mercenários.'
   };
 
   function translateGenre(genreStr) {
@@ -949,10 +1231,302 @@ document.addEventListener('DOMContentLoaded', () => {
     return text;
   }
 
+  // --------------------------------------------------------------------------
+  // Dicionário de Títulos em Português do Brasil (pt-BR)
+  // --------------------------------------------------------------------------
+  const PORTUGUESE_TITLES = {
+    // Saga Transformers
+    'transformers': 'Transformers',
+    'transformers: dark of the moon': 'Transformers: O Lado Oculto da Lua',
+    'transformers: revenge of the fallen': 'Transformers: A Vingança dos Derrotados',
+    'transformers: age of extinction': 'Transformers: A Era da Extinção',
+    'transformers: the last knight': 'Transformers: O Último Cavaleiro',
+    'bumblebee': 'Bumblebee',
+    'transformers: rise of the beasts': 'Transformers: O Despertar das Feras',
+    'transformers one': 'Transformers: O Início',
+    'the transformers: the movie': 'Transformers: O Filme',
+    'transformers prime': 'Transformers Prime',
+    'transformers: cyberverse': 'Transformers: Cyberverse',
+    'transformers: robots in disguise': 'Transformers: Robôs Disfarçados',
+    'transformers: war for cybertron': 'Transformers: Guerra por Cybertron',
+
+    // Clássicos e Filmes Populares
+    'interstellar': 'Interestelar',
+    'inception': 'A Origem',
+    'the dark knight': 'Batman: O Cavaleiro das Trevas',
+    'the dark knight rises': 'Batman: O Cavaleiro das Trevas Ressurge',
+    'batman begins': 'Batman Begins',
+    'oppenheimer': 'Oppenheimer',
+    'dune: part two': 'Duna: Parte 2',
+    'dune': 'Duna',
+    'gladiator': 'Gladiador',
+    'fight club': 'Clube da Luta',
+    'se7en': 'Se7en: Os Sete Crimes Capitais',
+    'seven': 'Se7en: Os Sete Crimes Capitais',
+    "harry potter and the sorcerer's stone": 'Harry Potter e a Pedra Filosofal',
+    "harry potter and the philosopher's stone": 'Harry Potter e a Pedra Filosofal',
+    'harry potter and the chamber of secrets': 'Harry Potter e a Câmara Secreta',
+    'harry potter and the prisoner of azkaban': 'Harry Potter e o Prisioneiro de Azkaban',
+    'harry potter and the goblet of fire': 'Harry Potter e o Cálice de Fogo',
+    'harry potter and the order of the phoenix': 'Harry Potter e a Ordem da Fênix',
+    'harry potter and the half-blood prince': 'Harry Potter e o Enigma do Príncipe',
+    'harry potter and the deathly hallows: part 1': 'Harry Potter e as Relíquias da Morte: Parte 1',
+    'harry potter and the deathly hallows: part 2': 'Harry Potter e as Relíquias da Morte: Parte 2',
+    'star wars: episode iv - a new hope': 'Star Wars: Uma Nova Esperança',
+    'star wars: episode v - the empire strikes back': 'Star Wars: O Império Contra-Ataca',
+    'star wars: episode vi - return of the jedi': 'Star Wars: O Retorno de Jedi',
+    'pulp fiction': 'Pulp Fiction: Tempo de Violência',
+    'the matrix': 'Matrix',
+    'the matrix reloaded': 'Matrix Reloaded',
+    'the matrix revolutions': 'Matrix Revolutions',
+    'avatar: the way of water': 'Avatar: O Caminho da Água',
+    'avatar': 'Avatar',
+    'spider-man: no way home': 'Homem-Aranha: Sem Volta para Casa',
+    'spider-man: into the spider-verse': 'Homem-Aranha: No Aranhaverso',
+    'spider-man: across the spider-verse': 'Homem-Aranha: Através do Aranhaverso',
+    'spider-man': 'Homem-Aranha',
+    'spider-man 2': 'Homem-Aranha 2',
+    'spider-man 3': 'Homem-Aranha 3',
+    'avengers: endgame': 'Vingadores: Ultimato',
+    'avengers: infinity war': 'Vingadores: Guerra Infinita',
+    'the avengers': 'Os Vingadores',
+    'the godfather': 'O Poderoso Chefão',
+    'the godfather part ii': 'O Poderoso Chefão Parte II',
+    'the shawshank redemption': 'Um Sonho de Liberdade',
+    'forrest gump': 'Forrest Gump: O Contador de Histórias',
+    'titanic': 'Titanic',
+    'the lord of the rings: the fellowship of the ring': 'O Senhor dos Anéis: A Sociedade do Anel',
+    'the lord of the rings: the two towers': 'O Senhor dos Anéis: As Duas Torres',
+    'the lord of the rings: the return of the king': 'O Senhor dos Anéis: O Retorno do Rei',
+    'parasite': 'Parasita',
+    'whiplash': 'Whiplash: Em Busca da Perfeição',
+    'joker': 'Coringa',
+    'blade runner 2049': 'Blade Runner 2049',
+    'blade runner': 'Blade Runner: O Caçador de Andróides',
+    'spirited away': 'A Viagem de Chihiro',
+    'django unchained': 'Django Livre',
+    'the batman': 'Batman',
+    'inglourious basterds': 'Bastardos Inglórios',
+    'the prestige': 'O Grande Truque',
+    'shutter island': 'Ilha do Medo',
+    'goodfellas': 'Os Bons Companheiros',
+    'back to the future': 'De Volta para o Futuro',
+    'jurassic park': 'Jurassic Park: O Parque dos Dinossauros',
+    'the wolf of wall street': 'O Lobo de Wall Street',
+    'the silence of the lambs': 'O Silêncio dos Inocentes',
+    'leon: the professional': 'O Profissional',
+    'top gun: maverick': 'Top Gun: Maverick',
+    'john wick: chapter 4': 'John Wick 4: Baba Yaga',
+    'coco': 'Viva: A Vida é uma Festa',
+    'wall-e': 'WALL-E',
+    'alien': 'Alien: O Oitavo Passageiro',
+    'alien: romulus': 'Alien: Romulus',
+    'the shining': 'O Iluminado',
+    'get out': 'Corra!',
+    'hereditary': 'Hereditário',
+    'breaking bad': 'Breaking Bad: A Química do Mal',
+    'game of thrones': 'Game of Thrones',
+    'stranger things': 'Stranger Things',
+    'the last of us': 'The Last of Us',
+    'severance': 'Ruptura (Severance)',
+    'chernobyl': 'Chernobyl',
+    'everything everywhere all at once': 'Tudo em Todo o Lugar ao Mesmo Tempo',
+    'la la land': 'La La Land: Cantando Estações',
+    "schindler's list": 'A Lista de Schindler',
+    'saving private ryan': 'O Resgate do Soldado Ryan',
+    'the departed': 'Os Infiltrados',
+    'memento': 'Amnésia',
+    'the truman show': 'O Show de Truman',
+    'mad max: fury road': 'Mad Max: Estrada da Fúria',
+    'the green mile': 'À Espera de um Milagre',
+    'city of god': 'Cidade de Deus',
+    'your name.': 'Your Name',
+    'princess mononoke': 'Princesa Mononoke',
+    'no country for old men': 'Onde os Fracos Não Têm Vez',
+    'catch me if you can': 'Prenda-me se For Capaz',
+    'deadpool & wolverine': 'Deadpool & Wolverine',
+    'guardians of the galaxy': 'Guardiões da Galáxia',
+    'iron man': 'Homem de Ferro',
+    'the grand budapest hotel': 'O Grande Hotel Budapeste',
+    'amélie': 'O Fabuloso Destino de Amélie Poulain',
+    'kill bill: vol. 1': 'Kill Bill: Volume 1',
+    'terminator 2: judgment day': 'O Exterminador do Futuro 2',
+    'barbie': 'Barbie',
+    'inside out 2': 'Divertida Mente 2',
+    'poor things': 'Pobres Criaturas',
+    'the substance': 'A Substância',
+    '12 angry men': '12 Homens e uma Sentença',
+    'good will hunting': 'Gênio Indomável',
+    'taxi driver': 'Taxi Driver: Motorista de Táxi',
+    'the social network': 'A Rede Social',
+    'arrival': 'A Chegada',
+    'her': 'Ela',
+    'zodiac': 'Zodíaco',
+    'drive': 'Drive',
+    'nightcrawler': 'O Abutre',
+    'american psycho': 'Psicopata Americano',
+    'oldboy': 'Oldboy',
+    'cinema paradiso': 'Cinema Paradiso',
+    'central station': 'Central do Brasil',
+    'elite squad': 'Tropa de Elite',
+    'a quiet place': 'Um Lugar Silencioso',
+    'midsommar': 'Midsommar: O Mal Não Espera a Noite',
+    'the lord of the rings: the two towers': 'O Senhor dos Anéis: As Duas Torres',
+    'avengers: infinity war': 'Vingadores: Guerra Infinita',
+    'logan': 'Logan',
+    'batman begins': 'Batman Begins',
+    'spider-man 2': 'Homem-Aranha 2',
+    'pirates of the caribbean: the curse of the black pearl': 'Piratas do Caribe: A Maldição do Pérola Negra',
+    'raiders of the lost ark': 'Os Caçadores da Arca Perdida',
+    'mission: impossible - fallout': 'Missão: Impossível - Efeito Fallout',
+    'die hard': 'Duro de Matar',
+    'john wick': 'John Wick: De Volta ao Jogo',
+    'kill bill: vol. 2': 'Kill Bill: Volume 2',
+    'the terminator': 'O Exterminador do Futuro',
+    'fast five': 'Velozes & Furiosos 5: Operação Rio',
+    '2001: a space odyssey': '2001: Uma Odisseia no Espaço',
+    'ex machina': 'Ex Machina: Instinto Artificial',
+    'the fifth element': 'O Quinto Elemento',
+    'district 9': 'Distrito 9',
+    'children of men': 'Filhos da Esperança',
+    'the martian': 'Perdido em Marte',
+    'eternal sunshine of the spotless mind': 'Brilho Eterno de uma Mente sem Lembranças',
+    'donnie darko': 'Donnie Darko',
+    'psycho': 'Psicose',
+    'the thing': 'O Enigma de Outro Mundo',
+    'the exorcist': 'O Exorcista',
+    'prisoners': 'Os Suspeitos',
+    'gone girl': 'Garota Exemplar',
+    'the usual suspects': 'Os Suspeitos',
+    'fargo': 'Fargo',
+    'heat': 'Fogo Contra Fogo',
+    'the conjuring': 'Invocação do Mal',
+    'black swan': 'Cisne Negro',
+    'casablanca': 'Casablanca',
+    'apocalypse now': 'Apocalypse Now',
+    'there will be blood': 'Sangue Negro',
+    'american beauty': 'Beleza Americana',
+    'requiem for a dream': 'Réquiem para um Sonho',
+    'a clockwork orange': 'Laranja Mecânica',
+    'the pianist': 'O Pianista',
+    'full metal jacket': 'Nascido para Matar',
+    'the revenant': 'O Regresso',
+    'braveheart': 'Coração Valente',
+    'scarface': 'Scarface',
+    'toy story': 'Toy Story: Um Mundo de Aventuras',
+    'the lion king': 'O Rei Leão',
+    'up': 'Up: Altas Aventuras',
+    'ratatouille': 'Ratatouille',
+    'shrek': 'Shrek',
+    'how to train your dragon': 'Como Treinar o Seu Dragão',
+    'o auto da compadecida': 'O Auto da Compadecida',
+    'bacurau': 'Bacurau'
+  };
+
+  function getMovieTitlePortuguese(title) {
+    if (!title) return '';
+    const clean = title.toLowerCase().trim();
+    if (PORTUGUESE_TITLES[clean]) return PORTUGUESE_TITLES[clean];
+    for (const [en, pt] of Object.entries(PORTUGUESE_TITLES)) {
+      if (clean === en) return pt;
+      if (clean.length > 5 && en.length > 5 && (clean.includes(en) || en.includes(clean))) {
+        return pt;
+      }
+    }
+    return title;
+  }
+
+  // Mapeamento de apelidos inteligentes para buscas em português
+  const SEARCH_ALIASES = {
+    'transform': 'Transformers',
+    'transforme': 'Transformers',
+    'transformes': 'Transformers',
+    'transformers': 'Transformers',
+    'transfomer': 'Transformers',
+    'transfomers': 'Transformers',
+    'homem aranha': 'Spider-Man',
+    'homem-aranha': 'Spider-Man',
+    'aranhaverso': 'Spider-Man: Into the Spider-Verse',
+    'vingadores': 'Avengers',
+    'cavaleiro das trevas': 'The Dark Knight',
+    'senhor dos aneis': 'The Lord of the Rings',
+    'senhor dos anéis': 'The Lord of the Rings',
+    'poderoso chefao': 'The Godfather',
+    'poderoso chefão': 'The Godfather',
+    'guerra nas estrelas': 'Star Wars',
+    'origem': 'Inception',
+    'a origem': 'Inception',
+    'interestelar': 'Interstellar',
+    'clube da luta': 'Fight Club',
+    'ilha do medo': 'Shutter Island',
+    'de volta para o futuro': 'Back to the Future',
+    'resgate do soldado ryan': 'Saving Private Ryan',
+    'divertida mente': 'Inside Out',
+    'divertida mente 2': 'Inside Out 2',
+    'coringa': 'Joker',
+    'bastardos inglorios': 'Inglourious Basterds',
+    'bastardos inglórios': 'Inglourious Basterds',
+    'o iluminado': 'The Shining',
+    'exterminador do futuro': 'Terminator',
+    'tropa de elite': 'Elite Squad',
+    'cidade de deus': 'City of God',
+    'central do brasil': 'Central Station'
+  };
+
+  // Posters oficiais de alta resolução garantidos
+  const CUSTOM_POSTERS = {
+    'tt0418279': 'https://m.media-amazon.com/images/M/MV5BZjM3ZDA2YmItMzhiMi00ZGI3LTg3ZGQtOTk3Nzk0MDY0ZDZhXkEyXkFqcGc@._V1_QL75_UY562_CR11,0,380,562_.jpg',
+    'transformers': 'https://m.media-amazon.com/images/M/MV5BZjM3ZDA2YmItMzhiMi00ZGI3LTg3ZGQtOTk3Nzk0MDY0ZDZhXkEyXkFqcGc@._V1_QL75_UY562_CR11,0,380,562_.jpg',
+    'tt1055369': 'https://m.media-amazon.com/images/M/MV5BNjk4OTczOTk0NF5BMl5BanBnXkFtZTcwNjQ0NzMzMw@@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'transformers: revenge of the fallen': 'https://m.media-amazon.com/images/M/MV5BNjk4OTczOTk0NF5BMl5BanBnXkFtZTcwNjQ0NzMzMw@@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'transformers: a vingança dos derrotados': 'https://m.media-amazon.com/images/M/MV5BNjk4OTczOTk0NF5BMl5BanBnXkFtZTcwNjQ0NzMzMw@@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'tt1399103': 'https://m.media-amazon.com/images/M/MV5BMTkwOTY0MTc1NV5BMl5BanBnXkFtZTcwMDQwNjA2NQ@@._V1_QL75_UX380_CR0,3,380,562_.jpg',
+    'transformers: dark of the moon': 'https://m.media-amazon.com/images/M/MV5BMTkwOTY0MTc1NV5BMl5BanBnXkFtZTcwMDQwNjA2NQ@@._V1_QL75_UX380_CR0,3,380,562_.jpg',
+    'transformers: o lado oculto da lua': 'https://m.media-amazon.com/images/M/MV5BMTkwOTY0MTc1NV5BMl5BanBnXkFtZTcwMDQwNjA2NQ@@._V1_QL75_UX380_CR0,3,380,562_.jpg',
+    'tt2109248': 'https://m.media-amazon.com/images/M/MV5BMjEwNTg1MTA5Nl5BMl5BanBnXkFtZTgwOTg2OTM4MTE@._V1_QL75_UX380_CR0,16,380,562_.jpg',
+    'transformers: age of extinction': 'https://m.media-amazon.com/images/M/MV5BMjEwNTg1MTA5Nl5BMl5BanBnXkFtZTgwOTg2OTM4MTE@._V1_QL75_UX380_CR0,16,380,562_.jpg',
+    'transformers: a era da extinção': 'https://m.media-amazon.com/images/M/MV5BMjEwNTg1MTA5Nl5BMl5BanBnXkFtZTgwOTg2OTM4MTE@._V1_QL75_UX380_CR0,16,380,562_.jpg',
+    'tt3371366': 'https://m.media-amazon.com/images/M/MV5BYWNlNjU3ZTItYTY3Mi00YTU1LTk4NjQtYjQ3MjFiNjcyODliXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'transformers: the last knight': 'https://m.media-amazon.com/images/M/MV5BYWNlNjU3ZTItYTY3Mi00YTU1LTk4NjQtYjQ3MjFiNjcyODliXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'transformers: o último cavaleiro': 'https://m.media-amazon.com/images/M/MV5BYWNlNjU3ZTItYTY3Mi00YTU1LTk4NjQtYjQ3MjFiNjcyODliXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'tt4701182': 'https://m.media-amazon.com/images/M/MV5BMjUwNjU5NDMyNF5BMl5BanBnXkFtZTgwNzgxNjM2NzM@._V1_QL75_UX380_CR0,4,380,562_.jpg',
+    'bumblebee': 'https://m.media-amazon.com/images/M/MV5BMjUwNjU5NDMyNF5BMl5BanBnXkFtZTgwNzgxNjM2NzM@._V1_QL75_UX380_CR0,4,380,562_.jpg',
+    'tt5090568': 'https://m.media-amazon.com/images/M/MV5BZTVkZWY5MmItYjY3OS00OWY3LTg2NWEtOWE1NmQ4NGMwZGNlXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'transformers: rise of the beasts': 'https://m.media-amazon.com/images/M/MV5BZTVkZWY5MmItYjY3OS00OWY3LTg2NWEtOWE1NmQ4NGMwZGNlXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'transformers: o despertar das feras': 'https://m.media-amazon.com/images/M/MV5BZTVkZWY5MmItYjY3OS00OWY3LTg2NWEtOWE1NmQ4NGMwZGNlXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'tt8864596': 'https://m.media-amazon.com/images/M/MV5BZWI1ZDY1YTQtMjRkNy00ZDZhLWE3OTItMTIwNzliY2Y1MTZhXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'transformers one': 'https://m.media-amazon.com/images/M/MV5BZWI1ZDY1YTQtMjRkNy00ZDZhLWE3OTItMTIwNzliY2Y1MTZhXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'transformers: o início': 'https://m.media-amazon.com/images/M/MV5BZWI1ZDY1YTQtMjRkNy00ZDZhLWE3OTItMTIwNzliY2Y1MTZhXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'tt0092106': 'https://m.media-amazon.com/images/M/MV5BY2NlOGYxYmYtODVkYS00MzM0LTg3YjYtNjRkYTY0N2FhMzk4XkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'the transformers: the movie': 'https://m.media-amazon.com/images/M/MV5BY2NlOGYxYmYtODVkYS00MzM0LTg3YjYtNjRkYTY0N2FhMzk4XkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'transformers: o filme': 'https://m.media-amazon.com/images/M/MV5BY2NlOGYxYmYtODVkYS00MzM0LTg3YjYtNjRkYTY0N2FhMzk4XkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg',
+    'se7en': 'assets/images/seven.jpg',
+    'seven': 'assets/images/seven.jpg',
+    'tt0114369': 'assets/images/seven.jpg'
+  };
+
   async function enrichMoviePortuguese(movie) {
     if (!movie) return movie;
+    const origTitle = movie.OriginalTitle || movie.Title || '';
+    const norm = origTitle.toLowerCase().trim();
+
+    if (movie.imdbID === 'tt0114369' || norm === 'seven' || norm === 'se7en' || norm.includes('se7en')) {
+      if (movie.imdbID === 'tt5883564' || movie.Year === '2016') {
+        const real = await fetchOmdbWithFallback('i=tt0114369&plot=short');
+        if (real) Object.assign(movie, real);
+      }
+      movie.OriginalTitle = 'Se7en';
+      movie.Title = 'Se7en: Os Sete Crimes Capitais';
+      movie.Year = '1995';
+      movie.Poster = 'assets/images/seven.jpg';
+    } else {
+      movie.OriginalTitle = origTitle;
+      movie.Title = getMovieTitlePortuguese(origTitle);
+      movie.Poster = getMoviePoster(movie);
+    }
+
     if (movie.Plot && movie.Plot !== 'N/A') {
-      movie.Plot = await translatePlotToPortuguese(movie.Plot, movie.Title);
+      movie.Plot = await translatePlotToPortuguese(movie.Plot, origTitle);
     }
     if (movie.Genre && movie.Genre !== 'N/A') {
       movie.Genre = translateGenre(movie.Genre);
@@ -961,27 +1535,99 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function fetchMovieByTitle(title) {
-    const movie = await fetchOmdbWithFallback(`t=${encodeURIComponent(title)}&plot=short`);
+    if (!title) return null;
+    const norm = title.toLowerCase().trim();
+    let movie = null;
+    if (norm === 'se7en' || norm === 'seven' || norm === 'se7en: os sete crimes capitais' || norm === 'seven: os sete crimes capitais') {
+      movie = await fetchOmdbWithFallback('i=tt0114369&plot=short');
+    } else {
+      movie = await fetchOmdbWithFallback(`t=${encodeURIComponent(title)}&plot=short`);
+    }
     return await enrichMoviePortuguese(movie);
   }
 
   async function fetchMovieById(id) {
     if (!id) return null;
-    const movie = await fetchOmdbWithFallback(`i=${id}&plot=full`);
+    let queryId = id;
+    if (queryId === 'tt5883564') {
+      queryId = 'tt0114369';
+    }
+    const movie = await fetchOmdbWithFallback(`i=${queryId}&plot=full`);
     return await enrichMoviePortuguese(movie);
   }
 
   async function searchMovies(query, type = '') {
     if (!query) return [];
-    let params = `s=${encodeURIComponent(query)}`;
+    const norm = query.toLowerCase().trim();
+    let searchQuery = query;
+
+    // Normalização Inteligente de Termos em Português e Sinônimos
+    if (SEARCH_ALIASES[norm]) {
+      searchQuery = SEARCH_ALIASES[norm];
+    } else if (norm.includes('transform')) {
+      searchQuery = 'Transformers';
+    }
+
+    // Se for sobre Transformers, carrega a franquia completa oficial com garantia de posters e dados
+    if (searchQuery === 'Transformers' || norm.includes('transform')) {
+      const tfTitles = [
+        'Transformers',
+        'Transformers: Dark of the Moon',
+        'Transformers: Revenge of the Fallen',
+        'Transformers: Age of Extinction',
+        'Transformers: The Last Knight',
+        'Bumblebee',
+        'Transformers: Rise of the Beasts',
+        'Transformers One',
+        'The Transformers: The Movie'
+      ];
+      const tfResults = await Promise.all(tfTitles.map((t) => fetchMovieByTitle(t)));
+      return tfResults.filter(Boolean);
+    }
+
+    if (norm === 'se7en' || norm === 'seven') {
+      searchQuery = 'Seven';
+    }
+    let params = `s=${encodeURIComponent(searchQuery)}`;
     if (type && type !== 'all' && type !== 'favorites') {
       params += `&type=${type}`;
     }
     const data = await fetchOmdbWithFallback(params);
-    if (data && data.Search) {
-      return data.Search;
+    let results = (data && data.Search) ? data.Search : [];
+
+    // Prioriza filmes com poster válido caso existam
+    const withPosters = results.filter((r) => {
+      const p = getMoviePoster(r);
+      return p && !p.includes('popcorn_soda.jpg');
+    });
+    if (withPosters.length > 0) {
+      results = withPosters;
     }
-    return [];
+
+    // Traduz títulos dos resultados da busca para Português e aplica posters
+    results = results.map((r) => {
+      const orig = r.Title;
+      const titlePt = getMovieTitlePortuguese(orig);
+      return {
+        ...r,
+        OriginalTitle: orig,
+        Title: titlePt,
+        Poster: getMoviePoster(r)
+      };
+    });
+
+    if (norm === 'se7en' || norm === 'seven') {
+      const se7enCard = {
+        Title: 'Se7en: Os Sete Crimes Capitais',
+        OriginalTitle: 'Se7en',
+        Year: '1995',
+        imdbID: 'tt0114369',
+        Type: 'movie',
+        Poster: 'assets/images/seven.jpg'
+      };
+      results = [se7enCard, ...results.filter((r) => r.imdbID !== 'tt5883564' && r.imdbID !== 'tt0114369')];
+    }
+    return results;
   }
 
   // Carrega Catálogo Inicial com Paginação
@@ -1024,7 +1670,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fullMovieList = results;
     activeMoviesList = results;
     showLoading(false);
-    catalogSubheading.textContent = `${results.length} obras cinematográficas em alta no LexCine — Página ${currentPage} de ${Math.ceil(results.length / ITEMS_PER_PAGE)}`;
+    catalogSubheading.textContent = `${results.length} obras cinematográficas em alta no DevCine — Página ${currentPage} de ${Math.ceil(results.length / ITEMS_PER_PAGE)}`;
 
     // Atualiza contador na sidebar
     const badge = document.getElementById('cat-all-count');
@@ -1073,6 +1719,142 @@ document.addEventListener('DOMContentLoaded', () => {
     'harry potter': 'assets/images/harrypotter.jpg',
     'star wars': 'assets/images/starwars.jpg'
   };
+
+  // Enquadramento vertical ideal (focal point) para cada cena 16:9 no Hero Banner
+  const SPOTLIGHT_FOCAL_POINTS = {
+    'joker': 'center 14%',
+    'coringa': 'center 14%',
+    'the dark knight': 'center 18%',
+    'dark knight': 'center 18%',
+    'batman': 'center 18%',
+    'oppenheimer': 'center 22%',
+    'gladiator': 'center 24%',
+    'gladiador': 'center 24%',
+    'dune: part two': 'center 28%',
+    'dune 2': 'center 28%',
+    'duna: parte 2': 'center 28%',
+    'fight club': 'center 35%',
+    'clube da luta': 'center 35%',
+    'seven': 'center 42%',
+    'se7en': 'center 42%',
+    'avatar: the way of water': 'center 48%',
+    'avatar 2': 'center 48%',
+    'avatar': 'center 48%',
+    'interstellar': 'center 48%',
+    'interestelar': 'center 48%',
+    'inception': 'center 62%',
+    'a origem': 'center 62%',
+    'harry potter': 'center 25%',
+    'star wars': 'center 30%'
+  };
+
+  function getMovieBackdropPosition(movie) {
+    if (!movie) return 'center 20%';
+    const normTitle = (movie.Title || movie.OriginalTitle || '').toLowerCase().trim();
+    if (SPOTLIGHT_FOCAL_POINTS[normTitle]) {
+      return SPOTLIGHT_FOCAL_POINTS[normTitle];
+    }
+    for (const [key, pos] of Object.entries(SPOTLIGHT_FOCAL_POINTS)) {
+      if (normTitle.includes(key) || key.includes(normTitle)) {
+        return pos;
+      }
+    }
+    return 'center 20%';
+  }
+
+  function upgradePosterResolution(url) {
+    if (!url || typeof url !== 'string') return url;
+    if (url.includes('m.media-amazon.com') && url.includes('_SX300')) {
+      return url.replace('_SX300', '_SX700');
+    }
+    return url;
+  }
+
+  // Lightbox para Ampliar Pôsteres e Cenas em Tela Cheia
+  function openImageLightbox(imgSrc, title = 'Visualização Ampliada') {
+    if (!imgSrc) return;
+    let overlay = document.getElementById('poster-lightbox-overlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'poster-lightbox-overlay';
+      overlay.className = 'poster-lightbox-overlay';
+      overlay.innerHTML = `
+        <button type="button" class="poster-lightbox-close" id="poster-lightbox-close" title="Fechar (ESC)">&times;</button>
+        <div class="poster-lightbox-inner">
+          <img src="" alt="" class="poster-lightbox-img" id="poster-lightbox-img" title="Clique para dar zoom extra">
+          <div class="poster-lightbox-caption">
+            <span id="poster-lightbox-title"></span>
+            <span class="poster-lightbox-hint">• Clique na imagem para Zoom 1.4x</span>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+
+      const closeBtn = overlay.querySelector('#poster-lightbox-close');
+      const imgEl = overlay.querySelector('#poster-lightbox-img');
+
+      const closeLightbox = () => {
+        overlay.classList.remove('active');
+        imgEl.classList.remove('zoomed');
+      };
+
+      closeBtn.addEventListener('click', closeLightbox);
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) closeLightbox();
+      });
+      imgEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        imgEl.classList.toggle('zoomed');
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && overlay.classList.contains('active')) {
+          closeLightbox();
+        }
+      });
+    }
+
+    const imgEl = overlay.querySelector('#poster-lightbox-img');
+    const titleEl = overlay.querySelector('#poster-lightbox-title');
+    imgEl.classList.remove('zoomed');
+    imgEl.src = upgradePosterResolution(imgSrc);
+    imgEl.alt = title;
+    titleEl.textContent = title;
+    overlay.classList.add('active');
+    if (typeof sounds !== 'undefined' && sounds.playClick) sounds.playClick();
+  }
+
+  function getMoviePoster(movie) {
+    if (!movie) return 'assets/images/popcorn_soda.jpg';
+    const imdbID = movie.imdbID || '';
+    const normTitle = (movie.Title || movie.title || '').toLowerCase().trim();
+    const origTitle = (movie.OriginalTitle || '').toLowerCase().trim();
+
+    // 1. Posters oficiais em alta definição
+    if (CUSTOM_POSTERS[imdbID]) {
+      return upgradePosterResolution(CUSTOM_POSTERS[imdbID]);
+    }
+    if (CUSTOM_POSTERS[normTitle]) {
+      return upgradePosterResolution(CUSTOM_POSTERS[normTitle]);
+    }
+    if (origTitle && CUSTOM_POSTERS[origTitle]) {
+      return upgradePosterResolution(CUSTOM_POSTERS[origTitle]);
+    }
+    for (const [key, url] of Object.entries(CUSTOM_POSTERS)) {
+      if (key.length > 4 && (normTitle.includes(key) || (origTitle && origTitle.includes(key)))) {
+        return upgradePosterResolution(url);
+      }
+    }
+
+    // 2. Poster original da API (se válido e online) com upgrade para Alta Definição (SX700)
+    if (movie.Poster && movie.Poster !== 'N/A' && movie.Poster.startsWith('http')) {
+      return upgradePosterResolution(movie.Poster);
+    }
+    if (movie.poster && movie.poster !== 'N/A' && movie.poster.startsWith('http')) {
+      return upgradePosterResolution(movie.poster);
+    }
+
+    return 'assets/images/popcorn_soda.jpg';
+  }
 
   function getMovieBackdrop(movie) {
     if (!movie) return 'assets/images/interstellar.jpg';
@@ -1131,11 +1913,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (backdropEl) backdropEl.style.opacity = '0.2';
 
     setTimeout(() => {
-      // Atualiza a foto de fundo cinematográfica correspondente ao filme
+      // Atualiza a foto de fundo cinematográfica correspondente ao filme com enquadramento inteligente
       const backdropUrl = getMovieBackdrop(movie);
+      const backdropPos = getMovieBackdropPosition(movie);
       if (backdropEl) {
         backdropEl.style.backgroundImage = `url('${backdropUrl}')`;
+        backdropEl.style.backgroundPosition = backdropPos;
         backdropEl.style.opacity = '1';
+      }
+
+      const btnZoomSpotlight = document.getElementById('spotlight-btn-zoom');
+      if (btnZoomSpotlight) {
+        btnZoomSpotlight.onclick = () => openImageLightbox(backdropUrl, `${movie.Title} (${movie.Year}) — Cena Cinematográfica`);
       }
 
       if (titleEl) titleEl.textContent = movie.Title;
@@ -1240,9 +2029,11 @@ document.addEventListener('DOMContentLoaded', () => {
     emptyState.classList.add('hidden');
 
     movies.forEach((m) => {
-      const hasPoster = m.Poster && m.Poster !== 'N/A';
+      const displayTitle = getMovieTitlePortuguese(m.Title || m.title);
+      const posterSrc = getMoviePoster(m);
+      const hasPoster = posterSrc && posterSrc !== 'N/A';
       const posterHtml = hasPoster
-        ? `<img src="${m.Poster}" alt="${m.Title}" class="card-poster-img" loading="lazy">`
+        ? `<img src="${posterSrc}" alt="${displayTitle}" class="card-poster-img img-loading" loading="lazy" decoding="async" onload="this.classList.remove('img-loading'); this.classList.add('img-loaded');" onerror="this.onerror=null; this.src='assets/images/popcorn_soda.jpg'; this.classList.remove('img-loading'); this.classList.add('img-loaded');">`
         : `<div class="poster-fallback">
              <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor">
                <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/>
@@ -1262,20 +2053,41 @@ document.addEventListener('DOMContentLoaded', () => {
         <div class="card-poster-wrap" data-action="details">
           ${posterHtml}
           <span class="card-type-badge">${typeLabel}</span>
-          <button class="card-fav-btn ${favClass}" data-action="fav" title="Favoritar">
+          <button class="card-zoom-btn" data-action="zoom" title="Ampliar pôster de ${displayTitle}">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <line x1="11" y1="8" x2="11" y2="14"></line>
+              <line x1="8" y1="11" x2="14" y2="11"></line>
+            </svg>
+          </button>
+          <button class="card-fav-btn ${favClass}" data-action="fav" title="Favoritar ${displayTitle}">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
             </svg>
           </button>
+          <div class="card-hover-overlay">
+            <button class="btn-hover-trailer" data-action="trailer" title="Assistir Trailer Oficial">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              <span>Trailer</span>
+            </button>
+            <button class="btn-hover-details" data-action="details" title="Ver Detalhes do Filme">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+              <span>Detalhes</span>
+            </button>
+          </div>
         </div>
         <div class="card-content">
-          <h3 class="card-title" data-action="details" title="${m.Title}">${m.Title}</h3>
+          <h3 class="card-title" data-action="details" title="${displayTitle}">${displayTitle}</h3>
           <div class="card-meta-row">
             <span class="card-year">${m.Year}</span>
-            <button class="btn-card-details" data-action="details">Ver detalhes →</button>
-          </div>
-          <div class="card-rating-row">
-            <div class="card-stars-picker" data-id="${m.imdbID}">
+            <div class="card-stars-picker" data-id="${m.imdbID}" title="Clique para avaliar com estrelas">
               ${[1, 2, 3, 4, 5]
                 .map(
                   (val) => `
@@ -1284,7 +2096,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 )
                 .join('')}
             </div>
-            <span class="text-muted" style="font-size: 0.72rem;">${userRating ? `${userRating}★` : 'Avalie'}</span>
+            <span class="card-rating-score ${userRating ? 'rated' : ''}">${userRating ? `${userRating}.0 ★` : '★ 8.5'}</span>
           </div>
         </div>
       `;
@@ -1295,15 +2107,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const starBtn = e.target.closest('.card-star-btn');
 
         if (starBtn) {
+          e.stopPropagation();
           const score = parseInt(starBtn.getAttribute('data-score'), 10);
           setUserRating(m.imdbID, score);
-          showToast(`⭐ Você avaliou "${m.Title}" com ${score}/5 estrelas!`, 'success');
+          showToast(`⭐ Você avaliou "${displayTitle}" com ${score}/5 estrelas!`, 'success');
           // Re-render stars
           const starsWrap = card.querySelector('.card-stars-picker');
-          starsWrap.querySelectorAll('.card-star-btn').forEach((s, idx) => {
-            s.classList.toggle('active', idx < score);
-          });
-          card.querySelector('.card-rating-row span').textContent = `${score}★`;
+          if (starsWrap) {
+            starsWrap.querySelectorAll('.card-star-btn').forEach((s, idx) => {
+              s.classList.toggle('active', idx < score);
+            });
+          }
+          const scoreEl = card.querySelector('.card-rating-score');
+          if (scoreEl) {
+            scoreEl.textContent = `${score}.0 ★`;
+            scoreEl.classList.add('rated');
+          }
           return;
         }
 
@@ -1316,6 +2135,12 @@ document.addEventListener('DOMContentLoaded', () => {
             if (currentFilter === 'favorites') {
               renderMovies(applyFilter(activeMoviesList));
             }
+          } else if (action === 'zoom') {
+            e.stopPropagation();
+            openImageLightbox(posterSrc, `${displayTitle} (${m.Year})`);
+          } else if (action === 'trailer') {
+            e.stopPropagation();
+            openTrailerModal(m.Title || m.title, m.Year);
           } else if (action === 'details') {
             openMovieModal(m.imdbID);
           }
@@ -1340,11 +2165,34 @@ document.addEventListener('DOMContentLoaded', () => {
     return movies;
   }
 
+  // Renderiza Esqueletos de Carregamento Suaves (Skeleton Loading Shimmer)
+  function renderSkeletonCards(count = 10) {
+    let html = '';
+    for (let i = 0; i < count; i++) {
+      html += `
+        <article class="movie-skeleton-card" aria-hidden="true">
+          <div class="skeleton-poster skeleton-shimmer">
+            <div class="skeleton-badge"></div>
+          </div>
+          <div class="skeleton-content">
+            <div class="skeleton-line skeleton-title skeleton-shimmer"></div>
+            <div class="skeleton-line skeleton-subtitle skeleton-shimmer"></div>
+            <div class="skeleton-meta-row">
+              <div class="skeleton-line skeleton-pill skeleton-shimmer"></div>
+              <div class="skeleton-line skeleton-rating skeleton-shimmer"></div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+    return html;
+  }
+
   function showLoading(show) {
-    loadingState.classList.toggle('hidden', !show);
+    if (loadingState) loadingState.classList.add('hidden');
     if (show) {
-      moviesGrid.innerHTML = '';
       emptyState.classList.add('hidden');
+      moviesGrid.innerHTML = renderSkeletonCards(10);
     }
   }
 
@@ -1400,7 +2248,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (currentFilter === 'favorites') {
         catalogHeading.textContent = 'Seus Favoritos';
-        catalogSubheading.textContent = 'Títulos que você salvou no LexCine';
+        catalogSubheading.textContent = 'Títulos que você salvou no DevCine';
         const favs = applyFilter(activeMoviesList);
         fullMovieList = favs;
         currentPage = 1;
@@ -1539,9 +2387,23 @@ document.addEventListener('DOMContentLoaded', () => {
     await enrichMoviePortuguese(movie);
     currentModalMovie = movie;
 
-    // Preenche dados do modal
+    // Preenche dados do modal com backdrop imersivo em glass blur 3D
     modalTitle.textContent = movie.Title || 'Filme';
-    modalPoster.src = movie.Poster && movie.Poster !== 'N/A' ? movie.Poster : 'assets/images/interstellar.jpg';
+    const posterSrc = getMoviePoster(movie);
+    modalPoster.src = posterSrc;
+    modalPoster.title = 'Clique para ampliar o pôster em tela cheia';
+    modalPoster.onclick = () => openImageLightbox(posterSrc, `${movie.Title} (${movie.Year})`);
+    modalPoster.onerror = function() {
+      this.onerror = null;
+      this.src = 'assets/images/popcorn_soda.jpg';
+    };
+
+    const modalDynamicBackdrop = document.getElementById('modal-dynamic-backdrop');
+    if (modalDynamicBackdrop) {
+      modalDynamicBackdrop.style.backgroundImage = `url('${posterSrc}')`;
+    }
+    sounds.playClick();
+
     modalYear.textContent = movie.Year || '-';
     modalRated.textContent = movie.Rated && movie.Rated !== 'N/A' ? movie.Rated : 'L';
     modalRuntime.textContent = movie.Runtime && movie.Runtime !== 'N/A' ? movie.Runtime : '-';
@@ -1565,11 +2427,15 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // Botão Favorito dentro do modal
+    // Botão Favorito dentro do modal (com animação e som cintilante)
     updateModalFavButton();
     modalBtnFav.onclick = () => {
       toggleFavorite(movie);
       updateModalFavButton();
+      sounds.playFavorite();
+      modalBtnFav.classList.remove('fav-pulse-anim');
+      void modalBtnFav.offsetWidth; // Dispara reflow para reiniciar animação
+      modalBtnFav.classList.add('fav-pulse-anim');
       // Atualiza também o card se estiver na tela
       renderMovies(applyFilter(activeMoviesList));
     };
@@ -1808,7 +2674,21 @@ document.addEventListener('DOMContentLoaded', () => {
     'o fabuloso destino de amélie poulain': 'clAWZ_3o5yo',
     'kill bill: vol. 1': '_J4Ufh8K390',
     'terminator 2: judgment day': 'CRRlbK5w8AE',
-    'exterminador do futuro 2': 'CRRlbK5w8AE'
+    'exterminador do futuro 2': 'CRRlbK5w8AE',
+    'transformers': '4UMxTqfZC-0',
+    'transformers: revenge of the fallen': 'fnXzKwUgDhg',
+    'transformers: a vingança dos derrotados': 'fnXzKwUgDhg',
+    'transformers: dark of the moon': '3H8bnKdf654',
+    'transformers: o lado oculto da lua': '3H8bnKdf654',
+    'transformers: age of extinction': 'dYDGqmxMZFI',
+    'transformers: a era da extinção': 'dYDGqmxMZFI',
+    'transformers: the last knight': 'AntcyqJ6nxk',
+    'transformers: o último cavaleiro': 'AntcyqJ6nxk',
+    'bumblebee': 'lcwmDAYt22k',
+    'transformers: rise of the beasts': 'itnqEauWQZM',
+    'transformers: o despertar das feras': 'itnqEauWQZM',
+    'transformers one': 'u2NuUWuwPCM',
+    'transformers: o início': 'u2NuUWuwPCM'
   };
 
   const YOUTUBE_API_KEY = 'AIzaSyCYA1SFX8EF35mTU3Hsh_KCgIxgVs2Fkzc';
@@ -1883,28 +2763,46 @@ document.addEventListener('DOMContentLoaded', () => {
     return null;
   }
 
+  const trailerTogglePip = document.getElementById('trailer-toggle-pip');
+  const pipBtnText = document.getElementById('pip-btn-text');
+  const trailerLoader = document.getElementById('trailer-loader');
+  const trailerBtnCopyLink = document.getElementById('trailer-btn-copy-link');
+  const trailerBtnRentNow = document.getElementById('trailer-btn-rent-now');
+  const spotlightBtnTrailer = document.getElementById('spotlight-btn-trailer');
+  let currentTrailerMovie = null;
+
   async function openTrailerModal(title, year) {
     if (!title) return;
 
-    if (trailerModalTitle) trailerModalTitle.textContent = `Carregando trailer: ${title}...`;
+    currentTrailerMovie = { title, year };
+    if (trailerModalTitle) trailerModalTitle.textContent = `${title} (${year || 'Trailer'})`;
 
     if (trailerModalBackdrop) {
       trailerModalBackdrop.classList.remove('hidden');
+      trailerModalBackdrop.classList.remove('pip-mode');
+      if (pipBtnText) pipBtnText.textContent = 'Minimizar';
       document.body.style.overflow = 'hidden';
     }
 
+    if (trailerLoader) trailerLoader.classList.remove('hidden');
+
     const videoId = await getYouTubeVideoId(title, year);
     const searchQuery = `${title} ${year || ''} trailer oficial dublado brasil`;
-    const externalUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}`;
+    const externalUrl = videoId
+      ? `https://www.youtube.com/watch?v=${videoId}`
+      : `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}`;
 
-    if (trailerModalTitle) trailerModalTitle.textContent = `Trailer Oficial: ${title}`;
+    if (trailerModalTitle) trailerModalTitle.textContent = `${title} (${year || 'Trailer Oficial'})`;
     if (trailerYoutubeExternalLink) trailerYoutubeExternalLink.href = externalUrl;
 
     const embedUrl = videoId 
-      ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&vq=hd1080&hd=1&playsinline=1&cc_load_policy=1&cc_lang_pref=pt-BR&hl=pt-BR`
-      : `https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(searchQuery)}&autoplay=1&vq=hd1080&hd=1&cc_load_policy=1&cc_lang_pref=pt-BR&hl=pt-BR`;
+      ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&vq=hd1080&hd=1&playsinline=1&enablejsapi=1`
+      : `https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(searchQuery)}&autoplay=1&vq=hd1080&hd=1`;
 
     if (trailerYoutubeIframe) {
+      trailerYoutubeIframe.onload = () => {
+        if (trailerLoader) trailerLoader.classList.add('hidden');
+      };
       trailerYoutubeIframe.src = embedUrl;
     }
   }
@@ -1912,12 +2810,62 @@ document.addEventListener('DOMContentLoaded', () => {
   function closeTrailerModal() {
     if (trailerModalBackdrop) {
       trailerModalBackdrop.classList.add('hidden');
+      trailerModalBackdrop.classList.remove('pip-mode');
+      if (pipBtnText) pipBtnText.textContent = 'Minimizar';
       if (trailerYoutubeIframe) trailerYoutubeIframe.src = '';
       const isMovieModalOpen = modalBackdrop && !modalBackdrop.classList.contains('hidden');
       if (!isMovieModalOpen) {
         document.body.style.overflow = '';
       }
     }
+  }
+
+  if (trailerTogglePip) {
+    trailerTogglePip.addEventListener('click', () => {
+      if (!trailerModalBackdrop) return;
+      const isPip = trailerModalBackdrop.classList.toggle('pip-mode');
+      if (pipBtnText) {
+        pipBtnText.textContent = isPip ? 'Expandir' : 'Minimizar';
+      }
+      if (isPip) {
+        const isMovieModalOpen = modalBackdrop && !modalBackdrop.classList.contains('hidden');
+        if (!isMovieModalOpen) document.body.style.overflow = '';
+        showToast('🗗 Modo Flutuante ativado! Continue explorando os filmes enquanto assiste.', 'info');
+      } else {
+        document.body.style.overflow = 'hidden';
+      }
+    });
+  }
+
+  if (trailerBtnCopyLink) {
+    trailerBtnCopyLink.addEventListener('click', () => {
+      const url = trailerYoutubeExternalLink?.href || window.location.href;
+      navigator.clipboard?.writeText(url).then(() => {
+        showToast('🔗 Link do trailer copiado para a área de transferência!', 'success');
+      }).catch(() => {});
+    });
+  }
+
+  if (trailerBtnRentNow) {
+    trailerBtnRentNow.addEventListener('click', () => {
+      closeTrailerModal();
+      if (currentTrailerMovie) {
+        const movieObj = (typeof fullMovieList !== 'undefined' ? fullMovieList : []).find(m => m.Title.toLowerCase() === currentTrailerMovie.title.toLowerCase()) || currentModalMovie;
+        if (movieObj) {
+          openMovieModal(movieObj.imdbID);
+        } else {
+          showToast(`🍿 Abrindo detalhes de "${currentTrailerMovie.title}" para locação...`, 'info');
+        }
+      }
+    });
+  }
+
+  if (spotlightBtnTrailer) {
+    spotlightBtnTrailer.addEventListener('click', () => {
+      if (activeSpotlightMovie) {
+        openTrailerModal(activeSpotlightMovie.Title, activeSpotlightMovie.Year);
+      }
+    });
   }
 
   if (modalBtnTrailer) {
@@ -1931,19 +2879,468 @@ document.addEventListener('DOMContentLoaded', () => {
   if (trailerModalClose) trailerModalClose.addEventListener('click', closeTrailerModal);
   if (trailerModalBackdrop) {
     trailerModalBackdrop.addEventListener('click', (e) => {
-      if (e.target === trailerModalBackdrop) closeTrailerModal();
+      if (e.target === trailerModalBackdrop && !trailerModalBackdrop.classList.contains('pip-mode')) {
+        closeTrailerModal();
+      }
     });
   }
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (trailerModalBackdrop && !trailerModalBackdrop.classList.contains('hidden')) {
+      if (rouletteModalBackdrop && !rouletteModalBackdrop.classList.contains('hidden')) {
+        closeRouletteModal();
+      } else if (trailerModalBackdrop && !trailerModalBackdrop.classList.contains('hidden')) {
         closeTrailerModal();
       } else if (modalBackdrop && !modalBackdrop.classList.contains('hidden')) {
         closeMovieModal();
       }
     }
   });
+
+  // --------------------------------------------------------------------------
+  // ROLETA CINÉFILA & RECOMENDADOR POR HUMOR ("O Que Assistir Hoje?")
+  // --------------------------------------------------------------------------
+  const RECOMMENDER_MOVIES = [
+    {
+      title: 'Interestelar',
+      imdbID: 'tt0816692',
+      year: '2014',
+      runtime: '169 min',
+      durationMinutes: 169,
+      rating: '★ 9.2/10',
+      genre: 'Ficção Científica • Drama',
+      moods: ['mindfuck', 'cry'],
+      blurb: 'Uma odisseia espacial e quântica sobre tempo, gravidade e o amor que transcende dimensões.',
+      poster: 'assets/images/interstellar.jpg'
+    },
+    {
+      title: 'A Origem (Inception)',
+      imdbID: 'tt1375666',
+      year: '2010',
+      runtime: '148 min',
+      durationMinutes: 148,
+      rating: '★ 8.8/10',
+      genre: 'Ficção Científica • Ação',
+      moods: ['mindfuck', 'action'],
+      blurb: 'Ladrões que entram na mente de pessoas através dos sonhos para plantar uma ideia irreversível.',
+      poster: 'assets/images/inception.jpg'
+    },
+    {
+      title: 'Se7en: Os Sete Crimes Capitais',
+      imdbID: 'tt0114369',
+      year: '1995',
+      runtime: '127 min',
+      durationMinutes: 127,
+      rating: '★ 8.6/10',
+      genre: 'Policial • Suspense Psicológico',
+      moods: ['thriller', 'mindfuck'],
+      blurb: 'Dois detetives caçam um serial killer metódico que executa vítimas baseando-se nos 7 pecados capitais.',
+      poster: 'assets/images/seven.jpg'
+    },
+    {
+      title: 'Duna: Parte 2',
+      imdbID: 'tt15239678',
+      year: '2024',
+      runtime: '166 min',
+      durationMinutes: 166,
+      rating: '★ 8.9/10',
+      genre: 'Ficção Científica • Ação Épica',
+      moods: ['action', 'magic'],
+      blurb: 'Paul Atreides se une a Chani e aos Fremen em busca de vingança contra os conspiradores que destruíram sua família.',
+      poster: 'assets/images/dune2.jpg'
+    },
+    {
+      title: 'Clube da Luta',
+      imdbID: 'tt0137523',
+      year: '1999',
+      runtime: '139 min',
+      durationMinutes: 139,
+      rating: '★ 8.8/10',
+      genre: 'Drama • Suspense Psicológico',
+      moods: ['mindfuck', 'action'],
+      blurb: 'Um funcionário de escritório insone e um fabricante de sabão criam um clube de luta clandestino que sai do controle.',
+      poster: 'assets/images/fightclub.jpg'
+    },
+    {
+      title: 'Gladiador',
+      imdbID: 'tt0172495',
+      year: '2000',
+      runtime: '155 min',
+      durationMinutes: 155,
+      rating: '★ 8.5/10',
+      genre: 'Ação • Histórico Épico',
+      moods: ['action', 'cry'],
+      blurb: 'Um ex-general romano jura vingança contra o imperador corrupto que assassinou sua família e o tornou gladiador.',
+      poster: 'assets/images/gladiator.jpg'
+    },
+    {
+      title: 'De Volta Para o Futuro',
+      imdbID: 'tt0088763',
+      year: '1985',
+      runtime: '116 min',
+      durationMinutes: 116,
+      rating: '★ 8.5/10',
+      genre: 'Ficção Científica • Comédia',
+      moods: ['funny', 'magic'],
+      blurb: 'Marty McFly é acidentalmente enviado para 1955 em um DeLorean construído pelo excêntrico cientista Doc Brown.',
+      poster: 'assets/images/starwars.jpg'
+    },
+    {
+      title: 'Harry Potter e a Pedra Filosofal',
+      imdbID: 'tt0241527',
+      year: '2001',
+      runtime: '152 min',
+      durationMinutes: 152,
+      rating: '★ 7.6/10',
+      genre: 'Fantasia • Aventura Mágica',
+      moods: ['magic', 'funny'],
+      blurb: 'Um garoto órfão descobre no seu 11º aniversário que é um bruxo e é convidado para estudar em Hogwarts.',
+      poster: 'assets/images/harrypotter.jpg'
+    },
+    {
+      title: 'Star Wars: Uma Nova Esperança',
+      imdbID: 'tt0076759',
+      year: '1977',
+      runtime: '121 min',
+      durationMinutes: 121,
+      rating: '★ 8.6/10',
+      genre: 'Aventura Espacial • Ficção',
+      moods: ['magic', 'action'],
+      blurb: 'Luke Skywalker se junta a um cavaleiro Jedi, um piloto arrogante e dois dróides para salvar a galáxia da Estrela da Morte.',
+      poster: 'assets/images/starwars.jpg'
+    },
+    {
+      title: 'O Coringa (Joker)',
+      imdbID: 'tt7286456',
+      year: '2019',
+      runtime: '122 min',
+      durationMinutes: 122,
+      rating: '★ 8.4/10',
+      genre: 'Drama Psicológico • Suspense',
+      moods: ['thriller', 'cry'],
+      blurb: 'Em Gotham City, o comediante Arthur Fleck é ignorado pela sociedade e inicia uma espiral de loucura e revolta.',
+      poster: 'assets/images/joker.jpg'
+    },
+    {
+      title: 'Oppenheimer',
+      imdbID: 'tt15398776',
+      year: '2023',
+      runtime: '180 min',
+      durationMinutes: 180,
+      rating: '★ 8.9/10',
+      genre: 'Biografia • Drama Histórico',
+      moods: ['mindfuck', 'thriller'],
+      blurb: 'A história do físico J. Robert Oppenheimer e o projeto ultrassecreto Manhattan durante o desenvolvimento da bomba atômica.',
+      poster: 'assets/images/oppenheimer.jpg'
+    }
+  ];
+
+  const btnDashRoulette = document.getElementById('btn-dash-roulette');
+  const rouletteModalBackdrop = document.getElementById('roulette-modal-backdrop');
+  const rouletteModalClose = document.getElementById('roulette-modal-close');
+  const tabRouletteMood = document.getElementById('tab-roulette-mood');
+  const tabRouletteReel = document.getElementById('tab-roulette-reel');
+  const panelRouletteMood = document.getElementById('panel-roulette-mood');
+  const panelRouletteReel = document.getElementById('panel-roulette-reel');
+  const btnTriggerMoodPick = document.getElementById('btn-trigger-mood-pick');
+  const btnSpinRoulette = document.getElementById('btn-spin-roulette');
+  const rouletteResultCard = document.getElementById('roulette-result-card');
+  const rouletteReelStrip = document.getElementById('roulette-reel-strip');
+  const confettiCanvas = document.getElementById('roulette-confetti-canvas');
+
+  let selectedMood = 'mindfuck';
+  let selectedTime = 'any';
+  let currentResultMovie = null;
+
+  function openRouletteModal(defaultTab = 'mood') {
+    if (!rouletteModalBackdrop) return;
+    rouletteModalBackdrop.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    switchRouletteTab(defaultTab);
+    buildReelStrip();
+  }
+
+  function closeRouletteModal() {
+    if (!rouletteModalBackdrop) return;
+    rouletteModalBackdrop.classList.add('hidden');
+    const isMovieModalOpen = modalBackdrop && !modalBackdrop.classList.contains('hidden');
+    if (!isMovieModalOpen) document.body.style.overflow = '';
+  }
+
+  function switchRouletteTab(tab) {
+    if (tab === 'mood') {
+      tabRouletteMood?.classList.add('active');
+      tabRouletteReel?.classList.remove('active');
+      panelRouletteMood?.classList.remove('hidden');
+      panelRouletteReel?.classList.add('hidden');
+    } else {
+      tabRouletteMood?.classList.remove('active');
+      tabRouletteReel?.classList.add('active');
+      panelRouletteMood?.classList.add('hidden');
+      panelRouletteReel?.classList.remove('hidden');
+    }
+  }
+
+  document.querySelectorAll('.mood-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.mood-card').forEach((c) => c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedMood = card.getAttribute('data-mood') || 'mindfuck';
+    });
+  });
+
+  document.querySelectorAll('.time-pill-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.time-pill-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedTime = btn.getAttribute('data-time') || 'any';
+    });
+  });
+
+  function pickMovieByMood() {
+    let pool = RECOMMENDER_MOVIES.filter((m) => m.moods.includes(selectedMood));
+    if (selectedTime === 'short') {
+      const shortPool = pool.filter((m) => m.durationMinutes < 135);
+      if (shortPool.length > 0) pool = shortPool;
+    } else if (selectedTime === 'long') {
+      const longPool = pool.filter((m) => m.durationMinutes >= 135);
+      if (longPool.length > 0) pool = longPool;
+    }
+
+    if (pool.length === 0) pool = RECOMMENDER_MOVIES;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    const matchScores = [95, 97, 98, 99];
+    const matchScore = matchScores[Math.floor(Math.random() * matchScores.length)];
+    displayRouletteResult(chosen, `${matchScore}% Match com seu Humor`);
+    fireConfetti();
+  }
+
+  function displayRouletteResult(movie, badgeText = 'Recomendado para Você') {
+    if (!rouletteResultCard) return;
+    currentResultMovie = movie;
+
+    const posterEl = document.getElementById('result-poster');
+    const badgeEl = document.getElementById('result-match-badge');
+    const titleEl = document.getElementById('result-title');
+    const yearEl = document.getElementById('result-year');
+    const runtimeEl = document.getElementById('result-runtime');
+    const ratingEl = document.getElementById('result-rating');
+    const genreEl = document.getElementById('result-genre');
+    const blurbEl = document.getElementById('result-blurb');
+
+    if (posterEl) {
+      posterEl.src = movie.poster;
+      posterEl.alt = movie.title;
+    }
+    const badgeTextEl = document.getElementById('result-match-text');
+    if (badgeTextEl) {
+      badgeTextEl.textContent = badgeText;
+    } else if (badgeEl) {
+      badgeEl.innerHTML = `
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+        </svg>
+        <span id="result-match-text">${badgeText}</span>
+      `;
+    }
+    if (titleEl) titleEl.textContent = movie.title;
+    if (yearEl) yearEl.textContent = movie.year;
+    if (runtimeEl) runtimeEl.textContent = movie.runtime;
+    if (ratingEl) ratingEl.textContent = movie.rating;
+    if (genreEl) genreEl.textContent = movie.genre;
+    if (blurbEl) blurbEl.textContent = movie.blurb;
+
+    rouletteResultCard.classList.remove('hidden');
+    rouletteResultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  let isSpinning = false;
+  function buildReelStrip() {
+    if (!rouletteReelStrip || rouletteReelStrip.children.length > 0) return;
+    const fullReel = [];
+    for (let r = 0; r < 5; r++) {
+      fullReel.push(...RECOMMENDER_MOVIES);
+    }
+
+    rouletteReelStrip.innerHTML = fullReel
+      .map(
+        (m, idx) => `
+      <div class="reel-item" data-index="${idx}" data-title="${m.title}">
+        <img src="${m.poster}" alt="${m.title}" loading="lazy">
+        <span class="reel-item-title">${m.title}</span>
+      </div>
+    `
+      )
+      .join('');
+  }
+
+  function spinReel() {
+    if (isSpinning || !rouletteReelStrip) return;
+    isSpinning = true;
+    buildReelStrip();
+
+    if (btnSpinRoulette) {
+      btnSpinRoulette.disabled = true;
+      btnSpinRoulette.style.opacity = '0.7';
+      btnSpinRoulette.innerHTML = `
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="spin-icon-anim">
+          <line x1="12" y1="2" x2="12" y2="6"></line>
+          <line x1="12" y1="18" x2="12" y2="22"></line>
+          <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+          <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+          <line x1="2" y1="12" x2="6" y2="12"></line>
+          <line x1="18" y1="12" x2="22" y2="12"></line>
+          <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
+          <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
+        </svg>
+        <span>Sorteando Filme...</span>
+      `;
+    }
+
+    const itemWidth = 132;
+    const randomIndex = Math.floor(Math.random() * RECOMMENDER_MOVIES.length);
+    const stopIndex = RECOMMENDER_MOVIES.length * 3 + randomIndex;
+    const offset = stopIndex * itemWidth;
+
+    rouletteReelStrip.style.transition = 'transform 4.5s cubic-bezier(0.12, 0.8, 0.2, 1)';
+    rouletteReelStrip.style.transform = `translateX(-${offset}px)`;
+
+    // Efeitos sonoros rítmicos de rotação da roleta
+    let tickCount = 0;
+    const spinInterval = setInterval(() => {
+      tickCount++;
+      sounds.playRouletteTick(1 + (tickCount % 5) * 0.12);
+      if (tickCount >= 18) clearInterval(spinInterval);
+    }, 180);
+
+    setTimeout(() => {
+      clearInterval(spinInterval);
+      isSpinning = false;
+      const winner = RECOMMENDER_MOVIES[randomIndex];
+      displayRouletteResult(winner, 'Sorteado pela Roleta Cinéfila!');
+      sounds.playCelebration();
+      fireConfetti();
+
+      if (btnSpinRoulette) {
+        btnSpinRoulette.disabled = false;
+        btnSpinRoulette.style.opacity = '1';
+        btnSpinRoulette.innerHTML = `
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+          </svg>
+          <span>Girar Novamente</span>
+        `;
+      }
+    }, 4600);
+  }
+
+  function fireConfetti() {
+    if (!confettiCanvas) return;
+    const ctx = confettiCanvas.getContext('2d');
+    const width = (confettiCanvas.width = confettiCanvas.offsetWidth || 600);
+    const height = (confettiCanvas.height = confettiCanvas.offsetHeight || 400);
+
+    const particles = [];
+    const colors = ['#f59e0b', '#ef4444', '#38bdf8', '#10b981', '#c084fc', '#ffffff'];
+
+    for (let i = 0; i < 45; i++) {
+      particles.push({
+        x: width / 2,
+        y: height / 2 - 40,
+        vx: (Math.random() - 0.5) * 10,
+        vy: (Math.random() - 0.8) * 12,
+        size: Math.random() * 7 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rotation: Math.random() * 360,
+        vr: (Math.random() - 0.5) * 10,
+        alpha: 1
+      });
+    }
+
+    let frame = 0;
+    function render() {
+      ctx.clearRect(0, 0, width, height);
+      let alive = false;
+      particles.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.28;
+        p.rotation += p.vr;
+        p.alpha -= 0.015;
+
+        if (p.alpha > 0) {
+          alive = true;
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rotation * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+          ctx.restore();
+        }
+      });
+
+      frame++;
+      if (alive && frame < 90) {
+        requestAnimationFrame(render);
+      } else {
+        ctx.clearRect(0, 0, width, height);
+      }
+    }
+    render();
+  }
+
+  if (btnDashRoulette) btnDashRoulette.addEventListener('click', () => openRouletteModal('mood'));
+  if (rouletteModalClose) rouletteModalClose.addEventListener('click', closeRouletteModal);
+  if (tabRouletteMood) tabRouletteMood.addEventListener('click', () => switchRouletteTab('mood'));
+  if (tabRouletteReel) tabRouletteReel.addEventListener('click', () => switchRouletteTab('reel'));
+  if (btnTriggerMoodPick) btnTriggerMoodPick.addEventListener('click', pickMovieByMood);
+  if (btnSpinRoulette) btnSpinRoulette.addEventListener('click', spinReel);
+
+  const resultBtnTrailer = document.getElementById('result-btn-trailer');
+  const resultBtnRent = document.getElementById('result-btn-rent');
+  const resultBtnRetry = document.getElementById('result-btn-retry');
+
+  if (resultBtnTrailer) {
+    resultBtnTrailer.addEventListener('click', () => {
+      if (currentResultMovie) {
+        closeRouletteModal();
+        openTrailerModal(currentResultMovie.title, currentResultMovie.year);
+      }
+    });
+  }
+
+  if (resultBtnRent) {
+    resultBtnRent.addEventListener('click', () => {
+      if (currentResultMovie) {
+        closeRouletteModal();
+        const movieObj = fullMovieList.find(m => m.Title.toLowerCase().includes(currentResultMovie.title.toLowerCase()) || currentResultMovie.title.toLowerCase().includes(m.Title.toLowerCase()));
+        if (movieObj) {
+          openMovieModal(movieObj.imdbID);
+        } else if (currentResultMovie.imdbID) {
+          openMovieModal(currentResultMovie.imdbID);
+        } else {
+          showToast(`🍿 Abrindo detalhes de "${currentResultMovie.title}" para locação...`, 'info');
+        }
+      }
+    });
+  }
+
+  if (resultBtnRetry) {
+    resultBtnRetry.addEventListener('click', () => {
+      if (tabRouletteReel?.classList.contains('active')) {
+        spinReel();
+      } else {
+        pickMovieByMood();
+      }
+    });
+  }
+
+  if (rouletteModalBackdrop) {
+    rouletteModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === rouletteModalBackdrop) closeRouletteModal();
+    });
+  }
 
   // Estrelas Interativas no Modal
   const modalStarElements = modalStarsWidget.querySelectorAll('.star-interactive');
@@ -1953,6 +3350,7 @@ document.addEventListener('DOMContentLoaded', () => {
       modalStarElements.forEach((s, idx) => {
         s.classList.toggle('hovered', idx < val);
       });
+      sounds.playHover();
     });
 
     modalStarsWidget.addEventListener('mouseleave', () => {
@@ -1963,6 +3361,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const val = parseInt(star.getAttribute('data-rating'), 10);
       currentModalRating = val;
       renderModalStars(val);
+      sounds.playFavorite();
       if (currentModalMovie) {
         setUserRating(currentModalMovie.imdbID, val);
         showToast(`⭐ Você deu nota ${val}/5 para "${currentModalMovie.Title}"`, 'success');
@@ -1990,7 +3389,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       saveReview(currentModalMovie.imdbID, currentModalMovie.Title, currentModalRating || 5, comment || 'Gostei muito deste filme!');
-      showToast('🎉 Sua avaliação foi publicada com sucesso no LexCine!', 'success');
+      showToast('🎉 Sua avaliação foi publicada com sucesso no DevCine!', 'success');
       userReviewText.value = '';
       loadModalReviews(currentModalMovie.imdbID);
 
@@ -2210,7 +3609,9 @@ document.addEventListener('DOMContentLoaded', () => {
     action: [
       'Mad Max: Fury Road', 'The Dark Knight', 'Gladiator', 'The Matrix', 'Terminator 2: Judgment Day',
       'Die Hard', 'John Wick', 'Top Gun: Maverick', 'Mission: Impossible – Fallout', 'Casino Royale',
-      'Avengers: Endgame', 'Kill Bill: Volume 1', 'Speed', 'Heat', 'First Blood',
+      'Transformers', 'Transformers: Dark of the Moon', 'Transformers: Revenge of the Fallen', 'Transformers: Age of Extinction', 'Transformers: Rise of the Beasts', 'Bumblebee',
+      'Avengers: Endgame', 'Kill Bill: Volume 1', 'Kill Bill: Vol. 2', 'Speed', 'Heat', 'First Blood',
+      'The Terminator', 'Fast Five', 'Raiders of the Lost Ark', 'Braveheart',
       'The Raid: Redemption', 'Nobody', 'Extraction', 'Atomic Blonde', 'Baby Driver',
       'Edge of Tomorrow', 'Upgrade', 'Sicario', 'Black Hawk Down', 'Collateral',
       'True Lies', 'The Rock', 'Face/Off', 'Con Air', 'Air Force One',
@@ -2226,11 +3627,14 @@ document.addEventListener('DOMContentLoaded', () => {
       'Good Will Hunting', 'American Beauty', 'The Green Mile', 'The Truman Show', 'Cast Away',
       'Philadelphia', 'Rain Man', 'Ordinary People', 'Kramer vs. Kramer', '12 Angry Men',
       'Joker', 'Moonlight', 'Manchester by the Sea', 'Whiplash', 'La La Land',
+      'Casablanca', 'Apocalypse Now', 'There Will Be Blood', 'The Pianist', 'Full Metal Jacket',
+      'The Revenant', 'Scarface', 'Prisoners', 'Gone Girl', 'The Usual Suspects', 'Fargo',
+      'O Auto da Compadecida', 'Bacurau', 'City of God', 'Central Station',
       'Brokeback Mountain', 'Requiem for a Dream', 'American History X', 'Crash', 'Million Dollar Baby',
-      'The Pursuit of Happyness', 'The Revenant', 'Into the Wild', 'Prisoners', 'Boyhood',
+      'The Pursuit of Happyness', 'Into the Wild', 'Boyhood',
       'Spotlight', 'The Big Short', 'Dallas Buyers Club', 'Milk', 'Hotel Rwanda',
       'The Elephant Man', 'Amadeus', 'Doubt', 'Atonement', 'Mystic River',
-      'Zodiac', 'Capote', 'City of God', 'Pan\'s Labyrinth', 'Life is Beautiful',
+      'Zodiac', 'Capote', 'Pan\'s Labyrinth', 'Life is Beautiful',
       'Amour', 'A Separation', 'Incendies', 'In the Mood for Love', 'Yi Yi',
       'Raise the Red Lantern', 'Lincoln', 'Nixon', 'Gandhi', 'Lawrence of Arabia',
       'Network', 'All the President\'s Men', 'Serpico', 'Dog Day Afternoon', 'Chinatown'
@@ -2238,10 +3642,11 @@ document.addEventListener('DOMContentLoaded', () => {
     horror: [
       'The Shining', 'Psycho', 'The Exorcist', 'Halloween', 'A Nightmare on Elm Street',
       'Friday the 13th', 'The Texas Chain Saw Massacre', 'Rosemary\'s Baby', 'Alien', 'The Thing',
+      'The Conjuring', 'Black Swan',
       'Jaws', 'Poltergeist', 'Carrie', 'The Amityville Horror', 'The Birds',
       'Get Out', 'Hereditary', 'Midsommar', 'A Quiet Place', 'It',
       'The Babadook', 'The Witch', 'It Follows', 'Annihilation', 'Us',
-      'The Conjuring', 'Sinister', 'Insidious', 'The Others', 'Doctor Sleep',
+      'Sinister', 'Insidious', 'The Others', 'Doctor Sleep',
       'Paranormal Activity', 'The Purge', 'Don\'t Breathe', 'Lights Out', 'Hush',
       'The Autopsy of Jane Doe', 'Bone Tomahawk', 'The Strangers', 'Drag Me to Hell', '1408',
       'Pearl', 'X', 'Barbarian', 'Talk to Me', 'Smile',
@@ -2251,33 +3656,39 @@ document.addEventListener('DOMContentLoaded', () => {
     ],
     kids: [
       'Toy Story', 'Toy Story 2', 'Toy Story 3', 'Toy Story 4', 'Finding Nemo',
-      'Finding Dory', 'Up', 'WALL-E', 'Inside Out', 'Coco',
-      'Soul', 'Ratatouille', 'The Incredibles', 'The Incredibles 2', 'Monsters Inc.',
-      'The Lion King', 'Frozen', 'Frozen II', 'Moana', 'Encanto',
+      'Transformers One', 'The Transformers: The Movie', 'Bumblebee',
+      'The Lion King', 'Up', 'Ratatouille', 'Shrek', 'How to Train Your Dragon',
+      'Pirates of the Caribbean: The Curse of the Black Pearl',
+      'Finding Dory', 'WALL-E', 'Inside Out', 'Coco',
+      'Soul', 'The Incredibles', 'The Incredibles 2', 'Monsters Inc.',
+      'Frozen', 'Frozen II', 'Moana', 'Encanto',
       'Zootopia', 'Tangled', 'Aladdin', 'The Little Mermaid', 'Beauty and the Beast',
       'Cinderella', 'Snow White', 'Sleeping Beauty', 'Mulan', 'Bambi',
       'My Neighbor Totoro', 'Spirited Away', 'Princess Mononoke', 'Castle in the Sky', 'Kiki\'s Delivery Service',
       'Howl\'s Moving Castle', 'Ponyo', 'The Secret World of Arrietty', 'Wolfwalkers', 'The Breadwinner',
-      'Shrek', 'Shrek 2', 'Madagascar', 'Ice Age', 'Kung Fu Panda',
-      'How to Train Your Dragon', 'How to Train Your Dragon 2', 'The Croods', 'Megamind', 'Despicable Me',
+      'Shrek 2', 'Madagascar', 'Ice Age', 'Kung Fu Panda',
+      'How to Train Your Dragon 2', 'The Croods', 'Megamind', 'Despicable Me',
       'Hotel Transylvania', 'Puss in Boots', 'The Mitchells vs. the Machines', 'Turning Red', 'Brave',
       'E.T. the Extra-Terrestrial', 'Home Alone', 'Paddington', 'Paddington 2', 'Matilda'
     ],
     scifi: [
       'Interstellar', 'Inception', 'Blade Runner 2049', 'Dune: Part Two', 'The Matrix',
-      'Arrival', '2001: A Space Odyssey', 'Alien', 'Aliens', 'Terminator 2: Judgment Day',
-      'Back to the Future', 'Edge of Tomorrow', 'Ex Machina', 'District 9', 'Children of Men',
-      'Gravity', 'The Martian', 'Solaris', 'Minority Report', 'Looper',
+      'Transformers', 'Transformers: Dark of the Moon', 'Transformers: Revenge of the Fallen', 'Transformers: Age of Extinction', 'Transformers: The Last Knight', 'Transformers: Rise of the Beasts', 'Transformers One', 'Bumblebee',
+      '2001: A Space Odyssey', 'Ex Machina', 'The Fifth Element', 'District 9', 'Children of Men', 'The Martian', 'Donnie Darko',
+      'Arrival', 'Alien', 'Aliens', 'Terminator 2: Judgment Day',
+      'Back to the Future', 'Edge of Tomorrow', 'Solaris', 'Minority Report', 'Looper',
       'Contact', 'Star Wars', 'Twelve Monkeys', 'Prey', 'Total Recall',
-      'The Fifth Element', 'Avatar', 'Rogue One: A Star Wars Story', 'Annihilation', 'Everything Everywhere All at Once',
+      'Avatar', 'Rogue One: A Star Wars Story', 'Annihilation', 'Everything Everywhere All at Once',
       'Nope', 'The Abyss', 'Tenet', 'Tron: Legacy', 'Gattaca',
       'Source Code', 'Her', 'E.T. the Extra-Terrestrial', 'The Truman Show', 'A Quiet Place'
     ],
     superheroes: [
       'The Dark Knight', 'Avengers: Endgame', 'Spider-Man: Across the Spider-Verse', 'Iron Man', 'Logan',
-      'The Batman', 'Avengers: Infinity War', 'Guardians of the Galaxy', 'Deadpool', 'Captain America: The Winter Soldier',
+      'Avengers: Infinity War', 'Batman Begins', 'Spider-Man 2',
+      'Transformers', 'Transformers: Rise of the Beasts',
+      'The Batman', 'Guardians of the Galaxy', 'Deadpool', 'Captain America: The Winter Soldier',
       'Spider-Man: No Way Home', 'Black Panther', 'Thor: Ragnarok', 'X-Men: Days of Future Past', 'Zack Snyder\'s Justice League',
-      'Wonder Woman', 'The Dark Knight Rises', 'Batman Begins', 'Spider-Man 2', 'Man of Steel',
+      'Wonder Woman', 'The Dark Knight Rises', 'Man of Steel',
       'Doctor Strange', 'The Suicide Squad', 'Watchmen', 'Shazam!', 'Hellboy',
       'Kick-Ass', 'The Incredibles', 'Deadpool 2', 'Aquaman', 'Superman'
     ],
@@ -2471,7 +3882,7 @@ document.addEventListener('DOMContentLoaded', () => {
         username: cleanTarget,
         displayName: cleanTarget.replace('@', ''),
         badge: isSuperAdmin(cleanTarget) ? '👑 SUPER ADMIN' : 'Cinéfilo Registrado',
-        bio: 'Membro registrado na comunidade LexCine.',
+        bio: 'Membro registrado na comunidade DevCine.',
         favoriteMovies: 'Cinema & Séries',
         avatar: initial
       };
@@ -2580,6 +3991,25 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    // Badge de Match Cinéfilo no Perfil Visualizado
+    const upmMatchBadge = document.getElementById('upm-match-badge');
+    if (upmMatchBadge) {
+      if (!isSelf) {
+        const memberData = communityMember || {
+          username: cleanTarget,
+          favoriteMovie: profile.favoriteMovies || '',
+          bio: profile.bio || '',
+          matchScore: 84,
+          matchReason: 'Afinidade por cinema e streaming'
+        };
+        const matchInfo = typeof calculateCinephileMatch === 'function' ? calculateCinephileMatch(currentUser, memberData) : { score: 85 };
+        upmMatchBadge.innerHTML = `🔥 ${matchInfo.score}% Match Cinéfilo`;
+        upmMatchBadge.classList.remove('hidden');
+      } else {
+        upmMatchBadge.classList.add('hidden');
+      }
+    }
+
     if (userProfileViewModal) {
       userProfileViewModal.classList.remove('hidden');
     }
@@ -2633,7 +4063,11 @@ document.addEventListener('DOMContentLoaded', () => {
       followersCount: 389,
       isFriend: false,
       online: true,
-      activity: 'Avaliou "Interestelar" com ★ 10/10: "Simplesmente impecável!"'
+      activity: 'Avaliou "Interestelar" com ★ 10/10: "Simplesmente impecável!"',
+      category: 'scifi',
+      genres: ['Ficção Científica', 'Drama', 'Aventura'],
+      matchScore: 97,
+      matchReason: 'Ambos amam Christopher Nolan & ficção científica espacial'
     },
     {
       username: '@beatriz_filmes',
@@ -2647,7 +4081,11 @@ document.addEventListener('DOMContentLoaded', () => {
       followersCount: 512,
       isFriend: false,
       online: true,
-      activity: 'Adicionou "Parasita" aos Favoritos'
+      activity: 'Adicionou "Parasita" aos Favoritos',
+      category: 'indie',
+      genres: ['Cinema de Autor', 'Animação', 'Drama'],
+      matchScore: 92,
+      matchReason: 'Afinidade em cinema de autor e produções aclamadas pela crítica'
     },
     {
       username: '@lucas_cine',
@@ -2661,7 +4099,11 @@ document.addEventListener('DOMContentLoaded', () => {
       followersCount: 640,
       isFriend: false,
       online: false,
-      activity: 'Escreveu uma resenha para "Pulp Fiction"'
+      activity: 'Escreveu uma resenha para "Pulp Fiction"',
+      category: 'classics',
+      genres: ['Clássicos', 'Crime', 'Drama'],
+      matchScore: 89,
+      matchReason: 'Gosto compartilhado por clássicos atemporais e cinema cult'
     },
     {
       username: '@fernanda_geek',
@@ -2675,7 +4117,11 @@ document.addEventListener('DOMContentLoaded', () => {
       followersCount: 275,
       isFriend: false,
       online: true,
-      activity: 'Assistiu o trailer oficial de "Deadpool & Wolverine"'
+      activity: 'Assistiu o trailer oficial de "Deadpool & Wolverine"',
+      category: 'scifi',
+      genres: ['Ficção Científica', 'Ação', 'Blockbusters'],
+      matchScore: 94,
+      matchReason: 'Conexão em universos épicos, sci-fi contemporâneo e Duna'
     },
     {
       username: '@gabriel_pipoca',
@@ -2689,7 +4135,11 @@ document.addEventListener('DOMContentLoaded', () => {
       followersCount: 420,
       isFriend: false,
       online: true,
-      activity: 'Avaliou "Corra!" com ★ 9.5/10'
+      activity: 'Avaliou "Corra!" com ★ 9.5/10',
+      category: 'horror',
+      genres: ['Terror', 'Suspense', 'Mistério'],
+      matchScore: 86,
+      matchReason: 'Interesse mútuo em thrillers psicológicos e narrativas intensas'
     },
     {
       username: '@julia_arthouse',
@@ -2703,7 +4153,65 @@ document.addEventListener('DOMContentLoaded', () => {
       followersCount: 810,
       isFriend: false,
       online: false,
-      activity: 'Adicionou "Whiplash" aos Favoritos'
+      activity: 'Adicionou "Whiplash" aos Favoritos',
+      category: 'indie',
+      genres: ['Cinema de Autor', 'Drama', 'Romance'],
+      matchScore: 83,
+      matchReason: 'Sensibilidade artística e apreço por direção de arte refinada'
+    },
+    {
+      username: '@rodrigo_soundtracks',
+      name: 'Rodrigo Alves',
+      badge: 'Mestre em Trilhas',
+      avatar: 'R',
+      color: 'linear-gradient(135deg, #0284c7, #0f172a)',
+      bio: 'Fascinado pela união entre som e imagem. Hans Zimmer, Vangelis e trilhas orquestrais.',
+      favoriteMovie: 'Blade Runner 2049 (2017)',
+      reviewsCount: 164,
+      followersCount: 480,
+      isFriend: false,
+      online: true,
+      activity: 'Avaliou "Oppenheimer" com ★ 9.8/10 destacando a mixagem de som',
+      category: 'scifi',
+      genres: ['Ficção Científica', 'Trilhas Sonoras', 'Cyberpunk'],
+      matchScore: 95,
+      matchReason: 'Afinidade por cinema de alta imersão sensorial e Sci-Fi sonoro'
+    },
+    {
+      username: '@camila_noir',
+      name: 'Camila Rocha',
+      badge: 'Cinéfila Noturna',
+      avatar: 'C',
+      color: 'linear-gradient(135deg, #7c3aed, #0f172a)',
+      bio: 'Devoradora de suspenses e investigações policiais. David Fincher é genial.',
+      favoriteMovie: 'Seven: Os Sete Crimes Capitais (1995)',
+      reviewsCount: 128,
+      followersCount: 390,
+      isFriend: false,
+      online: true,
+      activity: 'Adicionou "Zodíaco" à sua lista de indispensáveis',
+      category: 'horror',
+      genres: ['Suspense', 'Mistério', 'Policial'],
+      matchScore: 88,
+      matchReason: 'Paixão por enredos investigativos cheios de reviravoltas'
+    },
+    {
+      username: '@tiago_retro',
+      name: 'Tiago Mendes',
+      badge: 'Aficionado VHS Retrô',
+      avatar: 'T',
+      color: 'linear-gradient(135deg, #b45309, #0f172a)',
+      bio: 'Cresci em locadoras de bairro. Fã de fita VHS, cinema oitentista e nostalgia pura.',
+      favoriteMovie: 'De Volta Para o Futuro (1985)',
+      reviewsCount: 210,
+      followersCount: 560,
+      isFriend: false,
+      online: false,
+      activity: 'Alugou 3 fitas retrô na Locadora DevCine',
+      category: 'classics',
+      genres: ['Clássicos', 'Aventura', 'Anos 80'],
+      matchScore: 91,
+      matchReason: 'Compartilha o mesmo amor pela estética e espírito da locadora retrô'
     }
   ];
 
@@ -2962,11 +4470,56 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  let currentDiscoverFilter = 'all';
+  let currentDiscoverSearch = '';
+
+  function calculateCinephileMatch(user, member) {
+    let score = member.matchScore || 82;
+    let reason = member.matchReason || 'Grande afinidade cinéfila com seu perfil';
+    const memberFavMovie = (member.favoriteMovie || '').toLowerCase();
+    const cleanMovieTitle = memberFavMovie.replace(/\(\d{4}\)/, '').trim();
+
+    try {
+      const cleanUser = cleanUserHandle((user && user.username) ? user.username : '');
+      const userFavsKey = `lexcine_favorites_${cleanUser}`;
+      const userFavs = JSON.parse(localStorage.getItem(userFavsKey) || '[]');
+      const userRentalsKey = `lexcine_rentals_${cleanUser}`;
+      const userRentals = JSON.parse(localStorage.getItem(userRentalsKey) || '[]');
+      const userProfileKey = `lexcine_user_profile_${cleanUser}`;
+      const userProfile = JSON.parse(localStorage.getItem(userProfileKey) || '{}');
+
+      const userTasteTokens = [
+        (user && user.favoriteMovies) || '',
+        userProfile.favoriteMovies || '',
+        ...(userFavs.map(f => (f.title || f.Title || ''))),
+        ...(userRentals.map(r => (r.title || '')))
+      ].join(' ').toLowerCase();
+
+      // Se ambos compartilham o mesmo filme ou termo
+      if (cleanMovieTitle && userTasteTokens.includes(cleanMovieTitle)) {
+        score = Math.min(99, Math.max(score, 94) + 4);
+        reason = `Ambos amam "${member.favoriteMovie}" nos favoritos!`;
+      } else if (userTasteTokens.includes('nolan') && (member.bio || '').toLowerCase().includes('nolan')) {
+        score = Math.min(98, score + 5);
+        reason = 'Ambos são fãs declarados de Christopher Nolan e ficções complexas';
+      } else if (userTasteTokens.includes('duna') && (member.bio || '').toLowerCase().includes('duna')) {
+        score = Math.min(97, score + 4);
+        reason = 'Conexão Sci-Fi: fascínio mútuo pelo universo épico de Frank Herbert';
+      } else if (userTasteTokens.includes('terror') && member.category === 'horror') {
+        score = Math.min(96, score + 5);
+        reason = 'Ambos compartilham apreço por suspense de alta tensão e terror';
+      }
+    } catch (e) {
+      console.warn('Erro ao calcular compatibilidade cinéfila:', e);
+    }
+
+    return { score, reason };
+  }
+
   function renderFriendsUI() {
     const myFriendsGrid = document.getElementById('my-friends-grid');
     const requestsFriendsGrid = document.getElementById('requests-friends-grid');
     const discoverFriendsGrid = document.getElementById('discover-friends-grid');
-    const activityList = document.getElementById('friends-activity-list');
 
     const myUsername = (currentUser.username || '').toLowerCase();
     const friendsUsernames = getFriendsList().map(f => f.toLowerCase());
@@ -3045,22 +4598,56 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // 3. Descobrir Cinéfilos
+    // 3. Descobrir Cinéfilos (Com Algoritmo de Match Cinéfilo)
     if (discoverFriendsGrid) {
       discoverFriendsGrid.innerHTML = '';
-      const discoverMembers = members.filter(m => 
+      let discoverMembers = members.filter(m => 
         m.username.toLowerCase() !== myUsername && 
         !friendsUsernames.includes(m.username.toLowerCase())
       );
+
+      // Calcular match para cada membro
+      discoverMembers.forEach(m => {
+        m._match = calculateCinephileMatch(currentUser, m);
+      });
+
+      // Filtro por categorias
+      if (currentDiscoverFilter === 'scifi') {
+        discoverMembers = discoverMembers.filter(m => m.category === 'scifi' || (m.genres && m.genres.some(g => g.toLowerCase().includes('ficção') || g.toLowerCase().includes('sci-fi'))));
+      } else if (currentDiscoverFilter === 'classics') {
+        discoverMembers = discoverMembers.filter(m => m.category === 'classics' || (m.genres && m.genres.some(g => g.toLowerCase().includes('clássico') || g.toLowerCase().includes('crime'))));
+      } else if (currentDiscoverFilter === 'horror') {
+        discoverMembers = discoverMembers.filter(m => m.category === 'horror' || (m.genres && m.genres.some(g => g.toLowerCase().includes('terror') || g.toLowerCase().includes('suspense'))));
+      } else if (currentDiscoverFilter === 'indie') {
+        discoverMembers = discoverMembers.filter(m => m.category === 'indie' || (m.genres && m.genres.some(g => g.toLowerCase().includes('indie') || g.toLowerCase().includes('autor') || g.toLowerCase().includes('drama'))));
+      } else if (currentDiscoverFilter === 'online') {
+        discoverMembers = discoverMembers.filter(m => m.online === true);
+      }
+
+      // Filtro por termo de busca
+      if (currentDiscoverSearch) {
+        const q = currentDiscoverSearch.toLowerCase().trim();
+        discoverMembers = discoverMembers.filter(m => 
+          (m.name || '').toLowerCase().includes(q) ||
+          (m.username || '').toLowerCase().includes(q) ||
+          (m.favoriteMovie || '').toLowerCase().includes(q) ||
+          (m.bio || '').toLowerCase().includes(q) ||
+          (m.genres && m.genres.some(g => g.toLowerCase().includes(q)))
+        );
+      }
+
+      // Ordenar por afinidade (maior match score primeiro)
+      discoverMembers.sort((a, b) => (b._match ? b._match.score : 0) - (a._match ? a._match.score : 0));
+
       if (discoverMembers.length === 0) {
         discoverFriendsGrid.innerHTML = `
           <div class="empty-friends-box">
-            <span class="empty-icon">✨</span>
-            <h3>Você já se conectou com todos os cinéfilos!</h3>
+            <span class="empty-icon">🔍</span>
+            <h3>Nenhum cinéfilo encontrado para este filtro.</h3>
+            <p>Tente selecionar "🔥 Maior Compatibilidade" ou limpe o campo de busca para ver todas as sugestões!</p>
           </div>`;
       } else {
         discoverMembers.forEach(m => {
-          // Checa se há solicitação enviada ou recebida
           const sentReq = requests.find(r => r.sender.toLowerCase() === myUsername && r.receiver.toLowerCase() === m.username.toLowerCase() && r.status === 'pending');
           const recReq = requests.find(r => r.receiver.toLowerCase() === myUsername && r.sender.toLowerCase() === m.username.toLowerCase() && r.status === 'pending');
 
@@ -3068,31 +4655,9 @@ document.addEventListener('DOMContentLoaded', () => {
           if (sentReq) cardState = 'sent_pending';
           else if (recReq) cardState = 'received_pending';
 
-          discoverFriendsGrid.appendChild(createFriendCard(m, cardState, sentReq || recReq));
+          discoverFriendsGrid.appendChild(createDiscoverMatchCard(m, m._match, cardState, sentReq || recReq));
         });
       }
-    }
-
-    // 4. Feed de Atividades
-    if (activityList) {
-      activityList.innerHTML = '';
-      const activeFriends = members.filter(m => friendsUsernames.includes(m.username.toLowerCase()));
-      activeFriends.forEach(m => {
-        const item = document.createElement('div');
-        item.className = 'friend-activity-card glass-panel';
-        item.innerHTML = `
-          <div class="activity-avatar" style="background-color: ${m.color}">${m.avatar}</div>
-          <div class="activity-info">
-            <div class="activity-header">
-              <strong class="activity-user">${m.name}</strong>
-              <span class="activity-handle">${m.username}</span>
-              <span class="activity-time">Há 15 min</span>
-            </div>
-            <p class="activity-text">${m.activity || 'Ativo na comunidade LexCine'}</p>
-          </div>
-        `;
-        activityList.appendChild(item);
-      });
     }
 
     updateFriendsBadges();
@@ -3215,6 +4780,107 @@ document.addEventListener('DOMContentLoaded', () => {
     return card;
   }
 
+  function createDiscoverMatchCard(member, match, state, reqObj = null) {
+    const card = document.createElement('div');
+    card.className = 'discover-card';
+
+    let actionBtnHtml = '';
+    if (state === 'sent_pending') {
+      actionBtnHtml = `<button class="btn btn-secondary btn-sm" disabled>⏳ Pedido Enviado</button>`;
+    } else if (state === 'received_pending') {
+      actionBtnHtml = `<button class="btn btn-primary btn-sm btn-accept-req" data-id="${reqObj ? reqObj.id : ''}">✔ Aceitar Amizade</button>`;
+    } else {
+      actionBtnHtml = `<button class="btn btn-quick-connect btn-sm btn-discover-add" data-user="${member.username}">✨ Conectar (+ Amigo)</button>`;
+    }
+
+    const tagsHtml = (member.genres || ['Cinema', 'Filmes'])
+      .slice(0, 3)
+      .map(g => `<span class="discover-tag">#${g.replace(/\s+/g, '')}</span>`)
+      .join(' ');
+
+    card.innerHTML = `
+      <div class="discover-card-top">
+        <div class="discover-card-user" title="Ver perfil de ${member.username}">
+          <div class="friend-avatar-wrap">
+            <div class="friend-avatar" style="background: ${member.color || '#1e293b'}">${member.avatar}</div>
+            <span class="online-indicator ${member.online ? 'online' : 'offline'}" title="${member.online ? 'Online agora' : 'Offline'}"></span>
+          </div>
+          <div class="friend-user-details">
+            <h4 class="friend-name">${member.name}</h4>
+            <span class="friend-handle">${member.username}</span>
+            <span class="friend-badge-tag">${member.badge}</span>
+          </div>
+        </div>
+        <div class="discover-match-badge" title="Compatibilidade estimada de gosto cinematográfico">
+          <span class="match-val">🔥 ${match.score}%</span>
+          <span style="font-size:0.65rem; opacity:0.85;">MATCH</span>
+        </div>
+      </div>
+
+      <div class="discover-affinity-box">
+        <span class="discover-affinity-icon">💡</span>
+        <span>${match.reason}</span>
+      </div>
+
+      <div class="discover-tags-row">
+        ${tagsHtml}
+      </div>
+
+      <p class="friend-bio">${member.bio || ''}</p>
+
+      <div class="discover-card-fav">
+        🎬 Fita de Cabeceira: <strong>${member.favoriteMovie || 'Cinema & Séries'}</strong>
+      </div>
+
+      <div class="friend-stats">
+        <span><strong>${member.reviewsCount || 0}</strong> resenhas</span>
+        <span><strong>${member.followersCount || 0}</strong> seguidores</span>
+      </div>
+
+      <div class="friend-card-actions">
+        ${actionBtnHtml}
+        <button class="btn btn-outline btn-sm btn-discover-profile" data-user="${member.username}">👁 Perfil</button>
+        <button class="btn btn-outline btn-sm btn-open-chat" data-user="${member.username}" title="Enviar Mensagem">💬</button>
+      </div>
+    `;
+
+    const userClickable = card.querySelector('.discover-card-user');
+    if (userClickable) {
+      userClickable.addEventListener('click', () => openUserProfileModal(member.username));
+    }
+
+    const btnProfile = card.querySelector('.btn-discover-profile');
+    if (btnProfile) {
+      btnProfile.addEventListener('click', () => openUserProfileModal(member.username));
+    }
+
+    const btnAdd = card.querySelector('.btn-discover-add');
+    if (btnAdd) {
+      btnAdd.addEventListener('click', () => {
+        sendFriendRequest(member.username);
+        renderFriendsUI();
+      });
+    }
+
+    const btnAccept = card.querySelector('.btn-accept-req');
+    if (btnAccept && reqObj) {
+      btnAccept.addEventListener('click', () => {
+        acceptFriendRequest(reqObj.id);
+        renderFriendsUI();
+      });
+    }
+
+    const btnChat = card.querySelector('.btn-open-chat');
+    if (btnChat) {
+      btnChat.addEventListener('click', () => {
+        closeFriendsModal();
+        openChatWithUser(member.username);
+      });
+    }
+
+    return card;
+  }
+
   // Event Listeners do Modal de Amigos
   if (btnShowFriends) btnShowFriends.addEventListener('click', openFriendsModal);
   if (btnShowFriendsSidebar) btnShowFriendsSidebar.addEventListener('click', openFriendsModal);
@@ -3223,6 +4889,26 @@ document.addEventListener('DOMContentLoaded', () => {
   if (friendsModalBackdrop) {
     friendsModalBackdrop.addEventListener('click', (e) => {
       if (e.target === friendsModalBackdrop) closeFriendsModal();
+    });
+  }
+
+  // Filtros Rápidos de Descoberta
+  const discoverFilterChips = document.querySelectorAll('.discover-filter-chip');
+  discoverFilterChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      discoverFilterChips.forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      currentDiscoverFilter = chip.getAttribute('data-filter') || 'all';
+      renderFriendsUI();
+    });
+  });
+
+  // Busca de Cinéfilos na Descoberta
+  const discoverSearchInput = document.getElementById('discover-search-input');
+  if (discoverSearchInput) {
+    discoverSearchInput.addEventListener('input', (e) => {
+      currentDiscoverSearch = e.target.value || '';
+      renderFriendsUI();
     });
   }
 
@@ -3699,8 +5385,48 @@ document.addEventListener('DOMContentLoaded', () => {
     if (shelfHistoryCount) shelfHistoryCount.textContent = rentals.length;
     if (sidebarRentalsCountBadge) sidebarRentalsCountBadge.textContent = active.length;
 
+    // Sincroniza botão flutuante da locadora
+    const floatBal = document.getElementById('floating-wallet-balance');
+    const floatCount = document.getElementById('floating-rental-count');
+    if (floatBal) floatBal.textContent = formattedBal;
+    if (floatCount) floatCount.textContent = active.length;
+
+    // Sincroniza status da Assinatura Letrobox Pass (Estilo Netflix)
+    const sub = getUserSubscription(currentUser.username);
+    const btnShowSub = document.getElementById('btn-show-subscription');
+    const headerSubText = document.getElementById('header-sub-text');
+    const headerSubBadge = document.getElementById('header-sub-badge');
+    const subWalletBalDisplay = document.getElementById('sub-wallet-balance-display');
+
+    if (subWalletBalDisplay) subWalletBalDisplay.textContent = formattedBal;
+
+    if (sub && sub.status === 'active') {
+      const compactPlan = (sub.planName || 'Pass')
+        .replace(' Família', '')
+        .replace(' Retrô', '')
+        .replace(' Cinephile', '');
+      if (headerSubText) headerSubText.textContent = compactPlan;
+      if (headerSubBadge) {
+        headerSubBadge.textContent = 'VIP';
+        headerSubBadge.style.background = sub.badgeColor || 'linear-gradient(135deg, #10b981, #059669)';
+        headerSubBadge.style.color = '#fff';
+      }
+      if (btnShowSub) btnShowSub.classList.add('is-active-sub');
+    } else {
+      if (headerSubText) headerSubText.textContent = 'Assinatura';
+      if (headerSubBadge) {
+        headerSubBadge.textContent = 'PASS';
+        headerSubBadge.style.background = 'linear-gradient(135deg, #e50914, #b20710)';
+        headerSubBadge.style.color = '#fff';
+      }
+      if (btnShowSub) btnShowSub.classList.remove('is-active-sub');
+    }
+
+    renderMiniMembershipCard();
+
     // Renderiza lista compacta na sidebar lateral direita
     renderRightSidebarRentals();
+    renderDrawerCuratedCatalog();
 
     // Se for Super Admin, exibe o botão do painel da locadora
     if (btnDropdownAdminLocadora && (currentUser.isSuperAdmin || isSuperAdmin(currentUser.username))) {
@@ -3788,29 +5514,45 @@ document.addEventListener('DOMContentLoaded', () => {
     movieToRent = movie;
 
     const wallet = getUserWallet(currentUser.username);
+    const sub = getUserSubscription(currentUser.username);
+    const isSubActive = sub && sub.status === 'active';
     const price = DEFAULT_RENTAL_PRICE;
     const remaining = wallet.balance - price;
 
     if (rcPosterImg) rcPosterImg.src = movie.Poster && movie.Poster !== 'N/A' ? movie.Poster : 'assets/images/interstellar.jpg';
     if (rcMovieTitle) rcMovieTitle.textContent = movie.Title || 'Filme';
     if (rcMovieYear) rcMovieYear.textContent = `${movie.Year || ''} • ${movie.Genre || 'Cinema'}`;
-    if (rcRentalPrice) rcRentalPrice.textContent = `R$ ${price.toFixed(2)}`;
     if (rcWalletBalance) rcWalletBalance.textContent = `R$ ${wallet.balance.toFixed(2)}`;
 
-    if (remaining < 0) {
+    if (isSubActive) {
+      if (rcRentalPrice) rcRentalPrice.innerHTML = `<span style="color: #34d399; font-weight: 800;">GRÁTIS</span> <small style="color: #fbbf24;">(Plano ${sub.planName})</small>`;
       if (rcWalletRemaining) {
-        rcWalletRemaining.textContent = 'Saldo Insuficiente';
-        rcWalletRemaining.style.color = '#ef4444';
-      }
-      if (rcInsufficientAlert) rcInsufficientAlert.classList.remove('hidden');
-      if (btnConfirmRentalSubmit) btnConfirmRentalSubmit.disabled = true;
-    } else {
-      if (rcWalletRemaining) {
-        rcWalletRemaining.textContent = `R$ ${remaining.toFixed(2)}`;
+        rcWalletRemaining.textContent = `R$ ${wallet.balance.toFixed(2)} (Sem débito)`;
         rcWalletRemaining.style.color = '#34d399';
       }
       if (rcInsufficientAlert) rcInsufficientAlert.classList.add('hidden');
-      if (btnConfirmRentalSubmit) btnConfirmRentalSubmit.disabled = false;
+      if (btnConfirmRentalSubmit) {
+        btnConfirmRentalSubmit.disabled = false;
+        btnConfirmRentalSubmit.textContent = '👑 Alugar Grátis com Assinatura';
+      }
+    } else {
+      if (rcRentalPrice) rcRentalPrice.textContent = `R$ ${price.toFixed(2)}`;
+      if (btnConfirmRentalSubmit) btnConfirmRentalSubmit.textContent = 'Confirmar e Alugar';
+      if (remaining < 0) {
+        if (rcWalletRemaining) {
+          rcWalletRemaining.textContent = 'Saldo Insuficiente';
+          rcWalletRemaining.style.color = '#ef4444';
+        }
+        if (rcInsufficientAlert) rcInsufficientAlert.classList.remove('hidden');
+        if (btnConfirmRentalSubmit) btnConfirmRentalSubmit.disabled = true;
+      } else {
+        if (rcWalletRemaining) {
+          rcWalletRemaining.textContent = `R$ ${remaining.toFixed(2)}`;
+          rcWalletRemaining.style.color = '#34d399';
+        }
+        if (rcInsufficientAlert) rcInsufficientAlert.classList.add('hidden');
+        if (btnConfirmRentalSubmit) btnConfirmRentalSubmit.disabled = false;
+      }
     }
 
     if (rentConfirmModalBackdrop) rentConfirmModalBackdrop.classList.remove('hidden');
@@ -3836,6 +5578,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = rentMovie(currentUser.username, movieToRent, DEFAULT_RENTAL_PRICE);
 
       if (res.success) {
+        sounds.playVhsInsert();
         showToast(res.message, 'success');
         closeRentConfirmModal();
         syncLocadoraUI();
@@ -4150,11 +5893,89 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (btnCloseRentalsShelf) btnCloseRentalsShelf.addEventListener('click', closeRentalsShelfModal);
-  if (btnShowRentals) btnShowRentals.addEventListener('click', openRentalsShelfModal);
+
+  // Drawer Deslizante da Locadora
+  const rentalsDrawer = document.getElementById('rentals-sidebar');
+  const rentalsDrawerBackdrop = document.getElementById('rentals-drawer-backdrop');
+  const btnCloseRentalsDrawer = document.getElementById('btn-close-rentals-drawer');
+  const btnExpandRentalsDrawer = document.getElementById('btn-expand-rentals-drawer');
+  const btnFloatingRentals = document.getElementById('btn-floating-rentals');
+  const btnDropdownFriends = document.getElementById('btn-dropdown-friends');
+
+  function openRentalsDrawer() {
+    if (!rentalsDrawer) return;
+    syncLocadoraUI();
+    rentalsDrawer.classList.add('drawer-open');
+    if (rentalsDrawerBackdrop) rentalsDrawerBackdrop.classList.add('active');
+  }
+
+  function closeRentalsDrawer() {
+    if (!rentalsDrawer) return;
+    rentalsDrawer.classList.remove('drawer-open');
+    if (rentalsDrawerBackdrop) rentalsDrawerBackdrop.classList.remove('active');
+  }
+
+  function toggleRentalsDrawer() {
+    if (rentalsDrawer && rentalsDrawer.classList.contains('drawer-open')) {
+      closeRentalsDrawer();
+    } else {
+      openRentalsDrawer();
+    }
+  }
+
+  if (btnShowRentals) {
+    btnShowRentals.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleRentalsDrawer();
+    });
+  }
+
+  if (btnFloatingRentals) {
+    btnFloatingRentals.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleRentalsDrawer();
+    });
+  }
+
+  if (btnExpandRentalsDrawer) {
+    btnExpandRentalsDrawer.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (rentalsDrawer) {
+        rentalsDrawer.classList.toggle('drawer-expanded');
+        const isExp = rentalsDrawer.classList.contains('drawer-expanded');
+        btnExpandRentalsDrawer.title = isExp ? 'Reduzir tamanho' : 'Expandir tamanho';
+      }
+    });
+  }
+
+  if (btnCloseRentalsDrawer) {
+    btnCloseRentalsDrawer.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeRentalsDrawer();
+    });
+  }
+
+  if (rentalsDrawerBackdrop) {
+    rentalsDrawerBackdrop.addEventListener('click', closeRentalsDrawer);
+  }
+
+  if (btnDropdownFriends) {
+    btnDropdownFriends.addEventListener('click', () => {
+      if (profileDropdown) profileDropdown.classList.add('hidden');
+      if (typeof openFriendsModal === 'function') openFriendsModal();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && rentalsDrawer && rentalsDrawer.classList.contains('drawer-open')) {
+      closeRentalsDrawer();
+    }
+  });
+
   if (btnDropdownRentals) {
     btnDropdownRentals.addEventListener('click', () => {
       if (profileDropdown) profileDropdown.classList.add('hidden');
-      openRentalsShelfModal();
+      openRentalsDrawer();
     });
   }
 
@@ -4234,7 +6055,7 @@ document.addEventListener('DOMContentLoaded', () => {
           return `
             <div class="rental-card" data-rental-id="${r.id}">
               <div class="rental-poster-container">
-                <img src="${r.poster && r.poster !== 'N/A' ? r.poster : 'assets/images/interstellar.jpg'}" alt="${r.title}" class="rental-poster-img">
+                <img src="${r.poster && r.poster !== 'N/A' ? r.poster : 'assets/images/interstellar.jpg'}" alt="${r.title}" class="rental-poster-img" loading="lazy" decoding="async">
                 <div class="rental-badge-vhs">📼 3 DIAS</div>
                 ${statusBadgeHtml}
               </div>
@@ -4369,33 +6190,221 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Renderiza Lista Compacta de Filmes Alugados na Sidebar Direita
+  // ==========================================================================
+  // CURADORIA DE CLÁSSICOS & EM ALTA DA LOCADORA (LOCAL ASSETS)
+  // ==========================================================================
+  const CURATED_RENTAL_MOVIES = [
+    {
+      imdbID: 'tt0816692',
+      Title: 'Interestelar',
+      Year: '2014',
+      Genre: 'Ficção Científica • Aventura',
+      Rating: '8.7',
+      Poster: 'assets/images/interstellar.jpg',
+      Price: 6.90
+    },
+    {
+      imdbID: 'tt0468569',
+      Title: 'Batman: O Cavaleiro das Trevas',
+      Year: '2008',
+      Genre: 'Ação • Crime',
+      Rating: '9.0',
+      Poster: 'assets/images/darkknight.jpg',
+      Price: 6.90
+    },
+    {
+      imdbID: 'tt15398776',
+      Title: 'Oppenheimer',
+      Year: '2023',
+      Genre: 'Drama • História',
+      Rating: '8.9',
+      Poster: 'assets/images/oppenheimer.jpg',
+      Price: 6.90
+    },
+    {
+      imdbID: 'tt15239678',
+      Title: 'Duna: Parte 2',
+      Year: '2024',
+      Genre: 'Ficção • Épico',
+      Rating: '8.6',
+      Poster: 'assets/images/dune2.jpg',
+      Price: 6.90
+    },
+    {
+      imdbID: 'tt7286456',
+      Title: 'Coringa',
+      Year: '2019',
+      Genre: 'Drama • Suspense',
+      Rating: '8.4',
+      Poster: 'assets/images/joker.jpg',
+      Price: 6.90
+    },
+    {
+      imdbID: 'tt1375666',
+      Title: 'A Origem (Inception)',
+      Year: '2010',
+      Genre: 'Ação • Sci-Fi',
+      Rating: '8.8',
+      Poster: 'assets/images/inception.jpg',
+      Price: 6.90
+    },
+    {
+      imdbID: 'tt0172495',
+      Title: 'Gladiador',
+      Year: '2000',
+      Genre: 'Ação • Aventura',
+      Rating: '8.5',
+      Poster: 'assets/images/gladiator.jpg',
+      Price: 6.90
+    },
+    {
+      imdbID: 'tt0137523',
+      Title: 'Clube da Luta',
+      Year: '1999',
+      Genre: 'Drama • Cult',
+      Rating: '8.8',
+      Poster: 'assets/images/fightclub.jpg',
+      Price: 6.90
+    }
+  ];
+
+  // Renderiza Catálogo Curado da Aba "Em Alta" do Drawer
+  function renderDrawerCuratedCatalog() {
+    const container = document.getElementById('drawer-catalog-list');
+    if (!container || !currentUser) return;
+
+    container.innerHTML = CURATED_RENTAL_MOVIES.map(movie => {
+      const isRented = isMovieCurrentlyRented(currentUser.username, movie.imdbID);
+      return `
+        <div class="drawer-catalog-card" data-movie-id="${movie.imdbID}">
+          <div class="drawer-catalog-thumb-wrap">
+            <img src="${movie.Poster}" alt="${movie.Title}" class="drawer-catalog-thumb" loading="lazy" decoding="async">
+          </div>
+          <div class="drawer-catalog-content">
+            <div class="drawer-catalog-title" title="${movie.Title}">${movie.Title}</div>
+            <div class="drawer-catalog-meta">
+              <span>${movie.Year}</span>
+              <span>•</span>
+              <span class="rating-tag">★ ${movie.Rating}</span>
+              <span>•</span>
+              <span style="color: #34d399; font-weight: 700;">R$ 6,90</span>
+            </div>
+            <div class="drawer-catalog-actions">
+              ${isRented ? `
+                <button type="button" class="btn-catalog-rent" style="background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.5); color: #34d399;" disabled>
+                  ✓ Já Alugado
+                </button>
+              ` : `
+                <button type="button" class="btn-catalog-rent btn-drawer-rent-action" data-rent-id="${movie.imdbID}">
+                  📼 Alugar R$ 6,90
+                </button>
+              `}
+              <button type="button" class="btn-catalog-info btn-drawer-info-action" data-info-id="${movie.imdbID}">
+                Detalhes
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.querySelectorAll('.btn-drawer-rent-action').forEach(b => {
+      b.addEventListener('click', () => {
+        const id = b.getAttribute('data-rent-id');
+        const mov = CURATED_RENTAL_MOVIES.find(m => m.imdbID === id);
+        if (mov) openRentConfirmModal(mov);
+      });
+    });
+
+    container.querySelectorAll('.btn-drawer-info-action').forEach(b => {
+      b.addEventListener('click', () => {
+        const id = b.getAttribute('data-info-id');
+        closeRentalsDrawer();
+        openMovieModal(id);
+      });
+    });
+  }
+
+  // Renderiza Lista Compacta de Filmes Alugados no Drawer Lateral
   function renderRightSidebarRentals() {
     if (!sidebarRentalsList || !currentUser) return;
     const rentals = getUserRentals(currentUser.username);
     const active = rentals.filter(r => r.status === 'active');
+    const wallet = getUserWallet(currentUser.username);
 
     if (active.length === 0) {
+      const quickPicks = CURATED_RENTAL_MOVIES.slice(0, 6);
+
       sidebarRentalsList.innerHTML = `
-        <div class="rental-compact-empty">
-          <div class="rental-empty-icon">📼</div>
-          <div class="rental-empty-title">Nenhum filme alugado</div>
-          <p class="rental-empty-desc">Escolha qualquer título do catálogo e alugue por 3 dias com saldo da sua carteira.</p>
-          <button type="button" class="btn-compact-rent-catalog" id="btn-sidebar-explore-catalog">
-            Explorar Catálogo
+        <div class="rental-empty-vhs-hero">
+          <div class="vhs-animated-cassette">
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8">
+              <rect x="2" y="6" width="20" height="12" rx="3" stroke="#f59e0b"></rect>
+              <circle cx="8" cy="12" r="2.5" stroke="#fbbf24" fill="rgba(245, 158, 11, 0.25)"></circle>
+              <circle cx="16" cy="12" r="2.5" stroke="#fbbf24" fill="rgba(245, 158, 11, 0.25)"></circle>
+              <line x1="8" y1="9.5" x2="16" y2="9.5" stroke="#f59e0b"></line>
+            </svg>
+          </div>
+          <h4 class="rental-empty-title">Sua Estante Retrô está Pronta!</h4>
+          <p class="rental-empty-desc">
+            Você tem <strong>R$ ${wallet.balance.toFixed(2)}</strong> de saldo disponível. Escolha qualquer título abaixo para alugar agora por <strong>R$ 6,90</strong> com acesso ilimitado de 72 horas e devolução automática.
+          </p>
+
+          <div class="empty-quick-rentals-wrap">
+            <div class="empty-quick-rentals-header">
+              <span class="empty-quick-rentals-title">⚡ Alugue em 1 Clique (R$ 6,90):</span>
+            </div>
+            <div class="empty-quick-grid">
+              ${quickPicks.map(m => `
+                <div class="quick-rental-row-card">
+                  <div class="quick-rental-thumb">
+                    <img src="${m.Poster}" alt="${m.Title}" loading="lazy">
+                  </div>
+                  <div class="quick-rental-details">
+                    <div class="quick-rental-name" title="${m.Title}">${m.Title}</div>
+                    <div class="quick-rental-meta">
+                      <span>${m.Year}</span>
+                      <span>•</span>
+                      <span class="q-star">★ ${m.Rating}</span>
+                      <span>•</span>
+                      <span style="color: #34d399; font-weight: 700;">R$ 6,90</span>
+                    </div>
+                  </div>
+                  <button type="button" class="btn-quick-rent-submit" data-quick-rent-id="${m.imdbID}" title="Alugar por R$ 6,90 por 72h">
+                    📼 Alugar
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-outline btn-block mt-3" id="btn-sidebar-explore-catalog" style="font-size: 0.8rem; font-weight: 700; border-color: rgba(255,255,255,0.15); color: #cbd5e1; border-radius: 8px; padding: 8px 14px; width: 100%;">
+            🔍 Explorar Catálogo Completo
           </button>
         </div>
       `;
+
+      // Eventos dos botões de aluguel rápido do empty state
+      sidebarRentalsList.querySelectorAll('.btn-quick-rent-submit').forEach(b => {
+        b.addEventListener('click', () => {
+          const id = b.getAttribute('data-quick-rent-id');
+          const mov = CURATED_RENTAL_MOVIES.find(m => m.imdbID === id);
+          if (mov) openRentConfirmModal(mov);
+        });
+      });
+
       const btnExp = document.getElementById('btn-sidebar-explore-catalog');
       if (btnExp) {
         btnExp.addEventListener('click', () => {
-          const catSec = document.querySelector('.movies-catalog-section');
+          closeRentalsDrawer();
+          const catSec = document.querySelector('.movies-catalog-section') || document.getElementById('movies-grid');
           if (catSec) catSec.scrollIntoView({ behavior: 'smooth' });
         });
       }
       return;
     }
 
+    // Caso haja filmes alugados ativos:
     sidebarRentalsList.innerHTML = active.map(r => {
       const timer = formatRemainingDuration(r.expires_at, r.duration_hours || 72);
       const refundInfo = isRentalEligibleForRefund(r);
@@ -4419,8 +6428,11 @@ document.addEventListener('DOMContentLoaded', () => {
               <span class="rental-timer-val" data-expires="${r.expires_at}" data-duration="${r.duration_hours || 72}">${timer.text}</span>
             </div>
             <div class="rental-compact-actions">
-              <button type="button" class="btn-compact-watch" data-play-title="${r.title}" data-play-year="${r.year}" title="Assistir Trailer e Detalhes">
-                ▶ Assistir
+              <button type="button" class="btn-compact-watch" data-play-title="${r.title}" data-play-year="${r.year}" title="Assistir no Modo Fita VHS">
+                ▶ Assistir VHS
+              </button>
+              <button type="button" class="btn-compact-receipt" data-receipt-id="${r.id}" title="Ver Comprovante Térmico da Locadora">
+                🧾 Recibo
               </button>
               ${refundInfo.eligible ? `
                 <button type="button" class="btn-compact-refund" data-refund-id="${r.id}" title="Pedir Reembolso em até 30min (${refundInfo.countdown})">
@@ -4441,7 +6453,17 @@ document.addEventListener('DOMContentLoaded', () => {
       b.addEventListener('click', () => {
         const title = b.getAttribute('data-play-title');
         const year = b.getAttribute('data-play-year');
-        openTrailerModal(title, year);
+        closeRentalsDrawer();
+        openVhsPlayerModal(title, year);
+      });
+    });
+
+    sidebarRentalsList.querySelectorAll('.btn-compact-receipt').forEach(b => {
+      b.addEventListener('click', () => {
+        const id = b.getAttribute('data-receipt-id');
+        const allR = getUserRentals(currentUser.username);
+        const item = allR.find(x => x.id === id);
+        if (item) openReceiptModal(item);
       });
     });
 
@@ -4483,6 +6505,228 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Inicializa Abas e Atalhos do Drawer da Locadora
+  function initLocadoraDrawerTabs() {
+    const tabBtns = document.querySelectorAll('.drawer-tab-btn');
+    const panels = {
+      rentals: document.getElementById('drawer-panel-rentals'),
+      catalog: document.getElementById('drawer-panel-catalog'),
+      perks: document.getElementById('drawer-panel-perks')
+    };
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tabKey = btn.getAttribute('data-dtab');
+        tabBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        Object.keys(panels).forEach(k => {
+          if (panels[k]) {
+            if (k === tabKey) panels[k].classList.add('active');
+            else panels[k].classList.remove('active');
+          }
+        });
+
+        if (tabKey === 'catalog') {
+          renderDrawerCuratedCatalog();
+        }
+      });
+    });
+
+    // Chips de recarga rápida no card de saldo
+    document.querySelectorAll('.btn-quick-chip[data-quick-deposit]').forEach(chip => {
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const amt = Number(chip.getAttribute('data-quick-deposit'));
+        selectedDepositAmount = amt;
+        openWalletModal();
+      });
+    });
+
+    const btnPerksShelf = document.getElementById('btn-perks-open-shelf');
+    if (btnPerksShelf) {
+      btnPerksShelf.addEventListener('click', () => {
+        closeRentalsDrawer();
+        openRentalsShelfModal();
+      });
+    }
+  }
+
+  initLocadoraDrawerTabs();
+
+  // ==========================================================================
+  // CONTROLLER DE ASSINATURA LETROBOX PASS (ESTILO NETFLIX)
+  // ==========================================================================
+  const subModalBackdrop = document.getElementById('subscription-modal-backdrop');
+  const btnCloseSub = document.getElementById('btn-close-subscription');
+  const btnShowSub = document.getElementById('btn-show-subscription');
+  const btnDropdownSub = document.getElementById('btn-dropdown-subscription');
+  const btnPerksOpenSub = document.getElementById('btn-perks-open-sub');
+  const subActiveStatusCard = document.getElementById('sub-active-status-card');
+  const subCurrentPlanName = document.getElementById('sub-current-plan-name');
+  const subCurrentPlanDetails = document.getElementById('sub-current-plan-details');
+  const btnCancelSub = document.getElementById('btn-cancel-sub');
+  const btnConfirmSub = document.getElementById('btn-confirm-subscription');
+  const subBtnPriceDisplay = document.getElementById('sub-btn-price-display');
+
+  let selectedSubPlanId = 'padrao';
+  let selectedSubPaymentMethod = 'Carteira';
+
+  function openSubscriptionModal() {
+    if (!currentUser) return;
+    syncSubscriptionModalUI();
+    if (subModalBackdrop) subModalBackdrop.classList.remove('hidden');
+  }
+
+  function closeSubscriptionModal() {
+    if (subModalBackdrop) subModalBackdrop.classList.add('hidden');
+  }
+
+  function syncSubscriptionModalUI() {
+    if (!currentUser) return;
+    const sub = getUserSubscription(currentUser.username);
+    const wallet = getUserWallet(currentUser.username);
+
+    const subWalletBalDisplay = document.getElementById('sub-wallet-balance-display');
+    if (subWalletBalDisplay) subWalletBalDisplay.textContent = `R$ ${wallet.balance.toFixed(2)}`;
+
+    if (sub && sub.status === 'active') {
+      if (subActiveStatusCard) subActiveStatusCard.classList.remove('hidden');
+      if (subCurrentPlanName) subCurrentPlanName.textContent = `Plano Ativo: ${sub.planName} (${sub.badge})`;
+      const expDate = new Date(sub.expiresAt).toLocaleDateString('pt-BR');
+      if (subCurrentPlanDetails) {
+        subCurrentPlanDetails.textContent = `Válido até ${expDate} • Renovação com ${sub.paymentMethod} • ${sub.screens} telas • ${sub.resolution}`;
+      }
+      selectedSubPlanId = sub.planId;
+    } else {
+      if (subActiveStatusCard) subActiveStatusCard.classList.add('hidden');
+    }
+
+    updatePlanCardsSelection();
+  }
+
+  function updatePlanCardsSelection() {
+    const plan = SUBSCRIPTION_PLANS[selectedSubPlanId] || SUBSCRIPTION_PLANS['padrao'];
+
+    document.querySelectorAll('.sub-plan-card').forEach(card => {
+      const pid = card.getAttribute('data-plan');
+      const btn = card.querySelector('.btn-select-plan');
+      if (pid === selectedSubPlanId) {
+        card.classList.add('selected');
+        if (btn) {
+          btn.textContent = 'Plano Selecionado';
+          btn.classList.add('active-choice');
+        }
+      } else {
+        card.classList.remove('selected');
+        if (btn) {
+          btn.textContent = `Escolher ${SUBSCRIPTION_PLANS[pid] ? SUBSCRIPTION_PLANS[pid].name : 'Plano'}`;
+          btn.classList.remove('active-choice');
+        }
+      }
+    });
+
+    if (subBtnPriceDisplay) {
+      subBtnPriceDisplay.textContent = `R$ ${plan.price.toFixed(2)}`;
+    }
+  }
+
+  // Eventos de clique nos cards de planos e botões
+  document.querySelectorAll('.sub-plan-card').forEach(card => {
+    const pid = card.getAttribute('data-plan');
+    card.addEventListener('click', () => {
+      if (pid && SUBSCRIPTION_PLANS[pid]) {
+        selectedSubPlanId = pid;
+        updatePlanCardsSelection();
+      }
+    });
+    const btn = card.querySelector('.btn-select-plan');
+    if (btn) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (pid && SUBSCRIPTION_PLANS[pid]) {
+          selectedSubPlanId = pid;
+          updatePlanCardsSelection();
+        }
+      });
+    }
+  });
+
+  // Eventos de seleção de forma de pagamento da assinatura
+  document.querySelectorAll('.sub-pay-pill').forEach(pill => {
+    pill.addEventListener('click', () => {
+      const radio = pill.querySelector('input[type="radio"]');
+      if (radio) {
+        radio.checked = true;
+        selectedSubPaymentMethod = radio.value;
+        document.querySelectorAll('.sub-pay-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+      }
+    });
+  });
+
+  // Botão Confirmar Assinatura
+  if (btnConfirmSub) {
+    btnConfirmSub.addEventListener('click', () => {
+      if (!currentUser) return;
+      const plan = SUBSCRIPTION_PLANS[selectedSubPlanId];
+      if (!plan) return;
+
+      const res = subscribeUserPlan(currentUser.username, selectedSubPlanId, selectedSubPaymentMethod);
+      if (res.success) {
+        sounds.playVhsInsert();
+        showToast(res.message, 'success');
+        syncLocadoraUI();
+        syncSubscriptionModalUI();
+        setTimeout(() => {
+          closeSubscriptionModal();
+        }, 1200);
+      } else {
+        if (res.reason === 'insufficient_funds') {
+          showToast(res.message, 'warning');
+          closeSubscriptionModal();
+          openWalletModal();
+        } else {
+          showToast(res.message, 'danger');
+        }
+      }
+    });
+  }
+
+  // Cancelar Assinatura
+  if (btnCancelSub) {
+    btnCancelSub.addEventListener('click', () => {
+      if (!currentUser) return;
+      if (confirm('Tem certeza que deseja cancelar sua assinatura DevCine Pass?')) {
+        const res = cancelUserSubscription(currentUser.username);
+        showToast(res.message, 'info');
+        syncLocadoraUI();
+        syncSubscriptionModalUI();
+      }
+    });
+  }
+
+  // Abrir / Fechar Modal
+  if (btnShowSub) btnShowSub.addEventListener('click', openSubscriptionModal);
+  if (btnDropdownSub) {
+    btnDropdownSub.addEventListener('click', () => {
+      if (profileDropdown) profileDropdown.classList.add('hidden');
+      openSubscriptionModal();
+    });
+  }
+  if (btnPerksOpenSub) {
+    btnPerksOpenSub.addEventListener('click', () => {
+      closeRentalsDrawer();
+      openSubscriptionModal();
+    });
+  }
+  if (btnCloseSub) btnCloseSub.addEventListener('click', closeSubscriptionModal);
+  if (subModalBackdrop) {
+    subModalBackdrop.addEventListener('click', (e) => {
+      if (e.target === subModalBackdrop) closeSubscriptionModal();
+    });
+  }
+
   // Eventos dos Botões da Sidebar Direita
   if (btnSidebarWallet) btnSidebarWallet.addEventListener('click', openWalletModal);
   if (btnSidebarOpenShelf) btnSidebarOpenShelf.addEventListener('click', openRentalsShelfModal);
@@ -4521,16 +6765,8 @@ document.addEventListener('DOMContentLoaded', () => {
       renderMovies(movieObjs);
     }
 
-    // Efeito de destaque na sidebar lateral direita
-    const rSidebar = document.getElementById('rentals-sidebar');
-    if (rSidebar) {
-      rSidebar.style.borderColor = 'rgba(245, 158, 11, 0.7)';
-      rSidebar.style.boxShadow = '0 0 25px rgba(245, 158, 11, 0.35)';
-      setTimeout(() => {
-        rSidebar.style.borderColor = '';
-        rSidebar.style.boxShadow = '';
-      }, 1500);
-    }
+    // Abre a gaveta lateral de alugados
+    openRentalsDrawer();
   }
 
   // Sidebar Categoria "Meus Alugados"
@@ -4822,6 +7058,45 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Inicializa Locadora UI
   syncLocadoraUI();
+
+  // Configuração do Botão de Efeitos Sonoros
+  const btnToggleSound = document.getElementById('btn-toggle-sound');
+  const soundToggleIcon = document.getElementById('sound-toggle-icon');
+  const soundToggleText = document.getElementById('sound-toggle-text');
+  function updateSoundUI() {
+    const enabled = sounds.isEnabled();
+    if (btnToggleSound) {
+      btnToggleSound.classList.toggle('sound-muted', !enabled);
+      btnToggleSound.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    }
+    if (soundToggleIcon) soundToggleIcon.textContent = enabled ? '🔊' : '🔇';
+    if (soundToggleText) soundToggleText.textContent = enabled ? 'Som' : 'Mudo';
+  }
+  updateSoundUI();
+  if (btnToggleSound) {
+    btnToggleSound.addEventListener('click', () => {
+      const isNowEnabled = sounds.toggleSound();
+      updateSoundUI();
+      if (isNowEnabled) {
+        sounds.playClick();
+        showToast('🔊 Efeitos sonoros ativados', 'info');
+      } else {
+        showToast('🔇 Efeitos sonoros desativados', 'info');
+      }
+    });
+  }
+
+  // Efeito sutil de hover nos cards de filmes e botões principais
+  document.addEventListener('mouseover', (e) => {
+    const target = e.target.closest('.movie-card, .btn-primary, .btn-rent-now, .chip-filter, .hero-btn');
+    if (target && !target.dataset.soundHoverBound) {
+      target.dataset.soundHoverBound = 'true';
+      sounds.playHover();
+      setTimeout(() => {
+        delete target.dataset.soundHoverBound;
+      }, 90);
+    }
+  }, { passive: true });
 
   // Initialization
   loadInitialShowcase();

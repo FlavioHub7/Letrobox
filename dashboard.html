@@ -3,10 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DevCine — Catálogo & Avaliações de Filmes</title>
+  <title>DevCine — Dashboard & Catálogo</title>
   <meta name="description" content="Explore filmes e séries, descubra o que está em alta e veja as avaliações da comunidade. Dê sua própria nota, compartilhe sua opinião e mantenha seus favoritos sempre por perto.">
+  
+  <!-- PWA & Mobile Web App Settings -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b0f19">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DevCine">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="dns-prefetch" href="https://m.media-amazon.com">
+  <link rel="dns-prefetch" href="https://www.omdbapi.com">
+  <link rel="dns-prefetch" href="https://bgvdttqkvuymtfvypvew.supabase.co">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/dashboard.css">
@@ -17,19 +30,54 @@
   <header class="dash-header">
     <div class="container dash-header-inner">
       
-      <!-- Brand Logo -->
-      <a href="dashboard.html" class="brand-logo" id="dash-logo">
-        <span class="logo-icon">
-          <img src="assets/images/popcorn_soda.jpg" alt="DevCine Pipoca e Refrigerante" class="logo-img">
-        </span>
-        <span class="logo-text">DEV<span class="highlight">CINE</span></span>
-      </a>
+      <!-- Brand Logo & Navegação Estilo Apple TV+ / Linear -->
+      <div class="header-left-zone">
+        <a href="dashboard.html" class="brand-logo" id="dash-logo">
+          <span class="logo-icon">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="2" width="20" height="20" rx="4"></rect>
+              <path d="M7 2v20"></path>
+              <path d="M17 2v20"></path>
+              <path d="M2 12h20"></path>
+              <path d="M2 7h5"></path>
+              <path d="M2 17h5"></path>
+              <path d="M17 17h5"></path>
+              <path d="M17 7h5"></path>
+            </svg>
+          </span>
+          <span class="logo-text">DEV<span class="highlight">CINE</span></span>
+        </a>
+
+        <!-- Links de Navegação em Cápsula de Vidro (Estilo Apple TV+ / Linear) -->
+        <nav class="header-nav-links" aria-label="Navegação Principal">
+          <a href="dashboard.html" class="nav-minimal-link active" title="Página Inicial do Catálogo">
+            <svg class="nav-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            <span>Início</span>
+          </a>
+          <a href="blogfilm.html" class="nav-minimal-link" id="btn-goto-blogfilm" title="BlogFilm — Comunidade & Fórum de Cinema">
+            <span class="blog-live-dot"></span>
+            <svg class="nav-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>BlogFilm</span>
+          </a>
+          <button type="button" class="nav-minimal-link nav-btn-roulette" id="btn-dash-roulette" title="Dúvida do que ver? Gire a Roleta Cinéfila!">
+            <svg class="nav-icon icon-sparkle" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span>O Que Assistir?</span>
+          </button>
+        </nav>
+      </div>
 
       <!-- Barra de Busca Global OMDb -->
       <div class="search-bar-wrap">
         <form class="search-form" id="search-form">
           <span class="search-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
@@ -38,29 +86,19 @@
             type="text" 
             id="search-input" 
             class="search-input" 
-            placeholder="Buscar filmes ou séries (ex: Batman, Harry Potter, Matrix)..." 
+            placeholder="Buscar filmes ou séries..." 
             autocomplete="off"
           >
+          <kbd class="search-kbd-hint">Ctrl K</kbd>
           <button type="button" class="search-clear-btn hidden" id="search-clear-btn" aria-label="Limpar busca">
             &times;
           </button>
         </form>
       </div>
 
-      <!-- Ações do Usuário e Perfil -->
+      <!-- Ações do Usuário e Perfil (Estilo Apple TV+ / Linear) -->
       <div class="user-nav-actions">
         
-        <!-- Botão BlogFilm -->
-        <a href="blogfilm.html" class="nav-chip-btn nav-chip-blog" id="btn-goto-blogfilm" title="Ir para o BlogFilm — comunidade de cinema">
-          <span class="blog-live-dot"></span>
-          <span class="chip-icon">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-            </svg>
-          </span>
-          <span class="chip-text">BlogFilm</span>
-        </a>
-
         <!-- Botão Ver Favoritos -->
         <button class="nav-chip-btn nav-chip-favs" id="btn-show-favorites" title="Ver meus filmes favoritos">
           <span class="chip-icon">
@@ -72,48 +110,78 @@
           <span class="nav-chip-badge fav-badge" id="fav-count">0</span>
         </button>
 
-        <!-- Botão Amigos & Comunidade -->
-        <button class="nav-chip-btn nav-chip-friends" id="btn-show-friends" title="Sua rede de amigos e cinéfilos">
+        <!-- Botão Meus Filmes Alugados / Locadora -->
+        <button class="nav-chip-btn nav-chip-rentals nav-chip-locadora" id="btn-show-rentals" title="Abrir painel da Locadora e filmes alugados">
           <span class="chip-icon">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+              <circle cx="8" cy="12" r="2"></circle>
+              <circle cx="16" cy="12" r="2"></circle>
+              <line x1="8" y1="10" x2="16" y2="10"></line>
             </svg>
           </span>
-          <span class="chip-text">Amigos</span>
-          <span class="nav-chip-badge friends-badge" id="fav-friends-count">0</span>
-        </button>
-
-        <!-- Botão Meus Filmes Alugados -->
-        <button class="nav-chip-btn nav-chip-rentals" id="btn-show-rentals" title="Meus Filmes Alugados na Locadora">
-          <span class="chip-icon">📼</span>
-          <span class="chip-text">Alugados</span>
+          <span class="chip-text">Locadora</span>
           <span class="nav-chip-badge rental-badge" id="rental-count">0</span>
         </button>
 
+        <!-- Botão Assinatura DevCine Pass (Status VIP Luxo) -->
+        <button class="nav-chip-btn nav-chip-subscription" id="btn-show-subscription" title="Planos de Assinatura DevCine Pass">
+          <span class="chip-icon">👑</span>
+          <span class="chip-text" id="header-sub-text">Assinatura</span>
+          <span class="nav-chip-badge sub-badge" id="header-sub-badge">PASS</span>
+        </button>
 
-        <!-- Botão Terminal Legado MS-DOS (1995) -->
-        <a href="terminal-legado.html" target="_blank" rel="noopener noreferrer" class="nav-chip-btn nav-chip-dos" id="btn-goto-dos" title="Sistema Antigo da Locadora em MS-DOS / Clipper (1995) (Abre em nova aba)">
-          <span class="chip-icon">🖥️</span>
-          <span class="chip-text">Terminal 1995</span>
-          <span class="nav-chip-badge dos-badge">DOS ↗</span>
-        </a>
+        <!-- Botão de Efeitos Sonoros Cinemáticos -->
+        <button class="nav-chip-btn nav-chip-sound" id="btn-toggle-sound" title="Ativar/Desativar Efeitos Sonoros Cinemáticos (Web Audio API)">
+          <span class="chip-icon" id="sound-toggle-icon">🔊</span>
+          <span class="chip-text" id="sound-toggle-text">Som</span>
+        </button>
+
+        <!-- Botões utilitários mantidos para compatibilidade JS completa -->
+        <button type="button" class="hidden" id="btn-install-pwa" aria-hidden="true"></button>
+        <button type="button" class="hidden" id="btn-show-friends" aria-hidden="true"></button>
+        <a href="terminal-legado.html" target="_blank" rel="noopener noreferrer" class="hidden" id="btn-goto-dos" aria-hidden="true"></a>
 
         <!-- Card de Perfil do Usuário Logado -->
         <div class="user-profile-menu" id="user-profile-menu">
           <button class="user-profile-btn" id="profile-btn" aria-haspopup="true" aria-expanded="false">
             <div class="avatar-circle" id="user-avatar-badge">L</div>
             <span class="username-display" id="dash-username">@cinefilo</span>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="profile-chevron-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
           </button>
 
-          <!-- Dropdown do Usuário -->
+          <!-- Dropdown do Usuário com Mini Carteirinha de Sócio Holográfica -->
           <div class="profile-dropdown hidden" id="profile-dropdown">
-            <div class="dropdown-header">
+            
+            <!-- Mini Carteirinha de Sócio Holográfica (Opção 5) -->
+            <div class="mini-membership-card-wrap">
+              <div class="mini-member-card" id="mini-member-card">
+                <div class="mini-card-holo-sheen"></div>
+                <div class="mini-card-top">
+                  <div class="mini-card-brand">
+                    <span class="mini-card-chip-icon">💳</span>
+                    <span class="mini-card-club">DEVCINE CLUB</span>
+                  </div>
+                  <span class="mini-card-tier-badge" id="mini-card-tier">SÓCIO OURO</span>
+                </div>
+                <div class="mini-card-middle">
+                  <div class="mini-card-user" id="mini-card-username">@cinefilo</div>
+                  <div class="mini-card-number" id="mini-card-matr">DEV-2026-8891</div>
+                </div>
+                <div class="mini-card-bottom">
+                  <span class="mini-card-validity" id="mini-card-val">VÁLIDO 2026/2027</span>
+                  <a href="perfil.html" class="mini-card-link" title="Ver carteirinha completa no perfil">
+                    <span>Ver Fita</span>
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <!-- Header de Fallback para compatibilidade -->
+            <div class="dropdown-header hidden">
               <strong id="dropdown-username">@cinefilo</strong>
               <small id="dropdown-status">Cinéfilo Verificado</small>
             </div>
@@ -125,6 +193,12 @@
               </svg>
               <span>Meu Perfil (Editar)</span>
             </a>
+            <button class="dropdown-item" id="btn-dropdown-subscription">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#f59e0b" stroke-width="2">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+              </svg>
+              <span>👑 Assinatura DevCine Pass</span>
+            </button>
             <button class="dropdown-item" id="btn-toggle-theme">
               <span class="theme-icon" id="theme-toggle-icon">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
@@ -180,6 +254,23 @@
               <span style="font-size: 15px;">👑</span>
               <span>Painel da Locadora (Admin)</span>
             </button>
+            <button class="dropdown-item" id="btn-dropdown-friends">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+              <span>Rede de Amigos & Cinéfilos</span>
+            </button>
+            <button class="dropdown-item btn-install-app" id="btn-dropdown-install-pwa">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Baixar / Instalar App</span>
+            </button>
             <hr class="dropdown-divider">
             <button class="dropdown-item text-danger" id="btn-logout-dash">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
@@ -221,29 +312,39 @@
             <span class="sidebar-section-label">Destaques</span>
 
             <button class="sidebar-item active" id="cat-all" data-category="all">
-              <span class="sidebar-item-icon">🎬</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="3"></rect><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"></path></svg>
+              </span>
               <span>Todos os Filmes</span>
               <span class="sidebar-item-badge" id="cat-all-count">12</span>
             </button>
 
             <button class="sidebar-item" id="cat-rented" data-category="rented" data-label="Meus Filmes Alugados">
-              <span class="sidebar-item-icon">📼</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="8" cy="12" r="2"></circle><circle cx="16" cy="12" r="2"></circle></svg>
+              </span>
               <span>Meus Alugados</span>
-              <span class="sidebar-item-badge" id="cat-rented-count" style="background: linear-gradient(135deg, #f59e0b, #ef4444); color: #fff; font-weight: 700;">0</span>
+              <span class="sidebar-item-badge" id="cat-rented-count" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); font-weight: 700;">0</span>
             </button>
 
             <button class="sidebar-item" id="cat-oscar" data-category="oscar" data-query="Academy Award Best Picture" data-label="Indicados ao Oscar">
-              <span class="sidebar-item-icon">🏆</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h2M18 9h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-2M4 22h16M10 14.66V17c0 .55-.45 1-1 1H8c-.55 0-1 .45-1 1v1c0 .55.45 1 1 1h8c.55 0 1-.45 1-1v-1c0-.55-.45-1-1-1h-1c-.55 0-1-.45-1-1v-2.34M12 2v8M6 4h12v5a6 6 0 0 1-12 0V4z"></path></svg>
+              </span>
               <span>Indicados ao Oscar</span>
             </button>
 
             <button class="sidebar-item" id="cat-high" data-category="high" data-label="Avaliação Alta (IMDb 8+)">
-              <span class="sidebar-item-icon">⭐</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              </span>
               <span>Avaliação Alta</span>
             </button>
 
             <button class="sidebar-item" id="cat-low" data-category="low" data-label="Avaliação Baixa">
-              <span class="sidebar-item-icon">📉</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline><polyline points="17 18 23 18 23 12"></polyline></svg>
+              </span>
               <span>Avaliação Baixa</span>
             </button>
           </div>
@@ -253,47 +354,65 @@
             <span class="sidebar-section-label">Gêneros & Coleções</span>
 
             <button class="sidebar-item" id="cat-action" data-category="action" data-query="action" data-label="Ação">
-              <span class="sidebar-item-icon">💥</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+              </span>
               <span>Ação</span>
             </button>
 
             <button class="sidebar-item" id="cat-scifi" data-category="scifi" data-query="sci-fi" data-label="Ficção Científica">
-              <span class="sidebar-item-icon">🚀</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path></svg>
+              </span>
               <span>Ficção Científica</span>
             </button>
 
             <button class="sidebar-item" id="cat-superheroes" data-category="superheroes" data-query="superhero" data-label="Super-Heróis">
-              <span class="sidebar-item-icon">🦸</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              </span>
               <span>Super-Heróis</span>
             </button>
 
             <button class="sidebar-item" id="cat-drama" data-category="drama" data-query="drama" data-label="Drama">
-              <span class="sidebar-item-icon">🎭</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M8 15h8"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>
+              </span>
               <span>Drama</span>
             </button>
 
             <button class="sidebar-item" id="cat-horror" data-category="horror" data-query="horror" data-label="Terror">
-              <span class="sidebar-item-icon">👻</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </span>
               <span>Terror</span>
             </button>
 
             <button class="sidebar-item" id="cat-comedy" data-category="comedy" data-query="comedy" data-label="Comédia">
-              <span class="sidebar-item-icon">😂</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>
+              </span>
               <span>Comédia</span>
             </button>
 
             <button class="sidebar-item" id="cat-anime" data-category="anime" data-query="anime" data-label="Animes">
-              <span class="sidebar-item-icon">🎌</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg>
+              </span>
               <span>Animes</span>
             </button>
 
             <button class="sidebar-item" id="cat-kids" data-category="kids" data-query="animation family" data-label="Filmes Infantis">
-              <span class="sidebar-item-icon">🧒</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+              </span>
               <span>Filmes Infantis</span>
             </button>
 
             <button class="sidebar-item" id="cat-series" data-category="series" data-query="series" data-label="Séries de TV">
-              <span class="sidebar-item-icon">📺</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect><polyline points="17 2 12 7 7 2"></polyline></svg>
+              </span>
               <span>Séries de TV</span>
             </button>
           </div>
@@ -301,7 +420,9 @@
           <div class="sidebar-section mt-3">
             <span class="sidebar-section-label">Rede Social</span>
             <button class="sidebar-item" id="cat-friends-sidebar" data-category="friends" data-label="Amigos & Cinéfilos">
-              <span class="sidebar-item-icon">👥</span>
+              <span class="sidebar-item-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              </span>
               <span>Amigos & Cinéfilos</span>
               <span class="sidebar-item-badge" id="sidebar-friends-count">4</span>
             </button>
@@ -347,6 +468,12 @@
             </svg>
             Ver Detalhes & Críticas
           </button>
+          <button class="btn btn-trailer-spotlight" id="spotlight-btn-trailer" style="background: linear-gradient(135deg, #e50914, #b20710); color: #fff; border: none; padding: 0.65rem 1.25rem; border-radius: var(--radius-pill); font-weight: 700; font-size: 0.9rem; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; box-shadow: 0 4px 15px rgba(229, 9, 20, 0.4); transition: transform 0.2s, box-shadow 0.2s;">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+            <span>Trailer Oficial</span>
+          </button>
           <button class="btn btn-outline" id="spotlight-btn-fav">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
@@ -355,6 +482,17 @@
           </button>
         </div>
       </div>
+
+      <!-- Botão Ampliar Cena Cinematográfica -->
+      <button type="button" class="spotlight-zoom-btn" id="spotlight-btn-zoom" title="Ampliar imagem cinematográfica em tela cheia">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
+        <span>Ampliar Cena</span>
+      </button>
 
       <!-- Controls do Carrossel do Banner -->
       <button class="spotlight-nav-btn prev" id="spotlight-prev-btn" title="Filme anterior">
@@ -410,72 +548,19 @@
     </section>
 
       </div><!-- /dash-content -->
-
-      <!-- Sidebar Direita: Meus Alugados (Locadora DevCine) -->
-      <aside class="rentals-sidebar" id="rentals-sidebar" aria-label="Painel de Filmes Alugados">
-        
-        <!-- Header da Sidebar Direita -->
-        <div class="rentals-sidebar-header">
-          <div class="rentals-sidebar-title-group">
-            <div class="rentals-sidebar-title-row">
-              <span class="rentals-sidebar-icon">📼</span>
-              <h3 class="rentals-sidebar-title">Meus Alugados</h3>
-            </div>
-            <p class="rentals-sidebar-subtitle">Locadora Híbrida 3 Dias</p>
-          </div>
-          <span class="rentals-active-pill" id="sidebar-rentals-count-badge" title="Alugados ativos">0</span>
-        </div>
-
-        <!-- Widget de Saldo Rápido da Carteira -->
-        <div class="sidebar-wallet-card">
-          <div class="sidebar-wallet-left">
-            <span class="sidebar-wallet-label">SALDO DISPONÍVEL</span>
-            <div class="sidebar-wallet-amount" id="sidebar-wallet-balance">R$ 0,00</div>
-          </div>
-          <button type="button" class="btn-sidebar-recharge" id="btn-sidebar-wallet" title="Adicionar saldo via Pix ou Cartão">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            <span>Recarregar</span>
-          </button>
-        </div>
-
-        <!-- Cabeçalho de Seção com Link da Estante -->
-        <div class="rentals-sidebar-subheader">
-          <span class="rentals-sidebar-subheader-label">DISPONÍVEIS AGORA</span>
-          <button type="button" class="btn-sidebar-view-all" id="btn-sidebar-open-shelf" title="Abrir Estante Completa">
-            <span>Ver Todos</span>
-            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Lista de Cards de Filmes Alugados -->
-        <div class="sidebar-rentals-list" id="sidebar-rentals-list">
-          <!-- Preenchido dinamicamente via JavaScript -->
-        </div>
-
-        <!-- Dica / Footer da Sidebar -->
-        <div class="rentals-sidebar-footer">
-          <div class="sidebar-info-banner">
-            <span class="sidebar-info-icon">💡</span>
-            <div class="sidebar-info-text">
-              Cada aluguel garante <strong>3 dias (72h)</strong> de acesso ilimitado com devolução automática.
-            </div>
-          </div>
-        </div>
-
-      </aside><!-- /rentals-sidebar -->
-
     </div><!-- /dash-layout -->
+
+
 
   </main>
 
   <!-- Modal Detalhado do Filme & Sistema de Avaliação da Comunidade -->
   <div class="modal-backdrop hidden" id="movie-modal-backdrop" aria-hidden="true">
     <div class="modal-dialog glass-panel" id="movie-modal">
+      
+      <!-- Fundo Imersivo Dinâmico com Glass Blur & Glow 3D -->
+      <div class="modal-dynamic-backdrop" id="modal-dynamic-backdrop" aria-hidden="true"></div>
+      <div class="modal-dynamic-glow" id="modal-dynamic-glow" aria-hidden="true"></div>
       
       <!-- Botão Fechar -->
       <button class="modal-close-btn" id="modal-close-btn" aria-label="Fechar detalhes">&times;</button>
@@ -589,29 +674,287 @@
     </div>
   </div>
 
-  <!-- Modal de Trailer do Filme (YouTube Integration) -->
-  <div class="modal-backdrop hidden" id="trailer-modal-backdrop" aria-hidden="true" style="z-index: 10000;">
-    <div class="modal-dialog glass-panel trailer-modal-dialog" style="max-width: 860px; width: 92%; padding: 0; overflow: hidden; border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.8);">
-      <div class="trailer-modal-header" style="display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: rgba(18, 18, 24, 0.95); border-bottom: 1px solid rgba(255,255,255,0.1);">
-        <h3 style="margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 600;">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="#FF0000">
-            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-          </svg>
-          <span id="trailer-modal-title">Trailer do Filme</span>
-        </h3>
-        <button class="modal-close-btn" id="trailer-modal-close" style="position: static; font-size: 1.6rem; line-height: 1; border: none; background: none; color: #fff; cursor: pointer; padding: 4px 8px;">&times;</button>
+  <!-- Modal de Trailer Cinematográfico Flutuante (YouTube Player Oficial + Modo PiP) -->
+  <div class="modal-backdrop trailer-backdrop hidden" id="trailer-modal-backdrop" aria-hidden="true">
+    <div class="trailer-ambient-glow" id="trailer-ambient-glow" aria-hidden="true"></div>
+    <div class="modal-dialog glass-panel trailer-modal-dialog" id="trailer-modal-dialog">
+      <!-- Cabeçalho do Player -->
+      <div class="trailer-modal-header">
+        <div class="trailer-title-block">
+          <span class="trailer-badge-live">
+            <span class="live-dot"></span> TRAILER OFICIAL
+          </span>
+          <h3 id="trailer-modal-title">Trailer do Filme</h3>
+          <span class="trailer-badge-quality">HD 1080p</span>
+        </div>
+        <div class="trailer-header-actions">
+          <button type="button" class="trailer-action-btn" id="trailer-toggle-pip" title="Modo Flutuante / Minimizar (continuar navegando enquanto assiste)">
+            <svg class="icon-pip-minimize" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+              <rect x="11" y="11" width="8" height="8" rx="1" fill="currentColor" fill-opacity="0.3"></rect>
+            </svg>
+            <span class="pip-btn-text" id="pip-btn-text">Minimizar</span>
+          </button>
+          <a id="trailer-youtube-external-link" class="trailer-action-btn" href="#" target="_blank" rel="noopener noreferrer" title="Abrir diretamente no YouTube">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+            </svg>
+            <span>YouTube ↗</span>
+          </a>
+          <button type="button" class="trailer-close-btn" id="trailer-modal-close" title="Fechar Trailer (Esc)">&times;</button>
+        </div>
       </div>
-      <div class="trailer-iframe-container" style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; background: #000;">
-        <iframe id="trailer-youtube-iframe" style="position: absolute; top:0; left:0; width:100%; height:100%; border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+
+      <!-- Container do Vídeo 16:9 -->
+      <div class="trailer-iframe-container">
+        <div class="trailer-loader-overlay" id="trailer-loader">
+          <div class="trailer-spinner"></div>
+          <span>Sintonizando trailer em alta definição...</span>
+        </div>
+        <iframe 
+          id="trailer-youtube-iframe" 
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+          allowfullscreen>
+        </iframe>
       </div>
-      <div class="trailer-modal-footer" style="padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; background: rgba(18, 18, 24, 0.9); font-size: 0.88rem; color: rgba(255,255,255,0.7); flex-wrap: wrap; gap: 10px;">
-        <span>🎬 Reprodutor de Trailer Oficial (YouTube Embed API)</span>
-        <a id="trailer-youtube-external-link" href="#" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 500;">
-          Abrir diretamente no YouTube ↗
-        </a>
+
+      <!-- Rodapé com Ações Rápidas -->
+      <div class="trailer-modal-footer">
+        <div class="trailer-footer-info">
+          <span class="trailer-footer-tag" id="trailer-footer-tag">DevCine Cinema Experience</span>
+          <span class="trailer-footer-hint" style="display: inline-flex; align-items: center; gap: 6px;">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0; color: var(--accent-gold);"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            <span>Dica: Pressione <strong>Esc</strong> para fechar ou clique em <strong>Minimizar</strong> para continuar ouvindo enquanto navega.</span>
+          </span>
+        </div>
+        <div class="trailer-footer-actions">
+          <button type="button" class="btn-outline-light" id="trailer-btn-copy-link">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <span>Copiar Link</span>
+          </button>
+          <button type="button" class="btn btn-primary btn-sm btn-glow" id="trailer-btn-rent-now" style="border-radius: var(--radius-pill); padding: 0.45rem 1rem; display: inline-flex; align-items: center; gap: 6px;">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="8" cy="12" r="2"></circle><circle cx="16" cy="12" r="2"></circle></svg>
+            <span>Alugar Agora</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
+
+  <!-- Modal de Roleta Cinéfila & Recomendador por Humor ("O Que Assistir Hoje?") -->
+  <div class="modal-backdrop roulette-backdrop hidden" id="roulette-modal-backdrop" aria-hidden="true">
+    <div class="trailer-ambient-glow" style="background: radial-gradient(circle, rgba(245, 158, 11, 0.25) 0%, rgba(244, 63, 94, 0.16) 45%, transparent 75%);" aria-hidden="true"></div>
+    <div class="modal-dialog glass-panel roulette-modal-dialog" id="roulette-modal-dialog">
+      <canvas class="roulette-confetti-canvas" id="roulette-confetti-canvas"></canvas>
+
+      <!-- Cabeçalho Elegante com SVG -->
+      <div class="roulette-modal-header">
+        <div class="roulette-title-wrap">
+          <div class="roulette-icon-badge">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+            </svg>
+          </div>
+          <div>
+            <h3>O Que Assistir Hoje?</h3>
+            <p>Descubra o filme ideal pelo seu humor ou acione a seleção cinematográfica</p>
+          </div>
+        </div>
+        <button type="button" class="trailer-close-btn" id="roulette-modal-close" title="Fechar (Esc)">&times;</button>
+      </div>
+
+      <!-- Abas de Navegação Estilo Segmented Control -->
+      <div class="roulette-tabs-bar" role="tablist">
+        <button type="button" class="roulette-tab-btn active" id="tab-roulette-mood" role="tab">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/>
+          </svg>
+          <span>Recomendador por Humor</span>
+        </button>
+        <button type="button" class="roulette-tab-btn" id="tab-roulette-reel" role="tab">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="2" width="20" height="20" rx="3"></rect>
+            <path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"></path>
+          </svg>
+          <span>Roleta Cinéfila 3D</span>
+        </button>
+      </div>
+
+      <!-- Corpo do Modal -->
+      <div class="roulette-modal-body">
+        
+        <!-- PAINEL 1: Mood Matcher -->
+        <div class="roulette-panel" id="panel-roulette-mood">
+          <div class="mood-grid" id="mood-cards-grid">
+            <div class="mood-card selected" data-mood="mindfuck">
+              <span class="mood-icon-wrap">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(45 12 12)"></ellipse>
+                  <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"></ellipse>
+                  <circle cx="12" cy="12" r="2.5" fill="currentColor"></circle>
+                </svg>
+              </span>
+              <div class="mood-info">
+                <strong>Explodir a Mente</strong>
+                <small>Ficção científica & plot twists</small>
+              </div>
+            </div>
+            <div class="mood-card" data-mood="action">
+              <span class="mood-icon-wrap">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+              </span>
+              <div class="mood-info">
+                <strong>Pura Adrenalina</strong>
+                <small>Ação, ritmo furioso e ritmo épico</small>
+              </div>
+            </div>
+            <div class="mood-card" data-mood="funny">
+              <span class="mood-icon-wrap">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                  <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                  <line x1="15" y1="9" x2="15.01" y2="9"></line>
+                </svg>
+              </span>
+              <div class="mood-info">
+                <strong>Rir e Descontrair</strong>
+                <small>Comédia, leveza e diversão</small>
+              </div>
+            </div>
+            <div class="mood-card" data-mood="cry">
+              <span class="mood-icon-wrap">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+              </span>
+              <div class="mood-info">
+                <strong>Chorar e Emocionar</strong>
+                <small>Dramas marcantes e sensíveis</small>
+              </div>
+            </div>
+            <div class="mood-card" data-mood="thriller">
+              <span class="mood-icon-wrap">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </span>
+              <div class="mood-info">
+                <strong>Roer as Unhas</strong>
+                <small>Suspense tenso e terror psicológico</small>
+              </div>
+            </div>
+            <div class="mood-card" data-mood="magic">
+              <span class="mood-icon-wrap">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+              </span>
+              <div class="mood-info">
+                <strong>Magia & Fantasia</strong>
+                <small>Mundos épicos, magia e aventura</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filtro de Duração -->
+          <div class="time-filter-section">
+            <span class="time-filter-label">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span>Tempo disponível:</span>
+            </span>
+            <div class="time-pills-wrap">
+              <button type="button" class="time-pill-btn active" data-time="any">Qualquer duração</button>
+              <button type="button" class="time-pill-btn" data-time="short">Curto (&lt; 2h)</button>
+              <button type="button" class="time-pill-btn" data-time="long">Épico (&gt; 2h)</button>
+            </div>
+          </div>
+
+          <div style="text-align: center;">
+            <button type="button" class="btn btn-trigger-mood-pick" id="btn-trigger-mood-pick">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/>
+              </svg>
+              <span>Encontrar Filme Ideal</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- PAINEL 2: Roleta da Sorte 3D -->
+        <div class="roulette-panel hidden" id="panel-roulette-reel">
+          <div class="roulette-reel-viewport" id="roulette-reel-viewport">
+            <div class="roulette-reel-gradient"></div>
+            <div class="roulette-reel-pointer"></div>
+            <div class="roulette-reel-strip" id="roulette-reel-strip">
+              <!-- Itens da roleta inseridos dinamicamente -->
+            </div>
+          </div>
+
+          <div style="text-align: center;">
+            <button type="button" class="btn btn-spin-luxury" id="btn-spin-roulette">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+              </svg>
+              <span>Girar Roleta Cinéfila</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- RESULTADO DA RECOMENDAÇÃO -->
+        <div class="roulette-result-card hidden" id="roulette-result-card">
+          <img src="" alt="" class="result-poster-img" id="result-poster">
+          <div class="result-content">
+            <span class="result-match-badge" id="result-match-badge">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+              </svg>
+              <span id="result-match-text">98% Match com seu Humor</span>
+            </span>
+            <h4 class="result-title" id="result-title">Interestelar</h4>
+            <div class="result-meta-row">
+              <span id="result-year">2014</span> • 
+              <span id="result-runtime">169 min</span> • 
+              <strong id="result-rating">★ 9.2/10</strong> • 
+              <span id="result-genre">Ficção Científica</span>
+            </div>
+            <p class="result-blurb" id="result-blurb">Uma odisseia espacial e quântica sobre tempo, gravidade e o amor que transcende dimensões.</p>
+            <div class="result-actions-wrap">
+              <button type="button" class="btn btn-result-trailer" id="result-btn-trailer">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor">
+                  <path d="M8 5v14l11-7z"/>
+                </svg>
+                <span>Assistir Trailer</span>
+              </button>
+              <button type="button" class="btn btn-outline-light btn-sm" id="result-btn-rent" style="display: inline-flex; align-items: center; gap: 6px;">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="8" cy="12" r="2"></circle><circle cx="16" cy="12" r="2"></circle></svg>
+                <span>Alugar Filme</span>
+              </button>
+              <button type="button" class="btn btn-outline-light btn-sm" id="result-btn-retry" style="margin-left: auto;">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <polyline points="1 20 1 14 7 14"></polyline>
+                  <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                </svg>
+                <span>Sortear Outro</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
 
   <!-- Modal de Opções do Sistema (Resolução, Som, Legendas) -->
   <div class="modal-backdrop hidden" id="options-modal-backdrop" aria-hidden="true">
@@ -978,9 +1321,6 @@
         <button class="friends-tab-btn" id="friends-tab-discover" data-tab="discover">
           ✨ Descobrir Cinéfilos
         </button>
-        <button class="friends-tab-btn" id="friends-tab-feed" data-tab="feed">
-          🍿 Feed de Atividades
-        </button>
       </div>
 
       <!-- Conteúdo das Abas -->
@@ -996,14 +1336,40 @@
           <div class="friends-grid" id="requests-friends-grid"></div>
         </div>
 
-        <!-- Conteúdo Aba 3: Descobrir Cinéfilos -->
+        <!-- Conteúdo Aba 3: Descobrir Cinéfilos (Match Cinéfilo Inteligente) -->
         <div class="friends-tab-content hidden" id="tab-content-discover">
-          <div class="friends-grid" id="discover-friends-grid"></div>
-        </div>
+          
+          <!-- Banner Hero de Recomendações e Match Cinéfilo -->
+          <div class="discover-hero-banner">
+            <div class="discover-hero-content">
+              <div class="discover-hero-pill">
+                <span class="discover-sparkle-icon">✨</span>
+                <span>MATCH CINÉFILO INTELIGENTE</span>
+              </div>
+              <h3 class="discover-hero-title">Sugestões de Amizade Baseadas no Seu Gosto</h3>
+              <p class="discover-hero-desc">
+                Conecte-se com pessoas que compartilham seus filmes favoritos, gêneros e paixão pela sétima arte.
+              </p>
+            </div>
+            
+            <div class="discover-search-box">
+              <span class="discover-search-icon">🔍</span>
+              <input type="text" id="discover-search-input" class="discover-search-input" placeholder="Buscar por cinéfilo, filme ou gênero..." autocomplete="off">
+            </div>
+          </div>
 
-        <!-- Conteúdo Aba 4: Feed de Atividades -->
-        <div class="friends-tab-content hidden" id="tab-content-feed">
-          <div class="friends-activity-list" id="friends-activity-list"></div>
+          <!-- Filtros Rápidos de Descoberta -->
+          <div class="discover-filters-bar">
+            <button type="button" class="discover-filter-chip active" data-filter="all">🔥 Maior Compatibilidade</button>
+            <button type="button" class="discover-filter-chip" data-filter="scifi">🚀 Sci-Fi & Espaço</button>
+            <button type="button" class="discover-filter-chip" data-filter="classics">🎞 Clássicos & Cult</button>
+            <button type="button" class="discover-filter-chip" data-filter="horror">💀 Terror & Suspense</button>
+            <button type="button" class="discover-filter-chip" data-filter="indie">🎨 Cinema de Autor</button>
+            <button type="button" class="discover-filter-chip" data-filter="online">🟢 Online Agora</button>
+          </div>
+
+          <!-- Grid de Cinéfilos Sugeridos -->
+          <div class="friends-grid discover-match-grid" id="discover-friends-grid"></div>
         </div>
 
       </div>
@@ -1100,6 +1466,7 @@
           <div class="profile-name-row">
             <h2 class="profile-display-name" id="upm-display-name">Carregando...</h2>
             <span class="profile-badge-pill" id="upm-badge">Cinéfilo</span>
+            <span class="profile-match-badge hidden" id="upm-match-badge">🔥 95% Match</span>
           </div>
           <div class="profile-handle-row">
             <span class="profile-handle" id="upm-handle">@usuario</span>
@@ -1675,6 +2042,410 @@
     </div>
   </div>
 
+  <!-- Modal 7: Planos de Assinatura Estilo Netflix (DevCine Pass) -->
+  <div class="modal-backdrop hidden" id="subscription-modal-backdrop" aria-modal="true" role="dialog" style="z-index: 10055;">
+    <div class="modal-dialog glass-panel sub-modal-dialog">
+      
+      <!-- Cabeçalho do Modal -->
+      <div class="sub-modal-header">
+        <div class="sub-modal-brand">
+          <div class="sub-brand-pill">
+            <span class="sub-brand-dot"></span>
+            <span class="sub-brand-text">DEVCINE</span>
+            <span class="sub-brand-tag">PASS</span>
+          </div>
+          <div class="sub-header-texts">
+            <h3 class="sub-modal-title">Escolha seu Plano de Assinatura</h3>
+            <p class="sub-modal-subtitle">Filmes e fitas clássicas ilimitadas sem taxa individual de locação. Sem fidelidade, cancele quando quiser.</p>
+          </div>
+        </div>
+        <button class="modal-close-btn sub-modal-close" id="btn-close-subscription" aria-label="Fechar modal de assinatura">&times;</button>
+      </div>
+
+      <!-- Card de Status do Assinante Atual -->
+      <div class="sub-active-status-card hidden" id="sub-active-status-card">
+        <div class="sub-status-info">
+          <div class="sub-status-beacon">
+            <span class="beacon-pulse"></span>
+            <span class="beacon-dot"></span>
+          </div>
+          <div class="sub-status-texts">
+            <div class="sub-status-title-row">
+              <span class="sub-status-pill">ASSINATURA ATIVA</span>
+              <h4 id="sub-current-plan-name">Plano Padrão Cinephile</h4>
+            </div>
+            <p id="sub-current-plan-details">Válido até 30/11/2026 • Renovação mensal com saldo ou cartão</p>
+          </div>
+        </div>
+        <button type="button" class="btn-cancel-sub-link" id="btn-cancel-sub">Cancelar Assinatura</button>
+      </div>
+
+      <!-- Grade dos 3 Planos (Estilo Netflix Moderno) -->
+      <div class="sub-plans-grid" id="sub-plans-grid">
+        
+        <!-- Plano Básico -->
+        <div class="sub-plan-card" data-plan="basico" id="plan-card-basico">
+          <div class="sub-plan-tier-badge">ESSENCIAL</div>
+          <div class="sub-plan-header">
+            <h4>Básico Retrô</h4>
+            <div class="sub-plan-price-wrap">
+              <span class="sub-currency">R$</span>
+              <span class="sub-amount">19</span>
+              <span class="sub-cents">,90</span>
+              <span class="sub-period">/mês</span>
+            </div>
+          </div>
+
+          <div class="sub-plan-chips-row">
+            <span class="sub-chip">📺 1080p FHD</span>
+            <span class="sub-chip">👤 1 Tela</span>
+          </div>
+
+          <ul class="sub-plan-features">
+            <li>
+              <span class="sub-chk-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <span><strong>Filmes ilimitados</strong> sem custo de locação</span>
+            </li>
+            <li class="sub-feature-con">
+              <span class="sub-x-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span>
+              <span><strong>Inclui anúncios</strong> durante a exibição</span>
+            </li>
+            <li class="sub-feature-con">
+              <span class="sub-x-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></span>
+              <span>Sem download offline</span>
+            </li>
+            <li>
+              <span class="sub-chk-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <span>Carteirinha de <strong>Sócio Prata</strong></span>
+            </li>
+            <li>
+              <span class="sub-chk-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <span>Disponível em TV, PC e Celular</span>
+            </li>
+          </ul>
+          <button type="button" class="btn-select-plan" data-choose="basico">Escolher Básico Retrô</button>
+        </div>
+
+        <!-- Plano Padrão -->
+        <div class="sub-plan-card popular selected" data-plan="padrao" id="plan-card-padrao">
+          <div class="sub-plan-badge-tag">⭐ MAIS POPULAR</div>
+          <div class="sub-plan-header">
+            <h4>Padrão Cinephile</h4>
+            <div class="sub-plan-price-wrap">
+              <span class="sub-currency">R$</span>
+              <span class="sub-amount">34</span>
+              <span class="sub-cents">,90</span>
+              <span class="sub-period">/mês</span>
+            </div>
+          </div>
+
+          <div class="sub-plan-chips-row">
+            <span class="sub-chip highlight">✨ 4K HDR</span>
+            <span class="sub-chip highlight">👥 2 Telas</span>
+          </div>
+
+          <ul class="sub-plan-features">
+            <li>
+              <span class="sub-chk-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <span><strong>Filmes ilimitados + Estreias</strong> da semana</span>
+            </li>
+            <li>
+              <span class="sub-chk-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <span><strong>Zero anúncios</strong> em todos os títulos</span>
+            </li>
+            <li>
+              <span class="sub-chk-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <span><strong>Download offline</strong> para assistir sem internet</span>
+            </li>
+            <li>
+              <span class="sub-chk-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <span>Carteirinha de <strong>Sócio VIP Ouro</strong></span>
+            </li>
+            <li>
+              <span class="sub-chk-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <span>Atendimento e Suporte VIP prioritário</span>
+            </li>
+          </ul>
+          <button type="button" class="btn-select-plan active-choice" data-choose="padrao">Plano Selecionado</button>
+        </div>
+
+        <!-- Plano Premium -->
+        <div class="sub-plan-card premium" data-plan="premium" id="plan-card-premium">
+          <div class="sub-plan-badge-tag vip">💎 MÁXIMO VIP</div>
+          <div class="sub-plan-header">
+            <h4>Premium Família</h4>
+            <div class="sub-plan-price-wrap">
+              <span class="sub-currency">R$</span>
+              <span class="sub-amount">54</span>
+              <span class="sub-cents">,90</span>
+              <span class="sub-period">/mês</span>
+            </div>
+          </div>
+
+          <div class="sub-plan-chips-row">
+            <span class="sub-chip diamond">⚡ 4K Dolby Atmos</span>
+            <span class="sub-chip diamond">👨‍👩‍👧‍👦 4 Telas</span>
+          </div>
+
+          <ul class="sub-plan-features">
+            <li>
+              <span class="sub-chk-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <span><strong>Tudo do Padrão + Lançamentos VIP</strong></span>
+            </li>
+            <li>
+              <span class="sub-chk-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <span><strong>Zero anúncios</strong> em todos os aparelhos</span>
+            </li>
+            <li>
+              <span class="sub-chk-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <span><strong>Download offline ilimitado</strong> em até 4 telas</span>
+            </li>
+            <li>
+              <span class="sub-chk-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <span>Badge <strong>Diamante</strong> no Chat e Perfil</span>
+            </li>
+            <li>
+              <span class="sub-chk-box"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+              <span>Carteirinha <strong>VIP Diamante</strong></span>
+            </li>
+          </ul>
+          <button type="button" class="btn-select-plan" data-choose="premium">Escolher Premium VIP</button>
+        </div>
+      </div>
+
+      <!-- Seção de Pagamento da Assinatura -->
+      <div class="sub-payment-section">
+        <div class="sub-payment-header-row">
+          <span class="sub-pay-label">Forma de pagamento da assinatura:</span>
+          <div class="sub-payment-methods">
+            <label class="sub-pay-pill active">
+              <input type="radio" name="sub-payment-method" value="Carteira" checked>
+              <span class="pill-radio-dot"></span>
+              <span>🪙 Saldo Carteira (<strong id="sub-wallet-balance-display">R$ 0,00</strong>)</span>
+            </label>
+            <label class="sub-pay-pill">
+              <input type="radio" name="sub-payment-method" value="Pix">
+              <span class="pill-radio-dot"></span>
+              <span>💠 Pix Imediato</span>
+            </label>
+            <label class="sub-pay-pill">
+              <input type="radio" name="sub-payment-method" value="Cartão">
+              <span class="pill-radio-dot"></span>
+              <span>💳 Cartão de Crédito</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="sub-footer-actions">
+          <div class="sub-guarantee-note">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#10b981" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            <span>Pagamento 100% Criptografado • Cancele quando quiser com 1 clique</span>
+          </div>
+          <button type="button" class="btn-confirm-subscription" id="btn-confirm-subscription">
+            <span>Confirmar Assinatura por <strong id="sub-btn-price-display">R$ 34,90</strong>/mês</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Backdrop do Painel Lateral da Locadora -->
+  <div class="rentals-drawer-backdrop" id="rentals-drawer-backdrop" aria-hidden="true"></div>
+
+  <!-- Slide-over Drawer: DevCine Locadora Retrô VHS & Carteira Digital -->
+  <aside class="rentals-sidebar rentals-drawer" id="rentals-sidebar" aria-label="Painel da Locadora DevCine">
+    
+    <!-- Header do Drawer -->
+    <div class="rentals-sidebar-header">
+      <div class="rentals-sidebar-brand">
+        <div class="locadora-badge-icon">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="6" width="20" height="12" rx="3" stroke="#f59e0b"></rect>
+            <circle cx="8" cy="12" r="2.5" stroke="#fbbf24" fill="rgba(245, 158, 11, 0.2)"></circle>
+            <circle cx="16" cy="12" r="2.5" stroke="#fbbf24" fill="rgba(245, 158, 11, 0.2)"></circle>
+            <path d="M8 9.5h8" stroke="#f59e0b" stroke-dasharray="2 1"></path>
+          </svg>
+        </div>
+        <div class="rentals-sidebar-title-group">
+          <div class="rentals-sidebar-title-row">
+            <h3 class="rentals-sidebar-title">DevCine Locadora</h3>
+            <span class="locadora-vhs-pill">RETRO VHS</span>
+          </div>
+          <p class="rentals-sidebar-subtitle">
+            <span class="pulse-indicator"></span> Locadora Híbrida 72 Horas
+          </p>
+        </div>
+      </div>
+      <div class="drawer-header-actions">
+        <button type="button" class="drawer-expand-btn" id="btn-expand-rentals-drawer" title="Expandir / Reduzir tamanho">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+        <button type="button" class="drawer-close-btn" id="btn-close-rentals-drawer" aria-label="Fechar painel da locadora">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Widget de Saldo Rápido da Carteira -->
+    <div class="sidebar-wallet-card">
+      <div class="sidebar-wallet-glow"></div>
+      <div class="sidebar-wallet-main">
+        <div class="sidebar-wallet-left">
+          <div class="sidebar-wallet-tag">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+              <line x1="2" y1="10" x2="22" y2="10"></line>
+            </svg>
+            <span>SALDO DISPONÍVEL</span>
+          </div>
+          <div class="sidebar-wallet-amount-row">
+            <div class="sidebar-wallet-amount" id="sidebar-wallet-balance">R$ 0,00</div>
+            <span class="wallet-ready-badge">Disponível</span>
+          </div>
+        </div>
+        <button type="button" class="btn-sidebar-recharge" id="btn-sidebar-wallet" title="Adicionar saldo via Pix ou Cartão">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Recarregar</span>
+        </button>
+      </div>
+      <!-- Atalhos rápidos de recarga -->
+      <div class="sidebar-wallet-quick-add">
+        <span class="quick-add-label">Recarga Rápida:</span>
+        <button type="button" class="btn-quick-chip" data-quick-deposit="15">+ R$ 15</button>
+        <button type="button" class="btn-quick-chip" data-quick-deposit="30">+ R$ 30</button>
+        <button type="button" class="btn-quick-chip" data-quick-deposit="50">+ R$ 50</button>
+      </div>
+    </div>
+
+    <!-- Navegação em Abas do Drawer -->
+    <div class="drawer-nav-tabs">
+      <button type="button" class="drawer-tab-btn active" id="dtab-btn-rentals" data-dtab="rentals">
+        <span>📼 Meus Alugados</span>
+        <span class="drawer-tab-badge" id="sidebar-rentals-count-badge">0</span>
+      </button>
+      <button type="button" class="drawer-tab-btn" id="dtab-btn-catalog" data-dtab="catalog">
+        <span>🔥 Em Alta (R$ 6,90)</span>
+      </button>
+      <button type="button" class="drawer-tab-btn" id="dtab-btn-perks" data-dtab="perks">
+        <span>⭐ Benefícios VIP</span>
+      </button>
+    </div>
+
+    <!-- Painel 1: Meus Alugados Ativos (Preenchido dinamicamente via JS) -->
+    <div class="drawer-tab-panel active" id="drawer-panel-rentals">
+      <div class="rentals-sidebar-subheader">
+        <span class="rentals-sidebar-subheader-label">DISPONÍVEIS AGORA (72H)</span>
+        <button type="button" class="btn-sidebar-view-all" id="btn-sidebar-open-shelf" title="Abrir Estante Completa com Histórico">
+          <span>Ver Estante</span>
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+      <div class="sidebar-rentals-list" id="sidebar-rentals-list">
+        <!-- Renderizado dinamicamente via JavaScript -->
+      </div>
+    </div>
+
+    <!-- Painel 2: Catálogo Rápido / Em Alta para Alugar -->
+    <div class="drawer-tab-panel" id="drawer-panel-catalog">
+      <div class="rentals-sidebar-subheader">
+        <span class="rentals-sidebar-subheader-label">FILMES EM ALTA NA LOCADORA</span>
+        <span class="rentals-price-tag">R$ 6,90 cada</span>
+      </div>
+      <div class="drawer-catalog-list" id="drawer-catalog-list">
+        <!-- Preenchido dinamicamente com clássicos para aluguel imediato -->
+      </div>
+    </div>
+
+    <!-- Painel 3: Vantagens da Locadora 72h -->
+    <div class="drawer-tab-panel" id="drawer-panel-perks">
+      <!-- Banner Destaque Netflix-Style Subscription -->
+      <div class="perk-subscription-highlight">
+        <div class="perk-sub-badge">👑 NOVO • ESTILO NETFLIX</div>
+        <h4 class="perk-sub-title">Assine o DevCine Pass</h4>
+        <p class="perk-sub-desc">Assista a filmes e fitas clássicas ilimitadas sem pagar R$ 6,90 a cada locação! Planos a partir de R$ 19,90/mês.</p>
+        <button type="button" class="btn btn-warning btn-block" id="btn-perks-open-sub" style="font-weight: 800; border-radius: 8px; margin-top: 6px; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.4);">
+          Ver Planos de Assinatura
+        </button>
+      </div>
+
+      <div class="perks-container">
+        <div class="perk-card">
+          <div class="perk-icon">📼</div>
+          <div class="perk-content">
+            <h4>Modo Nostalgia VHS Retrô</h4>
+            <p>Assista seus filmes alugados com filtro analógico CRT, scanlines dos anos 80/90, som Hi-Fi e menu OSD vintage.</p>
+          </div>
+        </div>
+        <div class="perk-card">
+          <div class="perk-icon">⏱️</div>
+          <div class="perk-content">
+            <h4>72 Horas de Acesso Ilimitado</h4>
+            <p>São 3 dias inteiros para dar play quantas vezes quiser. Nada de pressa ou sessões cronometradas.</p>
+          </div>
+        </div>
+        <div class="perk-card">
+          <div class="perk-icon">🤖</div>
+          <div class="perk-content">
+            <h4>Devolução 100% Automática</h4>
+            <p>Passou o prazo de 72 horas? O filme é devolvido automaticamente. Zero preocupação e zero multas.</p>
+          </div>
+        </div>
+        <div class="perk-card">
+          <div class="perk-icon">💰</div>
+          <div class="perk-content">
+            <h4>Garantia de 30 Minutos</h4>
+            <p>Começou a assistir e não era o que esperava? Solicite reembolso integral com 1 clique nos primeiros 30 minutos.</p>
+          </div>
+        </div>
+        <div class="perk-card">
+          <div class="perk-icon">🧾</div>
+          <div class="perk-content">
+            <h4>Cupom Fiscal Térmico Colecionável</h4>
+            <p>Cada locação emite um recibo fiscal numerado e estilizado para sua coleção de cinéfilo.</p>
+          </div>
+        </div>
+      </div>
+      <div style="padding: 0.5rem 1rem 1rem;">
+        <button type="button" class="btn btn-outline btn-block" id="btn-perks-open-shelf" style="padding: 10px; font-weight: 700; border-color: #f59e0b; color: #fbbf24; border-radius: 8px;">
+          📼 Abrir Minha Estante & Histórico Completo
+        </button>
+      </div>
+    </div>
+
+    <!-- Footer do Drawer -->
+    <div class="rentals-sidebar-footer">
+      <div class="sidebar-info-banner">
+        <span class="sidebar-info-icon">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+        </span>
+        <div class="sidebar-info-text">
+          Cada aluguel garante <strong>3 dias (72h)</strong> de acesso ilimitado com devolução automática.
+        </div>
+      </div>
+    </div>
+
+  </aside><!-- /rentals-sidebar -->
+
+
   <!-- Rodapé do Dashboard -->
   <footer class="minimal-footer">
     <div class="container footer-row">
@@ -1682,6 +2453,8 @@
     </div>
   </footer>
 
+  <script type="module" src="js/pwa.js"></script>
+  <script type="module" src="js/interactive-bg.js"></script>
   <script type="module" src="js/dashboard.js"></script>
 </body>
 </html>

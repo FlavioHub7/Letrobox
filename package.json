@@ -1,7 +1,7 @@
 {
-  "name": "letrobox",
+  "name": "devcine",
   "version": "1.0.0",
-  "description": "",
+  "description": "DevCine — Plataforma Cinemática & Comunidade para Cinéfilos",
   "main": "index.js",
   "scripts": {
     "dev": "vite",
