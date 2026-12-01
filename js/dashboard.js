@@ -3720,9 +3720,93 @@ document.addEventListener('DOMContentLoaded', () => {
   const sidebarItems = document.querySelectorAll('.sidebar-item[data-category]');
   let activeSidebarCategory = 'all';
 
+  // Desktop collapsible sidebar (estilo Onety: 3 pontos para abrir/fechar deixando apenas ícones)
+  const dashLayout = document.getElementById('dash-layout');
+  const btnCollapseSidebar = document.getElementById('btn-collapse-sidebar');
+  const categoriesSidebar = document.getElementById('categories-sidebar');
+  const SIDEBAR_STORAGE_KEY = 'devcine_sidebar_collapsed';
+
+  function applySidebarCollapsedState(collapsed) {
+    if (!categoriesSidebar || !dashLayout) return;
+    categoriesSidebar.classList.toggle('is-collapsed', collapsed);
+    dashLayout.classList.toggle('sidebar-collapsed', collapsed);
+    if (btnCollapseSidebar) {
+      btnCollapseSidebar.setAttribute('aria-expanded', String(!collapsed));
+      btnCollapseSidebar.title = collapsed ? 'Expandir categorias' : 'Recolher categorias';
+    }
+    try {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, String(collapsed));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  // Inicia recolhida (apenas ícones) por padrão, respeitando preferência salva
+  const savedSidebarState = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+  const initialCollapsed = savedSidebarState === null ? true : savedSidebarState === 'true';
+  applySidebarCollapsedState(initialCollapsed);
+
+  if (btnCollapseSidebar) {
+    btnCollapseSidebar.addEventListener('click', () => {
+      const isCurrentlyCollapsed = categoriesSidebar.classList.contains('is-collapsed');
+      applySidebarCollapsedState(!isCurrentlyCollapsed);
+      hideSidebarTooltip();
+    });
+  }
+
+  // Tooltip flutuante para itens da sidebar quando recolhida (apenas ícones)
+  const sidebarTooltip = document.createElement('div');
+  sidebarTooltip.className = 'sidebar-floating-tooltip';
+  sidebarTooltip.setAttribute('role', 'tooltip');
+  document.body.appendChild(sidebarTooltip);
+
+  function showSidebarTooltip(item) {
+    if (!categoriesSidebar || !categoriesSidebar.classList.contains('is-collapsed')) return;
+    if (window.innerWidth <= 900) return;
+
+    const labelEl = item.querySelector('span:nth-child(2)');
+    const label = labelEl ? labelEl.textContent.trim() : (item.dataset.label || '');
+    if (!label) return;
+
+    const badgeEl = item.querySelector('.sidebar-item-badge');
+    const badgeText = badgeEl ? badgeEl.textContent.trim() : '';
+
+    sidebarTooltip.textContent = '';
+    const textNode = document.createElement('span');
+    textNode.textContent = label;
+    sidebarTooltip.appendChild(textNode);
+
+    if (badgeText !== '') {
+      const badgeSpan = document.createElement('span');
+      badgeSpan.className = 'tooltip-badge';
+      badgeSpan.textContent = badgeText;
+      sidebarTooltip.appendChild(badgeSpan);
+    }
+
+    const rect = item.getBoundingClientRect();
+    sidebarTooltip.style.top = `${rect.top + rect.height / 2}px`;
+    sidebarTooltip.style.left = `${rect.right + 12}px`;
+    sidebarTooltip.classList.add('visible');
+  }
+
+  function hideSidebarTooltip() {
+    sidebarTooltip.classList.remove('visible');
+  }
+
+  sidebarItems.forEach((item) => {
+    item.addEventListener('mouseenter', () => showSidebarTooltip(item));
+    item.addEventListener('focus', () => showSidebarTooltip(item));
+    item.addEventListener('mouseleave', hideSidebarTooltip);
+    item.addEventListener('blur', hideSidebarTooltip);
+    item.addEventListener('click', hideSidebarTooltip);
+  });
+
+  if (categoriesSidebar) {
+    categoriesSidebar.addEventListener('scroll', hideSidebarTooltip, { passive: true });
+  }
+
   // Mobile sidebar toggle
   const btnSidebarToggle = document.getElementById('btn-sidebar-toggle');
-  const categoriesSidebar = document.getElementById('categories-sidebar');
   let sidebarOverlay = null;
 
   function openSidebar() {

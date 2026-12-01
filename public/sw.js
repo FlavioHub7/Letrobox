@@ -1,4 +1,4 @@
-const CACHE_NAME = 'devcine-pwa-v2';
+const CACHE_NAME = 'devcine-pwa-v3';
 
 const PRECACHE_ASSETS = [
   './',
@@ -52,6 +52,11 @@ self.addEventListener('fetch', (event) => {
   // Não intercepta requisições de outros esquemas (como chrome-extension://)
   if (!url.protocol.startsWith('http')) return;
 
+  // Em ambiente local de desenvolvimento, busca sempre direto da rede para evitar cache antigo
+  if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') {
+    return;
+  }
+
   // 1. Navegações de página (HTML): Network-first com fallback para Cache e offline.html
   if (request.mode === 'navigate') {
     event.respondWith(
@@ -75,15 +80,35 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Arquivos Estáticos Locais (CSS, JS, Imagens, Fontes): Stale-While-Revalidate
-  const isStaticLocal = url.origin === self.location.origin && 
-    (request.destination === 'style' || 
-     request.destination === 'script' || 
-     request.destination === 'image' || 
-     request.destination === 'font' ||
-     url.pathname.includes('/assets/') ||
+  // 2. CSS e JS locais: Network-first (sempre entrega alterações novas imediatamente, fallback offline para cache)
+  const isCodeLocal = url.origin === self.location.origin &&
+    (request.destination === 'style' ||
+     request.destination === 'script' ||
      url.pathname.includes('/css/') ||
-     url.pathname.includes('/js/'));
+     url.pathname.includes('/js/') ||
+     url.pathname.endsWith('.css') ||
+     url.pathname.endsWith('.js'));
+
+  if (isCodeLocal) {
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // 3. Imagens e Fontes Locais: Stale-While-Revalidate
+  const isStaticLocal = url.origin === self.location.origin && 
+    (request.destination === 'image' || 
+     request.destination === 'font' ||
+     url.pathname.includes('/assets/'));
 
   if (isStaticLocal) {
     event.respondWith(
