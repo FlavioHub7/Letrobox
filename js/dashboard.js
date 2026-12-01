@@ -1882,6 +1882,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const SPOTLIGHT_INTERVAL = 6500; // Troca automaticamente a cada 6.5s
 
   async function loadSpotlightBanner(titleOrIndex = 0) {
+    const bannerEl = document.getElementById('spotlight-banner');
+    if (!bannerEl || bannerEl.classList.contains('hidden')) return;
+
     let title = SPOTLIGHT_TITLES[0];
     if (typeof titleOrIndex === 'number') {
       currentSpotlightIndex = (titleOrIndex + SPOTLIGHT_TITLES.length) % SPOTLIGHT_TITLES.length;
@@ -1978,6 +1981,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function startSpotlightRotation() {
     stopSpotlightRotation();
+    const bannerEl = document.getElementById('spotlight-banner');
+    if (!bannerEl || bannerEl.classList.contains('hidden')) return;
     spotlightTimer = setInterval(() => {
       currentSpotlightIndex = (currentSpotlightIndex + 1) % SPOTLIGHT_TITLES.length;
       loadSpotlightBanner(currentSpotlightIndex);
@@ -2052,17 +2057,8 @@ document.addEventListener('DOMContentLoaded', () => {
       card.innerHTML = `
         <div class="card-poster-wrap" data-action="details">
           ${posterHtml}
-          <span class="card-type-badge">${typeLabel}</span>
-          <button class="card-zoom-btn" data-action="zoom" title="Ampliar pôster de ${displayTitle}">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
-              <circle cx="11" cy="11" r="7"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              <line x1="11" y1="8" x2="11" y2="14"></line>
-              <line x1="8" y1="11" x2="14" y2="11"></line>
-            </svg>
-          </button>
           <button class="card-fav-btn ${favClass}" data-action="fav" title="Favoritar ${displayTitle}">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
             </svg>
           </button>
@@ -2073,30 +2069,13 @@ document.addEventListener('DOMContentLoaded', () => {
               </svg>
               <span>Trailer</span>
             </button>
-            <button class="btn-hover-details" data-action="details" title="Ver Detalhes do Filme">
-              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="16" x2="12" y2="12"></line>
-                <line x1="12" y1="8" x2="12.01" y2="8"></line>
-              </svg>
-              <span>Detalhes</span>
-            </button>
           </div>
         </div>
         <div class="card-content">
           <h3 class="card-title" data-action="details" title="${displayTitle}">${displayTitle}</h3>
           <div class="card-meta-row">
             <span class="card-year">${m.Year}</span>
-            <div class="card-stars-picker" data-id="${m.imdbID}" title="Clique para avaliar com estrelas">
-              ${[1, 2, 3, 4, 5]
-                .map(
-                  (val) => `
-                <span class="card-star-btn ${val <= userRating ? 'active' : ''}" data-score="${val}">★</span>
-              `
-                )
-                .join('')}
-            </div>
-            <span class="card-rating-score ${userRating ? 'rated' : ''}">${userRating ? `${userRating}.0 ★` : '★ 8.5'}</span>
+            <span class="card-rating-score ${userRating ? 'rated' : ''}">${userRating ? `★ ${userRating}.0` : (m.imdbRating && m.imdbRating !== 'N/A' ? `★ ${m.imdbRating}` : '★ 8.5')}</span>
           </div>
         </div>
       `;
@@ -2266,12 +2245,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Botão Favoritos no cabeçalho
+  // Botão Favoritos (no menu de perfil)
   const btnShowFavorites = document.getElementById('btn-show-favorites');
   if (btnShowFavorites) {
     btnShowFavorites.addEventListener('click', () => {
+      if (profileDropdown) profileDropdown.classList.add('hidden');
       document.getElementById('filter-favs').click();
-      window.scrollTo({ top: 380, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   }
 
@@ -6010,6 +5990,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (btnShowRentals) {
     btnShowRentals.addEventListener('click', (e) => {
       e.stopPropagation();
+      if (profileDropdown) profileDropdown.classList.add('hidden');
       toggleRentalsDrawer();
     });
   }
@@ -6791,7 +6772,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Abrir / Fechar Modal
-  if (btnShowSub) btnShowSub.addEventListener('click', openSubscriptionModal);
+  if (btnShowSub) {
+    btnShowSub.addEventListener('click', () => {
+      if (profileDropdown) profileDropdown.classList.add('hidden');
+      openSubscriptionModal();
+    });
+  }
   if (btnDropdownSub) {
     btnDropdownSub.addEventListener('click', () => {
       if (profileDropdown) profileDropdown.classList.add('hidden');
@@ -7154,7 +7140,7 @@ document.addEventListener('DOMContentLoaded', () => {
       btnToggleSound.setAttribute('aria-pressed', enabled ? 'true' : 'false');
     }
     if (soundToggleIcon) soundToggleIcon.textContent = enabled ? '🔊' : '🔇';
-    if (soundToggleText) soundToggleText.textContent = enabled ? 'Som' : 'Mudo';
+    if (soundToggleText) soundToggleText.textContent = enabled ? 'Som ativado' : 'Som desativado';
   }
   updateSoundUI();
   if (btnToggleSound) {
