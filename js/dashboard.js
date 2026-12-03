@@ -1655,13 +1655,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (m) results.push(m);
       });
 
-      // Renderiza a primeira página assim que os primeiros títulos chegam
-      if (i === 0 && results.length > 0) {
+      // Renderiza a primeira página assim que os primeiros lotes chegam (preenche as 2 fileiras rápido)
+      if ((i === 0 || i === BATCH) && results.length > 0) {
         showLoading(false);
         fullMovieList = [...results];
         activeMoviesList = [...results];
         currentPage = 1;
-        renderPage(1);
+        renderPage(1, false);
       }
 
       catalogSubheading.textContent = `Carregando títulos... ${Math.min(i + BATCH, DEFAULT_TITLES.length)} de ${DEFAULT_TITLES.length} filmes`;
@@ -1670,13 +1670,14 @@ document.addEventListener('DOMContentLoaded', () => {
     fullMovieList = results;
     activeMoviesList = results;
     showLoading(false);
-    catalogSubheading.textContent = `${results.length} obras cinematográficas em alta no DevCine — Página ${currentPage} de ${Math.ceil(results.length / ITEMS_PER_PAGE)}`;
+    const itemsPerPage = getItemsPerPage();
+    catalogSubheading.textContent = `${results.length} obras cinematográficas em alta no DevCine — Página ${currentPage} de ${Math.max(1, Math.ceil(results.length / itemsPerPage))}`;
 
     // Atualiza contador na sidebar
     const badge = document.getElementById('cat-all-count');
     if (badge) badge.textContent = results.length;
 
-    renderPage(currentPage);
+    renderPage(currentPage, false);
   }
 
   // --------------------------------------------------------------------------
@@ -3427,32 +3428,82 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // --------------------------------------------------------------------------
-  // Paginação Global
+  // Paginação Global (Adaptativa para preencher 100% das fileiras da grade)
   // --------------------------------------------------------------------------
-  const ITEMS_PER_PAGE = 12;
   let currentPage = 1;
   let fullMovieList = []; // todos os filmes da categoria atual (cache)
+  let lastGridCols = 0;
+
+  function getGridColumnCount() {
+    if (moviesGrid) {
+      const style = window.getComputedStyle(moviesGrid);
+      const cols = (style.gridTemplateColumns || '')
+        .split(' ')
+        .filter((v) => v && v !== 'none' && !v.startsWith('0px')).length;
+      if (cols > 0) return cols;
+    }
+    const containerWidth = (moviesGrid && moviesGrid.parentElement && moviesGrid.parentElement.clientWidth) || window.innerWidth;
+    return Math.max(1, Math.floor((containerWidth + 22) / (195 + 22)));
+  }
+
+  function getItemsPerPage() {
+    const cols = getGridColumnCount();
+    const rows = cols >= 6 ? 2 : (cols === 5 ? 3 : Math.ceil(12 / cols));
+    return cols * rows;
+  }
 
   // Renderiza filmes da página atual
-  function renderPage(page) {
-    currentPage = page;
-    const start = (page - 1) * ITEMS_PER_PAGE;
-    const end = start + ITEMS_PER_PAGE;
+  function renderPage(page, shouldScroll = true) {
+    const itemsPerPage = getItemsPerPage();
+    lastGridCols = getGridColumnCount();
+    const totalPages = Math.max(1, Math.ceil(fullMovieList.length / itemsPerPage));
+    currentPage = Math.min(Math.max(1, page), totalPages);
+
+    const start = (currentPage - 1) * itemsPerPage;
+    const end = start + itemsPerPage;
     const pageMovies = fullMovieList.slice(start, end);
     renderMovies(pageMovies);
     renderPagination();
-    // Scroll suave até o catálogo
-    const catalogSection = document.querySelector('.catalog-header-bar');
-    if (catalogSection) {
-      catalogSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    if (catalogSubheading && /Página \d+ de \d+/.test(catalogSubheading.textContent)) {
+      catalogSubheading.textContent = catalogSubheading.textContent.replace(
+        /Página \d+ de \d+/,
+        `Página ${currentPage} de ${totalPages}`
+      );
     }
+
+    if (shouldScroll) {
+      // Scroll suave até o catálogo
+      const catalogSection = document.querySelector('.catalog-header-bar');
+      if (catalogSection) {
+        catalogSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }
+
+  // Reajusta a quantidade por página quando a largura da grade mudar (ex: abrir/fechar sidebar ou redimensionar tela)
+  if (moviesGrid && typeof ResizeObserver !== 'undefined') {
+    let resizeTimer = null;
+    const gridResizeObserver = new ResizeObserver(() => {
+      if (fullMovieList.length === 0) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        const cols = getGridColumnCount();
+        if (cols > 0 && cols !== lastGridCols) {
+          lastGridCols = cols;
+          renderPage(currentPage, false);
+        }
+      }, 150);
+    });
+    gridResizeObserver.observe(moviesGrid);
   }
 
   // Cria / atualiza a barra de paginação
   function renderPagination() {
     let paginationEl = document.getElementById('pagination-bar');
 
-    const totalPages = Math.ceil(fullMovieList.length / ITEMS_PER_PAGE);
+    const itemsPerPage = getItemsPerPage();
+    const totalPages = Math.ceil(fullMovieList.length / itemsPerPage);
 
     // Remove paginação se só há 1 página
     if (totalPages <= 1) {
@@ -3516,8 +3567,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Info: "Página X de Y  (N filmes)"
     const info = document.createElement('span');
     info.className = 'pagination-info';
-    const start = (currentPage - 1) * ITEMS_PER_PAGE + 1;
-    const end = Math.min(currentPage * ITEMS_PER_PAGE, fullMovieList.length);
+    const start = (currentPage - 1) * itemsPerPage + 1;
+    const end = Math.min(currentPage * itemsPerPage, fullMovieList.length);
     info.textContent = `Página ${currentPage} de ${totalPages} · ${start}–${end} de ${fullMovieList.length} filmes`;
     paginationEl.appendChild(info);
 
@@ -3857,13 +3908,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const fetched = await Promise.all(batch.map((t) => fetchMovieByTitle(t)));
       fetched.forEach((m) => { if (m) results.push(m); });
       
-      // Renderiza logo no primeiro lote para resposta imediata
-      if (i === 0 && results.length > 0) {
+      // Renderiza logo nos primeiros lotes para resposta imediata e 2 fileiras cheias
+      if ((i === 0 || i === BATCH) && results.length > 0) {
         showLoading(false);
         fullMovieList = [...results];
         activeMoviesList = [...results];
         currentPage = 1;
-        renderPage(1);
+        renderPage(1, false);
       }
 
       catalogSubheading.textContent = `Carregando... ${Math.min(i + BATCH, titles.length)} de ${titles.length} títulos`;
@@ -3872,9 +3923,10 @@ document.addEventListener('DOMContentLoaded', () => {
     fullMovieList = results;
     activeMoviesList = results;
     showLoading(false);
-    catalogSubheading.textContent = `${results.length} filmes encontrados — Página ${1} de ${Math.ceil(results.length / ITEMS_PER_PAGE)}`;
+    const itemsPerPage = getItemsPerPage();
+    catalogSubheading.textContent = `${results.length} filmes encontrados — Página ${1} de ${Math.max(1, Math.ceil(results.length / itemsPerPage))}`;
     currentPage = 1;
-    renderPage(1);
+    renderPage(1, false);
 
     if (activeBtn) activeBtn.classList.remove('loading');
 
