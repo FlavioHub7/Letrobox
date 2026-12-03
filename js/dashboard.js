@@ -48,6 +48,10 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const url = `${OMDB_BASE_URL}?apikey=${apiKey}&${queryParams}`;
         const res = await fetch(url);
+        if (res.status === 401 || res.status === 403 || res.status === 429) {
+          currentKeyIndex = (currentKeyIndex + 1) % OMDB_API_KEYS.length;
+          continue;
+        }
         const data = await res.json();
         if (data.Response === 'True') {
           return data;
@@ -1436,6 +1440,16 @@ document.addEventListener('DOMContentLoaded', () => {
     return title;
   }
 
+  function normalizeSearchText(str) {
+    return (str || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9\s:-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
   // Mapeamento de apelidos inteligentes para buscas em português
   const SEARCH_ALIASES = {
     'transform': 'Transformers',
@@ -1447,12 +1461,19 @@ document.addEventListener('DOMContentLoaded', () => {
     'homem aranha': 'Spider-Man',
     'homem-aranha': 'Spider-Man',
     'aranhaverso': 'Spider-Man: Into the Spider-Verse',
+    'homem de ferro': 'Iron Man',
+    'capitao america': 'Captain America',
+    'pantera negra': 'Black Panther',
+    'guardioes da galaxia': 'Guardians of the Galaxy',
     'vingadores': 'Avengers',
+    'guerra infinita': 'Avengers: Infinity War',
+    'ultimato': 'Avengers: Endgame',
     'cavaleiro das trevas': 'The Dark Knight',
+    'mulher maravilha': 'Wonder Woman',
+    'esquadrao suicida': 'Suicide Squad',
     'senhor dos aneis': 'The Lord of the Rings',
-    'senhor dos anéis': 'The Lord of the Rings',
     'poderoso chefao': 'The Godfather',
-    'poderoso chefão': 'The Godfather',
+    'o poderoso chefao': 'The Godfather',
     'guerra nas estrelas': 'Star Wars',
     'origem': 'Inception',
     'a origem': 'Inception',
@@ -1461,17 +1482,109 @@ document.addEventListener('DOMContentLoaded', () => {
     'ilha do medo': 'Shutter Island',
     'de volta para o futuro': 'Back to the Future',
     'resgate do soldado ryan': 'Saving Private Ryan',
+    'o resgate do soldado ryan': 'Saving Private Ryan',
     'divertida mente': 'Inside Out',
     'divertida mente 2': 'Inside Out 2',
     'coringa': 'Joker',
     'bastardos inglorios': 'Inglourious Basterds',
-    'bastardos inglórios': 'Inglourious Basterds',
     'o iluminado': 'The Shining',
     'exterminador do futuro': 'Terminator',
+    'o exterminador do futuro': 'Terminator',
     'tropa de elite': 'Elite Squad',
     'cidade de deus': 'City of God',
-    'central do brasil': 'Central Station'
+    'central do brasil': 'Central Station',
+    'duna': 'Dune',
+    'duna 2': 'Dune: Part Two',
+    'duna parte 2': 'Dune: Part Two',
+    'gladiador': 'Gladiator',
+    'velozes e furiosos': 'Fast & Furious',
+    'piratas do caribe': 'Pirates of the Caribbean',
+    'jogos vorazes': 'The Hunger Games',
+    'rei leao': 'The Lion King',
+    'o rei leao': 'The Lion King',
+    'procurando nemo': 'Finding Nemo',
+    'os incriveis': 'The Incredibles',
+    'meu malvado favorito': 'Despicable Me',
+    'era do gelo': 'Ice Age',
+    'a era do gelo': 'Ice Age',
+    'gato de botas': 'Puss in Boots',
+    'como treinar o seu dragao': 'How to Train Your Dragon',
+    'invocacao do mal': 'The Conjuring',
+    'a freira': 'The Nun',
+    'it a coisa': 'It',
+    'o exorcista': 'The Exorcist',
+    'tubarao': 'Jaws',
+    'a espera de um milagre': 'The Green Mile',
+    'um sonho de liberdade': 'The Shawshank Redemption',
+    'a lista de schindler': 'Schindler\'s List',
+    'a viagem de chihiro': 'Spirited Away',
+    'o castelo animado': 'Howl\'s Moving Castle',
+    'meu amigo totoro': 'My Neighbor Totoro',
+    'o lobo de wall street': 'The Wolf of Wall Street',
+    'django livre': 'Django Unchained',
+    'os infiltrados': 'The Departed',
+    'o grande truque': 'The Prestige',
+    'parasita': 'Parasite',
+    'corra': 'Get Out',
+    'hereditario': 'Hereditary',
+    'o silencio dos inocentes': 'The Silence of the Lambs',
+    'psicose': 'Psycho',
+    'parque dos dinossauros': 'Jurassic Park',
+    'animais fantasticos': 'Fantastic Beasts',
+    'crepusculo': 'Twilight',
+    'monstros sa': 'Monsters, Inc.',
+    'viva a vida e uma festa': 'Coco',
+    'enrolados': 'Tangled',
+    'carros': 'Cars',
+    'up altas aventuras': 'Up',
+    'la casa de papel': 'Money Heist',
+    'round 6': 'Squid Game',
+    'wandinha': 'Wednesday'
   };
+
+  function resolvePortugueseSearchQueries(query) {
+    const norm = normalizeSearchText(query);
+    const candidates = [];
+    const addCandidate = (term) => {
+      if (!term) return;
+      const clean = term.trim();
+      if (clean && !candidates.some((c) => c.toLowerCase() === clean.toLowerCase())) {
+        candidates.push(clean);
+      }
+    };
+
+    if (SEARCH_ALIASES[norm]) {
+      addCandidate(SEARCH_ALIASES[norm]);
+    } else if (norm.includes('transform')) {
+      addCandidate('Transformers');
+    }
+
+    // Busca reversa no dicionário PORTUGUESE_TITLES (exata e parcial)
+    if (norm.length >= 3) {
+      for (const [enTitle, ptTitle] of Object.entries(PORTUGUESE_TITLES)) {
+        const normPt = normalizeSearchText(ptTitle);
+        if (normPt === norm) {
+          addCandidate(enTitle);
+        }
+      }
+      if (candidates.length === 0) {
+        for (const [enTitle, ptTitle] of Object.entries(PORTUGUESE_TITLES)) {
+          const normPt = normalizeSearchText(ptTitle);
+          if (normPt.includes(norm) || (norm.length >= 5 && norm.includes(normPt))) {
+            addCandidate(enTitle);
+            if (candidates.length >= 2) break;
+          }
+        }
+      }
+    }
+
+    if (norm === 'se7en' || norm === 'seven') {
+      addCandidate('Seven');
+    }
+
+    addCandidate(query.trim());
+    return candidates;
+  }
 
   // Posters oficiais de alta resolução garantidos
   const CUSTOM_POSTERS = {
@@ -1556,20 +1669,65 @@ document.addEventListener('DOMContentLoaded', () => {
     return await enrichMoviePortuguese(movie);
   }
 
+  let catalogRequestToken = 0;
+  let cachedShowcaseMovies = [];
+  const catalogMoviePool = new Map();
+
+  function registerMoviesInPool(movies) {
+    if (!Array.isArray(movies)) return;
+    movies.forEach((m) => {
+      if (m && m.imdbID) {
+        catalogMoviePool.set(m.imdbID, m);
+      }
+    });
+  }
+
+  function searchLocalCatalogPool(query, type = '') {
+    const norm = normalizeSearchText(query);
+    if (!norm || catalogMoviePool.size === 0) return [];
+    const tokens = norm.split(' ').filter((t) => t.length >= 2);
+    const matches = [];
+
+    for (const movie of catalogMoviePool.values()) {
+      if (type && type !== 'all' && type !== 'favorites' && movie.Type && movie.Type !== type) {
+        continue;
+      }
+      const haystack = normalizeSearchText(
+        `${movie.Title || ''} ${movie.OriginalTitle || ''} ${movie.Director || ''} ${movie.Actors || ''}`
+      );
+      if (haystack.includes(norm) || (tokens.length > 0 && tokens.every((t) => haystack.includes(t)))) {
+        matches.push(movie);
+      }
+    }
+    return matches;
+  }
+
+  async function translateQueryToEnglish(query) {
+    try {
+      const res = await fetch(
+        `https://translate.googleapis.com/translate_a/single?client=gtx&sl=pt&tl=en&dt=t&q=${encodeURIComponent(query)}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data[0])) {
+          const translated = data[0].map((item) => item[0]).join(' ').trim();
+          if (translated && normalizeSearchText(translated) !== normalizeSearchText(query)) {
+            return translated;
+          }
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
   async function searchMovies(query, type = '') {
     if (!query) return [];
-    const norm = query.toLowerCase().trim();
-    let searchQuery = query;
-
-    // Normalização Inteligente de Termos em Português e Sinônimos
-    if (SEARCH_ALIASES[norm]) {
-      searchQuery = SEARCH_ALIASES[norm];
-    } else if (norm.includes('transform')) {
-      searchQuery = 'Transformers';
-    }
+    const norm = normalizeSearchText(query);
+    const candidateQueries = resolvePortugueseSearchQueries(query);
+    const primaryQuery = candidateQueries[0] || query.trim();
 
     // Se for sobre Transformers, carrega a franquia completa oficial com garantia de posters e dados
-    if (searchQuery === 'Transformers' || norm.includes('transform')) {
+    if (primaryQuery === 'Transformers' || norm.includes('transform')) {
       const tfTitles = [
         'Transformers',
         'Transformers: Dark of the Moon',
@@ -1581,32 +1739,26 @@ document.addEventListener('DOMContentLoaded', () => {
         'Transformers One',
         'The Transformers: The Movie'
       ];
-      const tfResults = await Promise.all(tfTitles.map((t) => fetchMovieByTitle(t)));
-      return tfResults.filter(Boolean);
+      const tfResults = (await Promise.all(tfTitles.map((t) => fetchMovieByTitle(t)))).filter(Boolean);
+      registerMoviesInPool(tfResults);
+      return tfResults;
     }
 
-    if (norm === 'se7en' || norm === 'seven') {
-      searchQuery = 'Seven';
-    }
-    let params = `s=${encodeURIComponent(searchQuery)}`;
-    if (type && type !== 'all' && type !== 'favorites') {
-      params += `&type=${type}`;
-    }
-    const data = await fetchOmdbWithFallback(params);
-    let results = (data && data.Search) ? data.Search : [];
+    const typeParam = type && type !== 'all' && type !== 'favorites' ? `&type=${type}` : '';
+    const collected = [];
+    const seenIds = new Set();
 
-    // Prioriza filmes com poster válido caso existam
-    const withPosters = results.filter((r) => {
-      const p = getMoviePoster(r);
-      return p && !p.includes('popcorn_soda.jpg');
-    });
-    if (withPosters.length > 0) {
-      results = withPosters;
-    }
+    const addUniqueResults = (list) => {
+      if (!Array.isArray(list)) return;
+      list.forEach((r) => {
+        if (!r || !r.imdbID || seenIds.has(r.imdbID)) return;
+        seenIds.add(r.imdbID);
+        collected.push(r);
+      });
+    };
 
-    // Traduz títulos dos resultados da busca para Português e aplica posters
-    results = results.map((r) => {
-      const orig = r.Title;
+    const formatOmdbItem = (r) => {
+      const orig = r.OriginalTitle || r.Title;
       const titlePt = getMovieTitlePortuguese(orig);
       return {
         ...r,
@@ -1614,7 +1766,65 @@ document.addEventListener('DOMContentLoaded', () => {
         Title: titlePt,
         Poster: getMoviePoster(r)
       };
+    };
+
+    // 1. Busca na OMDb API usando os termos candidatos (PT -> EN + original)
+    for (const term of candidateQueries) {
+      const data = await fetchOmdbWithFallback(`s=${encodeURIComponent(term)}${typeParam}`);
+      if (data && Array.isArray(data.Search) && data.Search.length > 0) {
+        addUniqueResults(data.Search.map(formatOmdbItem));
+      }
+      if (collected.length >= 6) break;
+    }
+
+    // 2. Fallback por título exato (t=) — resolve títulos curtos como "It", "Up", "Her", "300"
+    if (collected.length === 0) {
+      for (const term of candidateQueries) {
+        const exact = await fetchOmdbWithFallback(`t=${encodeURIComponent(term)}${typeParam}&plot=short`);
+        if (exact && exact.imdbID) {
+          addUniqueResults([formatOmdbItem(exact)]);
+          break;
+        }
+      }
+    }
+
+    // 3. Fallback via tradução PT -> EN caso o título em português não esteja no dicionário
+    if (collected.length === 0 && candidateQueries.length === 1) {
+      const translatedEn = await translateQueryToEnglish(query.trim());
+      if (translatedEn) {
+        const tData = await fetchOmdbWithFallback(`s=${encodeURIComponent(translatedEn)}${typeParam}`);
+        if (tData && Array.isArray(tData.Search) && tData.Search.length > 0) {
+          addUniqueResults(tData.Search.map(formatOmdbItem));
+        } else {
+          const tExact = await fetchOmdbWithFallback(`t=${encodeURIComponent(translatedEn)}${typeParam}&plot=short`);
+          if (tExact && tExact.imdbID) {
+            addUniqueResults([formatOmdbItem(tExact)]);
+          }
+        }
+      }
+    }
+
+    // 4. Combina com correspondências locais do catálogo já carregado (garante encontrar filmes mesmo em PT)
+    const localMatches = searchLocalCatalogPool(query, type);
+    const finalList = [];
+    const finalSeen = new Set();
+    const pushFinal = (m) => {
+      if (!m || !m.imdbID || finalSeen.has(m.imdbID)) return;
+      finalSeen.add(m.imdbID);
+      finalList.push(m);
+    };
+
+    // Prioriza resultados com pôster válido
+    const withPosters = collected.filter((r) => {
+      const p = getMoviePoster(r);
+      return p && !p.includes('popcorn_soda.jpg');
     });
+    const orderedOmdb = withPosters.length > 0 ? withPosters : collected;
+
+    localMatches.forEach(pushFinal);
+    orderedOmdb.forEach(pushFinal);
+
+    let results = finalList;
 
     if (norm === 'se7en' || norm === 'seven') {
       const se7enCard = {
@@ -1627,15 +1837,17 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       results = [se7enCard, ...results.filter((r) => r.imdbID !== 'tt5883564' && r.imdbID !== 'tt0114369')];
     }
+
+    registerMoviesInPool(results);
     return results;
   }
 
   // Carrega Catálogo Inicial com Paginação
   async function loadInitialShowcase() {
-    showLoading(true);
+    const myToken = ++catalogRequestToken;
+    currentSearchQuery = '';
     emptyState.classList.add('hidden');
     catalogHeading.textContent = 'Filmes & Séries em Alta';
-    catalogSubheading.textContent = `Carregando catálogo (${DEFAULT_TITLES.length} títulos)...`;
 
     // Reset sidebar active to 'all'
     document.querySelectorAll('.sidebar-item').forEach((i) => i.classList.remove('active'));
@@ -1646,14 +1858,34 @@ document.addEventListener('DOMContentLoaded', () => {
     loadSpotlightBanner(0);
     startSpotlightRotation();
 
+    // Se o catálogo inicial já está em cache completo, exibe imediatamente sem recarregar tudo
+    if (cachedShowcaseMovies.length > 0) {
+      showLoading(false);
+      fullMovieList = [...cachedShowcaseMovies];
+      activeMoviesList = [...cachedShowcaseMovies];
+      const itemsPerPage = getItemsPerPage();
+      catalogSubheading.textContent = `${cachedShowcaseMovies.length} obras cinematográficas em alta no DevCine — Página 1 de ${Math.max(1, Math.ceil(cachedShowcaseMovies.length / itemsPerPage))}`;
+      const badge = document.getElementById('cat-all-count');
+      if (badge) badge.textContent = cachedShowcaseMovies.length;
+      renderPage(1, false);
+      return;
+    }
+
+    showLoading(true);
+    catalogSubheading.textContent = `Carregando catálogo (${DEFAULT_TITLES.length} títulos)...`;
+
     const results = [];
     const BATCH = 8;
     for (let i = 0; i < DEFAULT_TITLES.length; i += BATCH) {
+      if (myToken !== catalogRequestToken) return;
       const batch = DEFAULT_TITLES.slice(i, i + BATCH);
       const batchResults = await Promise.all(batch.map((t) => fetchMovieByTitle(t)));
+      if (myToken !== catalogRequestToken) return;
+
       batchResults.forEach((m) => {
         if (m) results.push(m);
       });
+      registerMoviesInPool(results);
 
       // Renderiza a primeira página assim que os primeiros lotes chegam (preenche as 2 fileiras rápido)
       if ((i === 0 || i === BATCH) && results.length > 0) {
@@ -1667,6 +1899,9 @@ document.addEventListener('DOMContentLoaded', () => {
       catalogSubheading.textContent = `Carregando títulos... ${Math.min(i + BATCH, DEFAULT_TITLES.length)} de ${DEFAULT_TITLES.length} filmes`;
     }
 
+    if (myToken !== catalogRequestToken) return;
+
+    cachedShowcaseMovies = [...results];
     fullMovieList = results;
     activeMoviesList = results;
     showLoading(false);
@@ -2229,21 +2464,49 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   async function performSearch(query) {
-    currentSearchQuery = query;
+    const cleanQuery = (query || '').trim();
+    currentSearchQuery = cleanQuery;
     clearPagination();
-    if (!query) {
+    if (!cleanQuery) {
       loadInitialShowcase();
       return;
     }
 
-    showLoading(true);
-    catalogHeading.textContent = `Resultados para: "${query}"`;
-    catalogSubheading.textContent = `Buscando títulos no banco de dados OMDb`;
+    // Cancela qualquer carregamento em segundo plano (ex: showcase inicial ou categoria)
+    const myToken = ++catalogRequestToken;
 
-    const results = await searchMovies(query, currentFilter);
+    // Se o usuário estiver na aba Favoritos ao pesquisar, volta automaticamente para "Todos"
+    if (currentFilter === 'favorites') {
+      currentFilter = 'all';
+      filterPills.forEach((p) => p.classList.remove('active'));
+      const allPill = document.getElementById('filter-all');
+      if (allPill) allPill.classList.add('active');
+    }
+
+    showLoading(true);
+    catalogHeading.textContent = `Resultados para: "${cleanQuery}"`;
+    catalogSubheading.textContent = `Buscando "${cleanQuery}" no catálogo DevCine e OMDb...`;
+
+    const results = await searchMovies(cleanQuery, currentFilter);
+    if (myToken !== catalogRequestToken) return;
+
     activeMoviesList = results;
+    const filtered = applyFilter(results);
+    fullMovieList = filtered;
     showLoading(false);
-    renderMovies(applyFilter(results));
+
+    if (filtered.length === 0) {
+      catalogSubheading.textContent = `Nenhum título encontrado para "${cleanQuery}"`;
+      renderMovies([]);
+    } else {
+      const itemsPerPage = getItemsPerPage();
+      const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
+      catalogSubheading.textContent =
+        totalPages > 1
+          ? `${filtered.length} títulos encontrados para "${cleanQuery}" — Página 1 de ${totalPages}`
+          : `${filtered.length} título${filtered.length === 1 ? '' : 's'} encontrado${filtered.length === 1 ? '' : 's'} para "${cleanQuery}"`;
+      renderPage(1, false);
+    }
   }
 
   // Filtros (Pills)
@@ -2254,20 +2517,22 @@ document.addEventListener('DOMContentLoaded', () => {
       currentFilter = pill.getAttribute('data-filter');
 
       if (currentFilter === 'favorites') {
+        catalogRequestToken++;
         catalogHeading.textContent = 'Seus Favoritos';
         catalogSubheading.textContent = 'Títulos que você salvou no DevCine';
         const favs = applyFilter(activeMoviesList);
         fullMovieList = favs;
         currentPage = 1;
-        renderPage(1);
+        renderPage(1, false);
       } else {
         if (currentSearchQuery) {
           performSearch(currentSearchQuery);
         } else {
+          catalogRequestToken++;
           const filtered = applyFilter(activeMoviesList);
           fullMovieList = filtered;
           currentPage = 1;
-          renderPage(1);
+          renderPage(1, false);
         }
       }
     });
@@ -2296,16 +2561,21 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
+      const myToken = ++catalogRequestToken;
+      currentSearchQuery = '';
+      clearPagination();
       catalogHeading.textContent = 'Minhas Avaliações';
       catalogSubheading.textContent = 'Filmes que receberam sua nota e opinião';
 
       // Fetch movies that were reviewed
       showLoading(true);
       Promise.all(reviewedIds.map((id) => fetchMovieById(id))).then((results) => {
+        if (myToken !== catalogRequestToken) return;
         showLoading(false);
         const valid = results.filter(Boolean);
         activeMoviesList = valid;
-        renderMovies(valid);
+        fullMovieList = valid;
+        renderPage(1, false);
       });
     });
   }
@@ -2316,7 +2586,11 @@ document.addEventListener('DOMContentLoaded', () => {
     btnResetSearch.addEventListener('click', () => {
       searchInput.value = '';
       searchClearBtn.classList.add('hidden');
-      document.getElementById('filter-all').click();
+      currentSearchQuery = '';
+      currentFilter = 'all';
+      filterPills.forEach((p) => p.classList.remove('active'));
+      const allPill = document.getElementById('filter-all');
+      if (allPill) allPill.classList.add('active');
       loadInitialShowcase();
     });
   }
@@ -3916,11 +4190,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const titles = CATEGORY_TITLES[category];
     const label = activeBtn ? activeBtn.querySelector('span:nth-child(2)').textContent : category;
     const totalTitles = titles.length;
+    const myToken = ++catalogRequestToken;
 
     showLoading(true);
     catalogHeading.textContent = label;
     catalogSubheading.textContent = `Carregando ${totalTitles} filmes — via OMDb API...`;
     currentSearchQuery = '';
+    if (searchInput) searchInput.value = '';
+    if (searchClearBtn) searchClearBtn.classList.add('hidden');
 
     filterPills.forEach((p) => p.classList.remove('active'));
     document.getElementById('filter-all').classList.add('active');
@@ -3931,9 +4208,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const results = [];
     const BATCH = 8;
     for (let i = 0; i < titles.length; i += BATCH) {
+      if (myToken !== catalogRequestToken) {
+        if (activeBtn) activeBtn.classList.remove('loading');
+        return;
+      }
       const batch = titles.slice(i, i + BATCH);
       const fetched = await Promise.all(batch.map((t) => fetchMovieByTitle(t)));
+      if (myToken !== catalogRequestToken) {
+        if (activeBtn) activeBtn.classList.remove('loading');
+        return;
+      }
       fetched.forEach((m) => { if (m) results.push(m); });
+      registerMoviesInPool(results);
       
       // Renderiza logo nos primeiros lotes para resposta imediata e 2 fileiras cheias
       if ((i === 0 || i === BATCH) && results.length > 0) {
@@ -3945,6 +4231,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       catalogSubheading.textContent = `Carregando... ${Math.min(i + BATCH, titles.length)} de ${titles.length} títulos`;
+    }
+
+    if (myToken !== catalogRequestToken) {
+      if (activeBtn) activeBtn.classList.remove('loading');
+      return;
     }
 
     fullMovieList = results;
