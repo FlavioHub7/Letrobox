@@ -4611,9 +4611,16 @@ document.addEventListener('DOMContentLoaded', () => {
       if (myFriends.length === 0) {
         myFriendsGrid.innerHTML = `
           <div class="empty-friends-box">
-            <span class="empty-icon">👥</span>
-            <h3>Você ainda não possui amigos aceitos.</h3>
-            <p>Envie solicitações na aba "Descobrir Cinéfilos" ou confira suas solicitações pendentes!</p>
+            <span class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </span>
+            <h3>Você ainda não possui amigos aceitos</h3>
+            <p>Envie solicitações na aba "Descobrir Cinéfilos" ou adicione alguém pelo @username acima.</p>
           </div>`;
       } else {
         myFriends.forEach(m => {
@@ -4631,9 +4638,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (incomingPending.length === 0 && outgoingPending.length === 0) {
         requestsFriendsGrid.innerHTML = `
           <div class="empty-friends-box">
-            <span class="empty-icon">📩</span>
-            <h3>Nenhuma solicitação de amizade pendente.</h3>
-            <p>Quando alguém enviar um pedido de amizade para você, ele aparecerá aqui para você aceitar ou recusar!</p>
+            <span class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+            </span>
+            <h3>Nenhuma solicitação de amizade pendente</h3>
+            <p>Quando alguém enviar um pedido de amizade para você, ele aparecerá aqui para aceitar ou recusar.</p>
           </div>`;
       } else {
         // Renderiza Recebidas
@@ -4720,9 +4732,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (discoverMembers.length === 0) {
         discoverFriendsGrid.innerHTML = `
           <div class="empty-friends-box">
-            <span class="empty-icon">🔍</span>
-            <h3>Nenhum cinéfilo encontrado para este filtro.</h3>
-            <p>Tente selecionar "🔥 Maior Compatibilidade" ou limpe o campo de busca para ver todas as sugestões!</p>
+            <span class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </span>
+            <h3>Nenhum cinéfilo encontrado para este filtro</h3>
+            <p>Tente selecionar "Maior Compatibilidade" ou limpar o campo de busca para ver todas as sugestões.</p>
           </div>`;
       } else {
         discoverMembers.forEach(m => {
@@ -4816,7 +4833,15 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
       <p class="friend-bio">${member.bio || ''}</p>
       <div class="friend-fav-movie">
-        <span class="fav-movie-label">🎬 Filme Favorito:</span>
+        <span class="fav-movie-label">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+            <line x1="7" y1="2" x2="7" y2="22"></line>
+            <line x1="17" y1="2" x2="17" y2="22"></line>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+          </svg>
+          Favorito:
+        </span>
         <strong class="fav-movie-name">${member.favoriteMovie || 'Cinema'}</strong>
       </div>
       <div class="friend-stats">
@@ -4825,7 +4850,12 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
       <div class="friend-card-actions">
         ${actionBtnHtml}
-        <button class="btn btn-outline btn-sm btn-open-chat" data-user="${member.username}">💬 Mensagem</button>
+        <button class="btn btn-outline btn-sm btn-open-chat" data-user="${member.username}">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>Mensagem</span>
+        </button>
       </div>
     `;
 
@@ -4864,11 +4894,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let actionBtnHtml = '';
     if (state === 'sent_pending') {
-      actionBtnHtml = `<button class="btn btn-secondary btn-sm" disabled>⏳ Pedido Enviado</button>`;
+      actionBtnHtml = `<button class="btn btn-secondary btn-sm" disabled>Pedido Enviado</button>`;
     } else if (state === 'received_pending') {
-      actionBtnHtml = `<button class="btn btn-primary btn-sm btn-accept-req" data-id="${reqObj ? reqObj.id : ''}">✔ Aceitar Amizade</button>`;
+      actionBtnHtml = `<button class="btn btn-primary btn-sm btn-accept-req" data-id="${reqObj ? reqObj.id : ''}">Aceitar Amizade</button>`;
     } else {
-      actionBtnHtml = `<button class="btn btn-quick-connect btn-sm btn-discover-add" data-user="${member.username}">✨ Conectar (+ Amigo)</button>`;
+      actionBtnHtml = `<button class="btn btn-quick-connect btn-sm btn-discover-add" data-user="${member.username}">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <line x1="20" y1="8" x2="20" y2="14"></line>
+          <line x1="17" y1="11" x2="23" y2="11"></line>
+        </svg>
+        <span>Conectar</span>
+      </button>`;
     }
 
     const tagsHtml = (member.genres || ['Cinema', 'Filmes'])
@@ -4890,13 +4928,20 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </div>
         <div class="discover-match-badge" title="Compatibilidade estimada de gosto cinematográfico">
-          <span class="match-val">🔥 ${match.score}%</span>
-          <span style="font-size:0.65rem; opacity:0.85;">MATCH</span>
+          <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <span class="match-val">${match.score}%</span>
+          <span style="font-size:0.64rem; opacity:0.85;">MATCH</span>
         </div>
       </div>
 
       <div class="discover-affinity-box">
-        <span class="discover-affinity-icon">💡</span>
+        <span class="discover-affinity-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+        </span>
         <span>${match.reason}</span>
       </div>
 
@@ -4907,7 +4952,13 @@ document.addEventListener('DOMContentLoaded', () => {
       <p class="friend-bio">${member.bio || ''}</p>
 
       <div class="discover-card-fav">
-        🎬 Fita de Cabeceira: <strong>${member.favoriteMovie || 'Cinema & Séries'}</strong>
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
+          <line x1="7" y1="2" x2="7" y2="22"></line>
+          <line x1="17" y1="2" x2="17" y2="22"></line>
+          <line x1="2" y1="12" x2="22" y2="12"></line>
+        </svg>
+        <span>Favorito: <strong>${member.favoriteMovie || 'Cinema & Séries'}</strong></span>
       </div>
 
       <div class="friend-stats">
@@ -4917,8 +4968,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
       <div class="friend-card-actions">
         ${actionBtnHtml}
-        <button class="btn btn-outline btn-sm btn-discover-profile" data-user="${member.username}">👁 Perfil</button>
-        <button class="btn btn-outline btn-sm btn-open-chat" data-user="${member.username}" title="Enviar Mensagem">💬</button>
+        <button class="btn btn-outline btn-sm btn-discover-profile" data-user="${member.username}">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <span>Perfil</span>
+        </button>
+        <button class="btn btn-outline btn-sm btn-icon-only btn-open-chat" data-user="${member.username}" title="Enviar Mensagem" aria-label="Enviar Mensagem">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+        </button>
       </div>
     `;
 

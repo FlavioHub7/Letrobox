@@ -1302,14 +1302,26 @@
       
       <!-- Cabeçalho do Modal -->
       <div class="modal-header friends-modal-header">
-        <div class="modal-header-title-group">
-          <span class="modal-badge-icon">👥</span>
+        <div class="modal-header-title-group friends-title-group">
+          <div class="friends-header-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </div>
           <div>
             <h2 class="modal-dialog-title">Rede de Amigos & Cinéfilos</h2>
             <p class="modal-dialog-subtitle">Conecte-se com quem compartilha a mesma paixão por cinema</p>
           </div>
         </div>
-        <button class="modal-close-btn" id="friends-modal-close" aria-label="Fechar modal de amigos">&times;</button>
+        <button type="button" class="modal-close-btn friends-close-btn" id="friends-modal-close" aria-label="Fechar modal de amigos">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
 
       <!-- Barra de Ações Rápidas: Adicionar Amigo por Username -->
@@ -1317,10 +1329,10 @@
         <form class="friends-add-form" id="friends-add-form">
           <div class="input-with-icon">
             <span class="input-icon">@</span>
-            <input type="text" id="friends-username-input" class="form-input" placeholder="Digite o @username do amigo (ex: @marcos_cinema)..." required>
+            <input type="text" id="friends-username-input" class="form-input friends-pill-input" placeholder="Digite o @username do amigo (ex: @marcos_cinema)..." autocomplete="off" required>
           </div>
           <button type="submit" class="btn btn-primary btn-add-friend">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
               <circle cx="9" cy="7" r="4"></circle>
               <line x1="20" y1="8" x2="20" y2="14"></line>
@@ -1331,17 +1343,34 @@
         </form>
       </div>
 
-      <!-- Navegação das Abas de Amigos -->
+      <!-- Navegação das Abas de Amigos (Cápsula de Vidro Estilo DevCine) -->
       <div class="friends-tabs-bar">
-        <button class="friends-tab-btn active" id="friends-tab-my" data-tab="my">
-          👥 Meus Amigos (<span id="friends-count-badge-tab">4</span>)
-        </button>
-        <button class="friends-tab-btn" id="friends-tab-requests" data-tab="requests">
-          📩 Solicitações (<span id="friends-requests-count-badge">0</span>)
-        </button>
-        <button class="friends-tab-btn" id="friends-tab-discover" data-tab="discover">
-          ✨ Descobrir Cinéfilos
-        </button>
+        <div class="friends-tabs-track" role="tablist">
+          <button type="button" class="friends-tab-btn active" id="friends-tab-my" data-tab="my" role="tab">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>Meus Amigos</span>
+            <span class="friends-tab-count" id="friends-count-badge-tab">0</span>
+          </button>
+          <button type="button" class="friends-tab-btn" id="friends-tab-requests" data-tab="requests" role="tab">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            <span>Solicitações</span>
+            <span class="friends-tab-count" id="friends-requests-count-badge">0</span>
+          </button>
+          <button type="button" class="friends-tab-btn" id="friends-tab-discover" data-tab="discover" role="tab">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span>Descobrir Cinéfilos</span>
+          </button>
+        </div>
       </div>
 
       <!-- Conteúdo das Abas -->
@@ -1360,33 +1389,45 @@
         <!-- Conteúdo Aba 3: Descobrir Cinéfilos (Match Cinéfilo Inteligente) -->
         <div class="friends-tab-content hidden" id="tab-content-discover">
           
-          <!-- Banner Hero de Recomendações e Match Cinéfilo -->
+          <!-- Banner Compacto de Recomendações e Match Cinéfilo -->
           <div class="discover-hero-banner">
-            <div class="discover-hero-content">
-              <div class="discover-hero-pill">
-                <span class="discover-sparkle-icon">✨</span>
-                <span>MATCH CINÉFILO INTELIGENTE</span>
+            <div class="discover-hero-top">
+              <div class="discover-hero-content">
+                <div class="discover-hero-pill">
+                  <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                  </svg>
+                  <span>Match Cinéfilo Inteligente</span>
+                </div>
+                <h3 class="discover-hero-title">Sugestões de Amizade Baseadas no Seu Gosto</h3>
+                <p class="discover-hero-desc">
+                  Conecte-se com pessoas que compartilham seus filmes favoritos, gêneros e paixão pela sétima arte.
+                </p>
               </div>
-              <h3 class="discover-hero-title">Sugestões de Amizade Baseadas no Seu Gosto</h3>
-              <p class="discover-hero-desc">
-                Conecte-se com pessoas que compartilham seus filmes favoritos, gêneros e paixão pela sétima arte.
-              </p>
             </div>
             
             <div class="discover-search-box">
-              <span class="discover-search-icon">🔍</span>
+              <span class="discover-search-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </span>
               <input type="text" id="discover-search-input" class="discover-search-input" placeholder="Buscar por cinéfilo, filme ou gênero..." autocomplete="off">
             </div>
           </div>
 
-          <!-- Filtros Rápidos de Descoberta -->
+          <!-- Filtros Rápidos de Descoberta (Sem barra de rolagem feia) -->
           <div class="discover-filters-bar">
-            <button type="button" class="discover-filter-chip active" data-filter="all">🔥 Maior Compatibilidade</button>
-            <button type="button" class="discover-filter-chip" data-filter="scifi">🚀 Sci-Fi & Espaço</button>
-            <button type="button" class="discover-filter-chip" data-filter="classics">🎞 Clássicos & Cult</button>
-            <button type="button" class="discover-filter-chip" data-filter="horror">💀 Terror & Suspense</button>
-            <button type="button" class="discover-filter-chip" data-filter="indie">🎨 Cinema de Autor</button>
-            <button type="button" class="discover-filter-chip" data-filter="online">🟢 Online Agora</button>
+            <button type="button" class="discover-filter-chip active" data-filter="all">Maior Compatibilidade</button>
+            <button type="button" class="discover-filter-chip" data-filter="scifi">Sci-Fi & Espaço</button>
+            <button type="button" class="discover-filter-chip" data-filter="classics">Clássicos & Cult</button>
+            <button type="button" class="discover-filter-chip" data-filter="horror">Terror & Suspense</button>
+            <button type="button" class="discover-filter-chip" data-filter="indie">Cinema de Autor</button>
+            <button type="button" class="discover-filter-chip" data-filter="online">
+              <span class="filter-online-dot"></span>
+              Online Agora
+            </button>
           </div>
 
           <!-- Grid de Cinéfilos Sugeridos -->
