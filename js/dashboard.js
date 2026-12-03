@@ -1747,6 +1747,21 @@ document.addEventListener('DOMContentLoaded', () => {
     return false;
   }
 
+  function parseImdbVotes(votesStr) {
+    if (!votesStr || votesStr === 'N/A') return 0;
+    const n = parseInt(String(votesStr).replace(/[^0-9]/g, ''), 10);
+    return Number.isNaN(n) ? 0 : n;
+  }
+
+  function isDocumentaryOrShort(movie, queryNorm) {
+    if (!movie || !movie.Genre || movie.Genre === 'N/A') return false;
+    if (queryNorm.includes('documentar') || queryNorm.includes('curta') || queryNorm.includes('short')) {
+      return false;
+    }
+    const g = normalizeSearchText(movie.Genre);
+    return g.includes('documentario') || g.includes('documentary') || g.includes('short');
+  }
+
   function scoreSearchResult(movie, queryNorm, candidateNorms) {
     const ptNorm = normalizeSearchText(movie.Title || '');
     const origNorm = normalizeSearchText(movie.OriginalTitle || '');
@@ -1757,19 +1772,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!target) continue;
       if (ptNorm === target || origNorm === target) {
         best = Math.max(best, 120);
-      } else if (
-        ptNorm.startsWith(`${target} `) ||
-        ptNorm.startsWith(`${target}:`) ||
-        origNorm.startsWith(`${target} `) ||
-        origNorm.startsWith(`${target}:`)
-      ) {
-        best = Math.max(best, 95);
+      } else if (ptNorm.startsWith(target) || origNorm.startsWith(target)) {
+        best = Math.max(best, 100);
       } else {
         const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const wordRegex = new RegExp(`(^|\\s|:|-)${escaped}($|\\s|:|-)`, 'i');
-        if (wordRegex.test(ptNorm) || wordRegex.test(origNorm)) {
-          best = Math.max(best, 80);
-        } else if (ptNorm.includes(target) || origNorm.includes(target)) {
+        const wordPrefixRegex = new RegExp(`(^|\\s|:|-)${escaped}`, 'i');
+        if (wordPrefixRegex.test(ptNorm) || wordPrefixRegex.test(origNorm)) {
+          best = Math.max(best, 85);
+        } else if (target.length >= 4 && (ptNorm.includes(target) || origNorm.includes(target))) {
           best = Math.max(best, 60);
         }
       }
@@ -1783,8 +1793,13 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Bônus leve para filmes já validados no catálogo oficial do DevCine e nota IMDb real
+    // Bônus por popularidade (votos IMDb), nota real e pôster oficial
     if (best > 0) {
+      const votes = parseImdbVotes(movie.imdbVotes);
+      if (votes >= 100000) best += 18;
+      else if (votes >= 20000) best += 12;
+      else if (votes >= 5000) best += 6;
+
       const imdbVal = parseFloat(movie.imdbRating);
       if (!Number.isNaN(imdbVal) && imdbVal > 0) {
         best += Math.min(10, imdbVal);
@@ -1819,18 +1834,13 @@ document.addEventListener('DOMContentLoaded', () => {
       for (const target of targets) {
         if (enNorm === target || ptNorm === target) {
           s = Math.max(s, 120);
-        } else if (
-          enNorm.startsWith(`${target} `) ||
-          enNorm.startsWith(`${target}:`) ||
-          ptNorm.startsWith(`${target} `) ||
-          ptNorm.startsWith(`${target}:`)
-        ) {
-          s = Math.max(s, 95);
-        } else {
+        } else if (enNorm.startsWith(target) || ptNorm.startsWith(target)) {
+          s = Math.max(s, 100);
+        } else if (target.length >= 3) {
           const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const wordRegex = new RegExp(`(^|\\s|:|-)${escaped}($|\\s|:|-)`, 'i');
-          if (wordRegex.test(enNorm) || wordRegex.test(ptNorm)) {
-            s = Math.max(s, 80);
+          const wordPrefixRegex = new RegExp(`(^|\\s|:|-)${escaped}`, 'i');
+          if (wordPrefixRegex.test(enNorm) || wordPrefixRegex.test(ptNorm)) {
+            s = Math.max(s, 85);
           } else if (target.length >= 4 && (enNorm.includes(target) || ptNorm.includes(target))) {
             s = Math.max(s, 60);
           }
@@ -1843,21 +1853,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, 10).map((item) => item.title);
+    return scored.slice(0, 12).map((item) => item.title);
   }
 
-  async function enrichSearchResultsWithRatings(movies, maxCount = 8) {
+  async function enrichSearchResultsWithRatings(movies, maxCount = 10) {
     if (!Array.isArray(movies) || movies.length === 0) return movies;
     const toEnrich = movies
       .slice(0, maxCount)
-      .filter((m) => m && m.imdbID && (!m.imdbRating || m.imdbRating === 'N/A' || !m.Genre));
+      .filter((m) => m && m.imdbID && (!m.imdbRating || m.imdbRating === 'N/A' || !m.Genre || !m.imdbVotes));
 
     if (toEnrich.length === 0) return movies;
 
     const enrichedList = await Promise.all(
       toEnrich.map(async (m) => {
         const pooled = catalogMoviePool.get(m.imdbID);
-        if (pooled && pooled.imdbRating && pooled.imdbRating !== 'N/A') {
+        if (pooled && pooled.imdbRating && pooled.imdbRating !== 'N/A' && pooled.imdbVotes) {
           return pooled;
         }
         const detail = await fetchOmdbWithFallback(`i=${encodeURIComponent(m.imdbID)}&plot=short`);
@@ -1902,15 +1912,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const typeParam = type && type !== 'all' && type !== 'favorites' ? `&type=${type}` : '';
-    const collectedMap = new Map();
+    const curatedMap = new Map();
 
-    const addUnique = (movie) => {
+    const addToMap = (targetMap, movie) => {
       if (!movie || !movie.imdbID) return;
       if (isTrashOrParodyResult(movie, norm)) return;
       if (type && type !== 'all' && type !== 'favorites' && movie.Type && movie.Type !== type) return;
-      const existing = collectedMap.get(movie.imdbID);
+      const existing = targetMap.get(movie.imdbID);
       if (!existing || (!existing.imdbRating && movie.imdbRating)) {
-        collectedMap.set(movie.imdbID, movie);
+        targetMap.set(movie.imdbID, movie);
       }
     };
 
@@ -1925,59 +1935,76 @@ document.addEventListener('DOMContentLoaded', () => {
       };
     };
 
-    // 1. Primeiro busca no catálogo curado DevCine (rápido, alta qualidade, zero paródias — estilo Netflix)
+    // 1. ESTILO NETFLIX / PRIME VIDEO: busca primeiro no catálogo curado DevCine (sem poluir com documentários/cópias da OMDb)
     const localMatches = searchLocalCatalogPool(query, type);
-    localMatches.forEach(addUnique);
+    localMatches.forEach((m) => addToMap(curatedMap, m));
 
     const curatedTitles = getCuratedTitleMatches(query);
     const missingCurated = curatedTitles.filter((enTitle) => {
       const enNorm = normalizeSearchText(enTitle);
-      return !Array.from(collectedMap.values()).some(
+      return !Array.from(curatedMap.values()).some(
         (m) => normalizeSearchText(m.OriginalTitle || m.Title) === enNorm
       );
     });
     if (missingCurated.length > 0) {
-      const fetchedCurated = await Promise.all(missingCurated.slice(0, 6).map((t) => fetchMovieByTitle(t)));
-      fetchedCurated.filter(Boolean).forEach(addUnique);
+      const fetchedCurated = await Promise.all(missingCurated.slice(0, 8).map((t) => fetchMovieByTitle(t)));
+      fetchedCurated.filter(Boolean).forEach((m) => addToMap(curatedMap, m));
     }
 
-    // 2. Complementa com busca na OMDb API (filmes fora da curadoria local)
-    for (const term of candidateQueries.slice(0, 2)) {
-      const data = await fetchOmdbWithFallback(`s=${encodeURIComponent(term)}${typeParam}`);
-      if (data && Array.isArray(data.Search) && data.Search.length > 0) {
-        data.Search.map(formatOmdbItem).forEach(addUnique);
-      }
-    }
+    let rawList = Array.from(curatedMap.values());
+    let cameFromCurated = rawList.length > 0;
 
-    // 3. Fallback por título exato (t=) — resolve títulos curtos como "It", "Up", "Her", "300"
-    if (collectedMap.size === 0) {
-      for (const term of candidateQueries) {
-        const exact = await fetchOmdbWithFallback(`t=${encodeURIComponent(term)}${typeParam}&plot=short`);
-        if (exact && exact.imdbID) {
-          addUnique(await enrichMoviePortuguese(exact));
-          break;
+    // 2. Só consulta a OMDb aberta quando o filme NÃO foi encontrado no catálogo curado do DevCine
+    if (!cameFromCurated) {
+      const externalMap = new Map();
+
+      for (const term of candidateQueries.slice(0, 2)) {
+        const data = await fetchOmdbWithFallback(`s=${encodeURIComponent(term)}${typeParam}`);
+        if (data && Array.isArray(data.Search) && data.Search.length > 0) {
+          data.Search.map(formatOmdbItem).forEach((m) => addToMap(externalMap, m));
         }
       }
-    }
 
-    // 4. Fallback via tradução PT -> EN caso o título em português não esteja no dicionário
-    if (collectedMap.size === 0 && candidateQueries.length === 1) {
-      const translatedEn = await translateQueryToEnglish(query.trim());
-      if (translatedEn) {
-        const tData = await fetchOmdbWithFallback(`s=${encodeURIComponent(translatedEn)}${typeParam}`);
-        if (tData && Array.isArray(tData.Search) && tData.Search.length > 0) {
-          tData.Search.map(formatOmdbItem).forEach(addUnique);
-        } else {
-          const tExact = await fetchOmdbWithFallback(`t=${encodeURIComponent(translatedEn)}${typeParam}&plot=short`);
-          if (tExact && tExact.imdbID) {
-            addUnique(await enrichMoviePortuguese(tExact));
+      // Fallback por título exato (t=) — resolve títulos curtos como "It", "Up", "Her", "300"
+      if (externalMap.size === 0) {
+        for (const term of candidateQueries) {
+          const exact = await fetchOmdbWithFallback(`t=${encodeURIComponent(term)}${typeParam}&plot=short`);
+          if (exact && exact.imdbID) {
+            addToMap(externalMap, await enrichMoviePortuguese(exact));
+            break;
           }
         }
       }
+
+      // Fallback via tradução PT -> EN caso o título em português não esteja no dicionário
+      if (externalMap.size === 0 && candidateQueries.length === 1) {
+        const translatedEn = await translateQueryToEnglish(query.trim());
+        if (translatedEn) {
+          const tData = await fetchOmdbWithFallback(`s=${encodeURIComponent(translatedEn)}${typeParam}`);
+          if (tData && Array.isArray(tData.Search) && tData.Search.length > 0) {
+            tData.Search.map(formatOmdbItem).forEach((m) => addToMap(externalMap, m));
+          } else {
+            const tExact = await fetchOmdbWithFallback(`t=${encodeURIComponent(translatedEn)}${typeParam}&plot=short`);
+            if (tExact && tExact.imdbID) {
+              addToMap(externalMap, await enrichMoviePortuguese(tExact));
+            }
+          }
+        }
+      }
+
+      // Enriquece candidatos externos para filtrar documentários, curtas e cópias com poucos votos
+      rawList = await enrichSearchResultsWithRatings(Array.from(externalMap.values()), 10);
+      rawList = rawList.filter((m) => !isDocumentaryOrShort(m, norm));
+
+      // Se existe algum filme mainstream (>= 5.000 votos), descarta cópias obscuras (< 1.500 votos)
+      const hasMainstream = rawList.some((m) => parseImdbVotes(m.imdbVotes) >= 5000);
+      if (hasMainstream) {
+        rawList = rawList.filter((m) => parseImdbVotes(m.imdbVotes) >= 1500);
+      }
     }
 
-    // 5. Pontuação de relevância, remoção de cópias/lixo e ordenação estilo Netflix / Prime Video
-    let ranked = Array.from(collectedMap.values())
+    // 3. Pontuação de relevância, ordenação e deduplicação rigorosa (sem títulos repetidos!)
+    let ranked = rawList
       .map((m) => ({ movie: m, score: scoreSearchResult(m, norm, candidateNorms) }))
       .filter((entry) => entry.score > 0);
 
@@ -1990,22 +2017,19 @@ document.addEventListener('DOMContentLoaded', () => {
       ranked = rankedWithPosters;
     }
 
-    ranked.sort((a, b) => b.score - a.score);
+    ranked.sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      return parseImdbVotes(b.movie.imdbVotes) - parseImdbVotes(a.movie.imdbVotes);
+    });
 
-    // Se existe correspondência exata (ex: "Interestelar"), remove resultados paralelos de baixa relevância/cópias B
-    const hasExactMatch = ranked.some((entry) => entry.score >= 120);
-    if (hasExactMatch) {
-      ranked = ranked.filter((entry) => entry.score >= 95);
-    }
-
-    // Deduplicação rigorosa por Título Normalizado + Ano (evita qualquer duplicata visual)
+    // Deduplicação por título normalizado (evita exibir dois "Oppenheimer" de anos diferentes, mantendo o principal/mais votado)
     const deduped = [];
-    const seenTitleYear = new Set();
+    const seenTitleKeys = new Set();
     for (const entry of ranked) {
       const m = entry.movie;
-      const key = `${normalizeSearchText(m.Title || m.OriginalTitle)}__${m.Year || ''}`;
-      if (seenTitleYear.has(key)) continue;
-      seenTitleYear.add(key);
+      const titleKey = normalizeSearchText(m.Title || m.OriginalTitle);
+      if (!titleKey || seenTitleKeys.has(titleKey)) continue;
+      seenTitleKeys.add(titleKey);
       deduped.push(m);
     }
 
@@ -2019,6 +2043,7 @@ document.addEventListener('DOMContentLoaded', () => {
         imdbID: 'tt0114369',
         Type: 'movie',
         imdbRating: '8.6',
+        imdbVotes: '1850000',
         Genre: 'Policial • Drama • Mistério',
         Director: 'David Fincher',
         Poster: 'assets/images/seven.jpg'
@@ -2026,7 +2051,6 @@ document.addEventListener('DOMContentLoaded', () => {
       results = [se7enCard, ...results.filter((r) => r.imdbID !== 'tt5883564' && r.imdbID !== 'tt0114369')];
     }
 
-    // Enriquece os top resultados com nota IMDb e gênero reais (em vez de 8.5 genérico)
     results = await enrichSearchResultsWithRatings(results, 8);
     registerMoviesInPool(results);
     return results;
@@ -2039,7 +2063,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (grid) grid.innerHTML = '';
   }
 
-  function renderRelatedSearchMovies(primaryResults, query) {
+  async function renderRelatedSearchMovies(primaryResults, query, requestToken) {
     const section = document.getElementById('related-search-section');
     const heading = document.getElementById('related-search-heading');
     const subheading = document.getElementById('related-search-subheading');
@@ -2052,43 +2076,91 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const mainMovie = primaryResults[0];
     const mainIds = new Set(primaryResults.map((m) => m.imdbID));
+    const mainTitleKeys = new Set(primaryResults.map((m) => normalizeSearchText(m.Title || m.OriginalTitle)));
     const mainGenres = (mainMovie.Genre || '')
       .split(/[•,]/)
       .map((g) => normalizeSearchText(g))
       .filter((g) => g && g !== 'genero nao informado' && g !== 'n a');
     const mainDirector = normalizeSearchText(mainMovie.Director || '');
+    const targetCount = Math.max(4, getGridColumnCount());
 
-    const candidates = [];
-    for (const movie of catalogMoviePool.values()) {
-      if (!movie || !movie.imdbID || mainIds.has(movie.imdbID)) continue;
-      if (isTrashOrParodyResult(movie, '')) continue;
-      const p = getMoviePoster(movie);
-      if (!p || p.includes('popcorn_soda.jpg')) continue;
+    const collectRelatedFromPool = () => {
+      const candidates = [];
+      const seenTitles = new Set(mainTitleKeys);
+      for (const movie of catalogMoviePool.values()) {
+        if (!movie || !movie.imdbID || mainIds.has(movie.imdbID)) continue;
+        if (isTrashOrParodyResult(movie, '') || isDocumentaryOrShort(movie, '')) continue;
+        const tKey = normalizeSearchText(movie.Title || movie.OriginalTitle);
+        if (!tKey || seenTitles.has(tKey)) continue;
+        const p = getMoviePoster(movie);
+        if (!p || p.includes('popcorn_soda.jpg')) continue;
 
-      let relScore = 0;
-      const mDir = normalizeSearchText(movie.Director || '');
-      if (mainDirector && mainDirector !== 'n a' && mDir && mDir === mainDirector) {
-        relScore += 50;
+        let relScore = 0;
+        const mDir = normalizeSearchText(movie.Director || '');
+        if (mainDirector && mainDirector !== 'n a' && mDir && mDir === mainDirector) {
+          relScore += 50;
+        }
+        const mGenres = (movie.Genre || '')
+          .split(/[•,]/)
+          .map((g) => normalizeSearchText(g))
+          .filter(Boolean);
+        const sharedGenres = mGenres.filter((g) => mainGenres.includes(g)).length;
+        relScore += sharedGenres * 20;
+
+        const rating = parseFloat(movie.imdbRating);
+        if (!Number.isNaN(rating)) relScore += rating;
+
+        if (relScore > 0) {
+          seenTitles.add(tKey);
+          candidates.push({ movie, score: relScore });
+        }
       }
-      const mGenres = (movie.Genre || '')
-        .split(/[•,]/)
-        .map((g) => normalizeSearchText(g))
-        .filter(Boolean);
-      const sharedGenres = mGenres.filter((g) => mainGenres.includes(g)).length;
-      relScore += sharedGenres * 20;
+      candidates.sort((a, b) => b.score - a.score);
+      return candidates.slice(0, targetCount).map((c) => c.movie);
+    };
 
-      const rating = parseFloat(movie.imdbRating);
-      if (!Number.isNaN(rating)) relScore += rating;
+    let related = collectRelatedFromPool();
 
-      if (relScore > 0) {
-        candidates.push({ movie, score: relScore });
+    // Se o usuário pesquisou logo ao abrir a página (pool ainda pequeno), busca títulos curados para completar a fileira "Semelhantes"
+    if (related.length < targetCount) {
+      let fallbackTitles = DEFAULT_TITLES.slice(0, 16);
+      if (typeof CATEGORY_TITLES === 'object' && CATEGORY_TITLES) {
+        if (mainGenres.some((g) => g.includes('ficcao') || g.includes('sci'))) {
+          fallbackTitles = [...(CATEGORY_TITLES.scifi || []), ...fallbackTitles];
+        } else if (mainGenres.some((g) => g.includes('acao') || g.includes('action'))) {
+          fallbackTitles = [...(CATEGORY_TITLES.action || []), ...fallbackTitles];
+        } else if (mainGenres.some((g) => g.includes('terror') || g.includes('horror') || g.includes('suspense'))) {
+          fallbackTitles = [...(CATEGORY_TITLES.horror || []), ...fallbackTitles];
+        } else if (mainGenres.some((g) => g.includes('animacao') || g.includes('animation'))) {
+          fallbackTitles = [...(CATEGORY_TITLES.animation || []), ...fallbackTitles];
+        } else if (mainGenres.some((g) => g.includes('drama') || g.includes('biografia') || g.includes('historia'))) {
+          fallbackTitles = [...(CATEGORY_TITLES.oscar || []), ...(CATEGORY_TITLES.drama || []), ...fallbackTitles];
+        }
+      }
+
+      const toFetch = [];
+      for (const title of fallbackTitles) {
+        const tNorm = normalizeSearchText(title);
+        const ptNorm = normalizeSearchText(getMovieTitlePortuguese(title));
+        if (mainTitleKeys.has(tNorm) || mainTitleKeys.has(ptNorm)) continue;
+        const alreadyInPool = Array.from(catalogMoviePool.values()).some(
+          (m) => normalizeSearchText(m.OriginalTitle || m.Title) === tNorm
+        );
+        if (!alreadyInPool) {
+          toFetch.push(title);
+          if (toFetch.length >= targetCount) break;
+        }
+      }
+
+      if (toFetch.length > 0) {
+        const fetched = (await Promise.all(toFetch.map((t) => fetchMovieByTitle(t)))).filter(Boolean);
+        if (requestToken !== undefined && requestToken !== catalogRequestToken) return;
+        registerMoviesInPool(fetched);
+        related = collectRelatedFromPool();
       }
     }
 
-    candidates.sort((a, b) => b.score - a.score);
-    const targetCount = Math.max(4, getGridColumnCount());
-    const related = candidates.slice(0, targetCount).map((c) => c.movie);
-
+    if (requestToken !== undefined && requestToken !== catalogRequestToken) return;
     if (related.length === 0) {
       hideRelatedSearchSection();
       return;
@@ -2780,7 +2852,7 @@ document.addEventListener('DOMContentLoaded', () => {
           ? `${filtered.length} títulos encontrados para "${cleanQuery}" — Página 1 de ${totalPages}`
           : `${filtered.length} título${filtered.length === 1 ? '' : 's'} encontrado${filtered.length === 1 ? '' : 's'} para "${cleanQuery}"`;
       renderPage(1, false);
-      renderRelatedSearchMovies(filtered, cleanQuery);
+      renderRelatedSearchMovies(filtered, cleanQuery, myToken);
     }
   }
 
