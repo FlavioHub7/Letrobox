@@ -2692,6 +2692,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const card = document.createElement('article');
     card.className = 'movie-item-card';
     card.setAttribute('data-id', m.imdbID);
+    card.dataset.poster = posterSrc || '';
+    card.dataset.title = displayTitle || '';
+    card.dataset.rating = String(userRating || 0);
 
     card.innerHTML = `
       <div class="card-poster-wrap" data-action="details">
@@ -2750,6 +2753,7 @@ document.addEventListener('DOMContentLoaded', () => {
         e.stopPropagation();
         const score = parseInt(starBtn.getAttribute('data-score'), 10);
         setUserRating(m.imdbID, score);
+        card.dataset.rating = String(score);
         showToast(`⭐ Você avaliou "${displayTitle}" com ${score}/5 estrelas!`, 'success');
         const starsWrap = card.querySelector('.card-stars-picker');
         if (starsWrap) {
@@ -2794,28 +2798,52 @@ document.addEventListener('DOMContentLoaded', () => {
     return card;
   }
 
+  // Reaproveita os cards já renderizados (mesmo filme + mesmo pôster) para evitar
+  // recarregar as imagens — sem isso a grade "pisca" preta ao abrir/fechar a sidebar.
+  function reconcileMovieCards(movies, targetGrid) {
+    const existing = new Map();
+    targetGrid.querySelectorAll(':scope > .movie-item-card[data-id]').forEach((card) => {
+      existing.set(card.getAttribute('data-id'), card);
+    });
+
+    const nextCards = movies.map((m) => {
+      const reused = existing.get(m.imdbID);
+      if (
+        reused &&
+        reused.dataset.poster === (getMoviePoster(m) || '') &&
+        reused.dataset.title === (getMovieTitlePortuguese(m.Title || m.title) || '') &&
+        reused.dataset.rating === String(getUserRating(m.imdbID) || 0)
+      ) {
+        existing.delete(m.imdbID);
+        const favBtn = reused.querySelector('.card-fav-btn');
+        if (favBtn) favBtn.classList.toggle('is-favorite', isFavorite(m.imdbID));
+        return reused;
+      }
+      return createMovieCardElement(m);
+    });
+
+    targetGrid.replaceChildren(...nextCards);
+  }
+
   function renderMoviesIntoGrid(movies, targetGrid) {
     if (!targetGrid) return;
-    targetGrid.innerHTML = '';
-    if (!movies || movies.length === 0) return;
-    movies.forEach((m) => {
-      targetGrid.appendChild(createMovieCardElement(m));
-    });
+    if (!movies || movies.length === 0) {
+      targetGrid.innerHTML = '';
+      return;
+    }
+    reconcileMovieCards(movies, targetGrid);
   }
 
   // Renderiza Grade de Filmes
   function renderMovies(movies) {
-    moviesGrid.innerHTML = '';
-
     if (!movies || movies.length === 0) {
+      moviesGrid.innerHTML = '';
       emptyState.classList.remove('hidden');
       return;
     }
 
     emptyState.classList.add('hidden');
-    movies.forEach((m) => {
-      moviesGrid.appendChild(createMovieCardElement(m));
-    });
+    reconcileMovieCards(movies, moviesGrid);
   }
 
   function applyFilter(movies) {
@@ -4226,7 +4254,7 @@ document.addEventListener('DOMContentLoaded', () => {
           lastGridCols = cols;
           renderPage(currentPage, false);
         }
-      }, 150);
+      }, 320); // espera a animação da sidebar (280ms) terminar antes de reorganizar
     });
     gridResizeObserver.observe(moviesGrid);
   }
