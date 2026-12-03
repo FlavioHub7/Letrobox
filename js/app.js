@@ -3,6 +3,7 @@
  * Automatic Cinematic Wallpaper Slideshow, Registration with Phone SMS Verification
  */
 import { isSuperAdmin, validateSuperAdminPassword, registerUserAccount, verifyUserAuthentication } from './db.js';
+import { RECOMMENDER_MOVIES, MOOD_KEYS } from './recommender-movies.js';
 
 
 
@@ -446,129 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --------------------------------------------------------------------------
   // ROLETA CINÉFILA & RECOMENDADOR POR HUMOR ("O Que Assistir Hoje?")
   // --------------------------------------------------------------------------
-  const RECOMMENDER_MOVIES = [
-    {
-      title: 'Interestelar',
-      year: '2014',
-      runtime: '169 min',
-      durationMinutes: 169,
-      rating: '★ 9.2/10',
-      genre: 'Ficção Científica • Drama',
-      moods: ['mindfuck', 'cry'],
-      blurb: 'Uma odisseia espacial e quântica sobre tempo, gravidade e o amor que transcende dimensões.',
-      poster: 'assets/images/interstellar.jpg'
-    },
-    {
-      title: 'A Origem (Inception)',
-      year: '2010',
-      runtime: '148 min',
-      durationMinutes: 148,
-      rating: '★ 8.8/10',
-      genre: 'Ficção Científica • Ação',
-      moods: ['mindfuck', 'action'],
-      blurb: 'Ladrões que entram na mente de pessoas através dos sonhos para plantar uma ideia irreversível.',
-      poster: 'assets/images/inception.jpg'
-    },
-    {
-      title: 'Se7en: Os Sete Crimes Capitais',
-      year: '1995',
-      runtime: '127 min',
-      durationMinutes: 127,
-      rating: '★ 8.6/10',
-      genre: 'Policial • Suspense Psicológico',
-      moods: ['thriller', 'mindfuck'],
-      blurb: 'Dois detetives caçam um serial killer metódico que executa vítimas baseando-se nos 7 pecados capitais.',
-      poster: 'assets/images/seven.jpg'
-    },
-    {
-      title: 'Duna: Parte 2',
-      year: '2024',
-      runtime: '166 min',
-      durationMinutes: 166,
-      rating: '★ 8.9/10',
-      genre: 'Ficção Científica • Ação Épica',
-      moods: ['action', 'magic'],
-      blurb: 'Paul Atreides se une a Chani e aos Fremen em busca de vingança contra os conspiradores que destruíram sua família.',
-      poster: 'assets/images/dune2.jpg'
-    },
-    {
-      title: 'Clube da Luta',
-      year: '1999',
-      runtime: '139 min',
-      durationMinutes: 139,
-      rating: '★ 8.8/10',
-      genre: 'Drama • Suspense Psicológico',
-      moods: ['mindfuck', 'action'],
-      blurb: 'Um funcionário de escritório insone e um fabricante de sabão criam um clube de luta clandestino que sai do controle.',
-      poster: 'assets/images/fightclub.jpg'
-    },
-    {
-      title: 'Gladiador',
-      year: '2000',
-      runtime: '155 min',
-      durationMinutes: 155,
-      rating: '★ 8.5/10',
-      genre: 'Ação • Histórico Épico',
-      moods: ['action', 'cry'],
-      blurb: 'Um ex-general romano jura vingança contra o imperador corrupto que assassinou sua família e o tornou gladiador.',
-      poster: 'assets/images/gladiator.jpg'
-    },
-    {
-      title: 'De Volta Para o Futuro',
-      year: '1985',
-      runtime: '116 min',
-      durationMinutes: 116,
-      rating: '★ 8.5/10',
-      genre: 'Ficção Científica • Comédia',
-      moods: ['funny', 'magic'],
-      blurb: 'Marty McFly é acidentalmente enviado para 1955 em um DeLorean construído pelo excêntrico cientista Doc Brown.',
-      poster: 'assets/images/starwars.jpg'
-    },
-    {
-      title: 'Harry Potter e a Pedra Filosofal',
-      year: '2001',
-      runtime: '152 min',
-      durationMinutes: 152,
-      rating: '★ 7.6/10',
-      genre: 'Fantasia • Aventura Mágica',
-      moods: ['magic', 'funny'],
-      blurb: 'Um garoto órfão descobre no seu 11º aniversário que é um bruxo e é convidado para estudar em Hogwarts.',
-      poster: 'assets/images/harrypotter.jpg'
-    },
-    {
-      title: 'Star Wars: Uma Nova Esperança',
-      year: '1977',
-      runtime: '121 min',
-      durationMinutes: 121,
-      rating: '★ 8.6/10',
-      genre: 'Aventura Espacial • Ficção',
-      moods: ['magic', 'action'],
-      blurb: 'Luke Skywalker se junta a um cavaleiro Jedi, um piloto arrogante e dois dróides para salvar a galáxia da Estrela da Morte.',
-      poster: 'assets/images/starwars.jpg'
-    },
-    {
-      title: 'O Coringa (Joker)',
-      year: '2019',
-      runtime: '122 min',
-      durationMinutes: 122,
-      rating: '★ 8.4/10',
-      genre: 'Drama Psicológico • Suspense',
-      moods: ['thriller', 'cry'],
-      blurb: 'Em Gotham City, o comediante Arthur Fleck é ignorado pela sociedade e inicia uma espiral de loucura e revolta.',
-      poster: 'assets/images/joker.jpg'
-    },
-    {
-      title: 'Oppenheimer',
-      year: '2023',
-      runtime: '180 min',
-      durationMinutes: 180,
-      rating: '★ 8.9/10',
-      genre: 'Biografia • Drama Histórico',
-      moods: ['mindfuck', 'thriller'],
-      blurb: 'A história do físico J. Robert Oppenheimer e o projeto ultrassecreto Manhattan durante o desenvolvimento da bomba atômica.',
-      poster: 'assets/images/oppenheimer.jpg'
-    }
-  ];
+  // Catálogo curado e compartilhado (mesmo do dashboard) — ver js/recommender-movies.js
 
   const btnHeaderRoulette = document.getElementById('btn-header-roulette');
   const btnHeroRoulette = document.getElementById('btn-hero-roulette');
@@ -587,6 +466,33 @@ document.addEventListener('DOMContentLoaded', () => {
   let selectedMood = 'mindfuck';
   let selectedTime = 'any';
   let currentResultMovie = null;
+  const shownMoodHistory = new Map(); // `${mood}__${time}` -> Set(imdbID)
+  const shownReelHistory = new Set();
+  const recommenderPosterCache = new Map();
+  const FALLBACK_POSTER = 'assets/images/popcorn_soda.jpg';
+  const OMDB_POSTER_KEYS = ['trilogy', 'b9bd48a6', 'cecdc6eb', 'e9e80209'];
+
+  // Busca o pôster oficial na OMDb para filmes sem imagem local (com cache)
+  async function resolveRecommenderPoster(movie) {
+    if (!movie) return FALLBACK_POSTER;
+    if (movie.poster && movie.poster.trim()) return movie.poster;
+    if (recommenderPosterCache.has(movie.imdbID)) return recommenderPosterCache.get(movie.imdbID);
+
+    for (const key of OMDB_POSTER_KEYS) {
+      try {
+        const res = await fetch(`https://www.omdbapi.com/?apikey=${key}&i=${encodeURIComponent(movie.imdbID)}`);
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (data && data.Response === 'True') {
+          const url = data.Poster && data.Poster !== 'N/A' ? data.Poster.replace(/_SX\d+/, '_SX600') : FALLBACK_POSTER;
+          recommenderPosterCache.set(movie.imdbID, url);
+          if (url !== FALLBACK_POSTER) movie.poster = url;
+          return url;
+        }
+      } catch (e) {}
+    }
+    return FALLBACK_POSTER;
+  }
 
   function openRouletteModal(defaultTab = 'mood') {
     if (!rouletteModalBackdrop) return;
@@ -635,17 +541,35 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function pickMovieByMood() {
+    // 1. Filtra estritamente pela categoria de humor escolhida
     let pool = RECOMMENDER_MOVIES.filter((m) => m.moods.includes(selectedMood));
+
+    // 2. Filtro de duração coerente com os botões (< 2h = até 120 min, > 2h = acima de 120 min)
     if (selectedTime === 'short') {
-      const shortPool = pool.filter((m) => m.durationMinutes < 135);
+      const shortPool = pool.filter((m) => m.durationMinutes <= 120);
       if (shortPool.length > 0) pool = shortPool;
     } else if (selectedTime === 'long') {
-      const longPool = pool.filter((m) => m.durationMinutes >= 135);
+      const longPool = pool.filter((m) => m.durationMinutes > 120);
       if (longPool.length > 0) pool = longPool;
     }
 
     if (pool.length === 0) pool = RECOMMENDER_MOVIES;
-    const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+    // 3. Shuffle bag anti-repetição: só repete depois de mostrar todos da categoria
+    const historyKey = `${selectedMood}__${selectedTime}`;
+    if (!shownMoodHistory.has(historyKey)) shownMoodHistory.set(historyKey, new Set());
+    const seenSet = shownMoodHistory.get(historyKey);
+    let unseen = pool.filter((m) => !seenSet.has(m.imdbID));
+
+    if (unseen.length === 0) {
+      seenSet.clear();
+      unseen = pool.filter((m) => !currentResultMovie || m.imdbID !== currentResultMovie.imdbID);
+      if (unseen.length === 0) unseen = pool;
+    }
+
+    const chosen = unseen[Math.floor(Math.random() * unseen.length)];
+    seenSet.add(chosen.imdbID);
+
     const matchScores = [95, 97, 98, 99];
     const matchScore = matchScores[Math.floor(Math.random() * matchScores.length)];
     displayRouletteResult(chosen, `${matchScore}% Match com seu Humor`);
@@ -667,8 +591,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnRent = document.getElementById('result-btn-rent');
 
     if (posterEl) {
-      posterEl.src = movie.poster;
+      posterEl.src = movie.poster || recommenderPosterCache.get(movie.imdbID) || FALLBACK_POSTER;
       posterEl.alt = movie.title;
+      if (!movie.poster) {
+        const targetId = movie.imdbID;
+        resolveRecommenderPoster(movie).then((url) => {
+          if (currentResultMovie && currentResultMovie.imdbID === targetId) posterEl.src = url;
+        });
+      }
     }
     const badgeTextEl = document.getElementById('result-match-text');
     if (badgeTextEl) {
@@ -695,24 +625,59 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Roleta da Sorte 3D
   let isSpinning = false;
+  let reelPool = [];
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
   function buildReelStrip() {
     if (!rouletteReelStrip || rouletteReelStrip.children.length > 0) return;
-    // Cria 40 itens repetidos para permitir giro longo suave
+
+    // 3 filmes sorteados de cada humor (sem duplicatas) para a fita da roleta
+    const pickedIds = new Set();
+    MOOD_KEYS.forEach((mood) => {
+      shuffle(RECOMMENDER_MOVIES.filter((m) => m.moods.includes(mood) && !pickedIds.has(m.imdbID)))
+        .slice(0, 3)
+        .forEach((m) => {
+          pickedIds.add(m.imdbID);
+          reelPool.push(m);
+        });
+    });
+    reelPool = shuffle(reelPool);
+
+    // 5 voltas repetidas para permitir giro longo suave
     const fullReel = [];
     for (let r = 0; r < 5; r++) {
-      fullReel.push(...RECOMMENDER_MOVIES);
+      fullReel.push(...reelPool);
     }
 
     rouletteReelStrip.innerHTML = fullReel
       .map(
         (m, idx) => `
-      <div class="reel-item" data-index="${idx}" data-title="${m.title}">
-        <img src="${m.poster}" alt="${m.title}" loading="lazy">
+      <div class="reel-item" data-index="${idx}" data-imdb="${m.imdbID}" data-title="${m.title}">
+        <img src="${m.poster || FALLBACK_POSTER}" alt="${m.title}" loading="lazy">
         <span class="reel-item-title">${m.title}</span>
       </div>
     `
       )
       .join('');
+
+    // Carrega pôsteres reais dos filmes sem imagem local
+    reelPool.forEach((m) => {
+      if (m.poster) return;
+      resolveRecommenderPoster(m).then((url) => {
+        if (!url || url === FALLBACK_POSTER) return;
+        rouletteReelStrip.querySelectorAll(`.reel-item[data-imdb="${m.imdbID}"] img`).forEach((img) => {
+          img.src = url;
+        });
+      });
+    });
   }
 
   function spinReel() {
@@ -738,10 +703,26 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
     }
 
+    // Anti-repetição na roleta: não repete até girar todos da fita
+    let candidates = reelPool.map((m, idx) => ({ m, idx })).filter(({ m }) => !shownReelHistory.has(m.imdbID));
+    if (candidates.length === 0) {
+      shownReelHistory.clear();
+      candidates = reelPool
+        .map((m, idx) => ({ m, idx }))
+        .filter(({ m }) => !currentResultMovie || m.imdbID !== currentResultMovie.imdbID);
+    }
+    const randomIndex = candidates[Math.floor(Math.random() * candidates.length)].idx;
+    const winner = reelPool[randomIndex];
+    shownReelHistory.add(winner.imdbID);
+
+    // Reseta a posição para a animação sempre girar para frente
+    rouletteReelStrip.style.transition = 'none';
+    rouletteReelStrip.style.transform = 'translateX(0px)';
+    void rouletteReelStrip.offsetWidth;
+
     const itemWidth = 132; // 120px + 12px gap
-    const randomIndex = Math.floor(Math.random() * RECOMMENDER_MOVIES.length);
     // Para na 4ª volta
-    const stopIndex = RECOMMENDER_MOVIES.length * 3 + randomIndex;
+    const stopIndex = reelPool.length * 3 + randomIndex;
     const offset = stopIndex * itemWidth;
 
     rouletteReelStrip.style.transition = 'transform 4.5s cubic-bezier(0.12, 0.8, 0.2, 1)';
@@ -749,7 +730,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setTimeout(() => {
       isSpinning = false;
-      const winner = RECOMMENDER_MOVIES[randomIndex];
       displayRouletteResult(winner, 'Sorteado pela Roleta Cinéfila!');
       fireConfetti();
 
