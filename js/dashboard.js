@@ -4402,6 +4402,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (badgeTab) badgeTab.textContent = countFriends;
     if (badgeSidebar) badgeSidebar.textContent = countFriends;
     if (badgeRequests) badgeRequests.textContent = countRequests;
+
+    if (btnShowFriends) {
+      btnShowFriends.title = countRequests > 0
+        ? `Ver minhas amizades (${countRequests} solicitação${countRequests > 1 ? 'ões' : ''} pendente${countRequests > 1 ? 's' : ''})`
+        : 'Ver minhas amizades e rede de cinéfilos';
+    }
   }
 
   function sendFriendRequest(targetUsername) {
@@ -4521,6 +4527,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function openFriendsModal() {
     if (friendsModalBackdrop) {
+      // Garante que abra na aba "Meus Amigos" para visualizar suas amizades
+      document.querySelectorAll('.friends-tab-btn').forEach(b => b.classList.remove('active'));
+      const myTabBtn = document.getElementById('friends-tab-my');
+      if (myTabBtn) myTabBtn.classList.add('active');
+      document.querySelectorAll('.friends-tab-content').forEach(c => c.classList.add('hidden'));
+      const myTabContent = document.getElementById('tab-content-my');
+      if (myTabContent) myTabContent.classList.remove('hidden');
+
       friendsModalBackdrop.classList.remove('hidden');
       document.body.style.overflow = 'hidden';
       renderFriendsUI();

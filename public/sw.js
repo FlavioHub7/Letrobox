@@ -1,4 +1,4 @@
-const CACHE_NAME = 'devcine-pwa-v4';
+const CACHE_NAME = 'devcine-pwa-v5';
 
 const PRECACHE_ASSETS = [
   './',

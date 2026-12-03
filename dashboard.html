@@ -96,13 +96,26 @@
         </form>
       </div>
 
-      <!-- Ações do Usuário (Minimalista: apenas Perfil; demais itens no menu) -->
+      <!-- Ações do Usuário (Amigos + Perfil; demais itens no menu) -->
       <div class="user-nav-actions">
 
         <!-- Botões utilitários mantidos para compatibilidade JS completa -->
         <button type="button" class="hidden" id="btn-install-pwa" aria-hidden="true"></button>
-        <button type="button" class="hidden" id="btn-show-friends" aria-hidden="true"></button>
         <a href="terminal-legado.html" target="_blank" rel="noopener noreferrer" class="hidden" id="btn-goto-dos" aria-hidden="true"></a>
+
+        <!-- Botão Amigos (Ver Amizades & Rede de Cinéfilos) -->
+        <button type="button" class="nav-chip-btn nav-chip-friends" id="btn-show-friends" title="Ver minhas amizades e rede de cinéfilos">
+          <span class="chip-icon">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </span>
+          <span class="chip-text">Amigos</span>
+          <span class="nav-chip-badge friends-badge" id="fav-friends-count">0</span>
+        </button>
 
         <!-- Card de Perfil do Usuário Logado -->
         <div class="user-profile-menu" id="user-profile-menu">

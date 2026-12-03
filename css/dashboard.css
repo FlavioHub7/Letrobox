@@ -774,8 +774,36 @@ a.nav-minimal-link.active {
   border: 1px solid rgba(245, 158, 11, 0.35);
 }
 
+.friends-badge {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.38);
+}
+
 .nav-chip-btn:hover .nav-chip-badge {
   transform: scale(1.08);
+}
+
+/* Chip Amigos */
+.nav-chip-friends {
+  background: rgba(56, 189, 248, 0.07);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  color: #bae6fd;
+}
+
+.nav-chip-friends .chip-icon {
+  color: #38bdf8;
+}
+
+.nav-chip-friends:hover {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(56, 189, 248, 0.5);
+  color: #fff;
+  box-shadow: 0 2px 14px rgba(56, 189, 248, 0.22);
+}
+
+.nav-chip-friends:hover .chip-icon {
+  color: #7dd3fc;
 }
 
 /* Chip Locadora */
@@ -3076,6 +3104,12 @@ body.theme-light .nav-chip-friends:hover {
   border-color: #0284c7;
   color: #075985;
   box-shadow: 0 4px 16px rgba(14, 165, 233, 0.25);
+}
+
+body.theme-light .friends-badge {
+  background: rgba(14, 165, 233, 0.15);
+  color: #0369a1;
+  border-color: rgba(14, 165, 233, 0.35);
 }
 
 body.theme-light .nav-chip-blog {
