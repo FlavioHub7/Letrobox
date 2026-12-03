@@ -251,13 +251,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (theme === 'light') {
       document.body.classList.add('theme-light');
       document.documentElement.setAttribute('data-theme', 'light');
-      if (themeToggleText) themeToggleText.textContent = 'Modo Escuro';
+      if (themeToggleText) themeToggleText.textContent = 'Escuro';
       if (themeToggleIcon) themeToggleIcon.innerHTML = MOON_ICON;
+      if (btnToggleTheme) btnToggleTheme.title = 'Mudar para Modo Escuro';
     } else {
       document.body.classList.remove('theme-light');
       document.documentElement.setAttribute('data-theme', 'dark');
-      if (themeToggleText) themeToggleText.textContent = 'Modo Claro';
+      if (themeToggleText) themeToggleText.textContent = 'Claro';
       if (themeToggleIcon) themeToggleIcon.innerHTML = SUN_ICON;
+      if (btnToggleTheme) btnToggleTheme.title = 'Mudar para Modo Claro';
     }
   }
 
@@ -8127,14 +8129,29 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnToggleSound = document.getElementById('btn-toggle-sound');
   const soundToggleIcon = document.getElementById('sound-toggle-icon');
   const soundToggleText = document.getElementById('sound-toggle-text');
+  const SOUND_ON_ICON = `
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+  `;
+  const SOUND_OFF_ICON = `
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+  `;
   function updateSoundUI() {
     const enabled = sounds.isEnabled();
     if (btnToggleSound) {
       btnToggleSound.classList.toggle('sound-muted', !enabled);
       btnToggleSound.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+      btnToggleSound.title = enabled ? 'Som ativado (clique para silenciar)' : 'Som desativado (clique para ativar)';
     }
-    if (soundToggleIcon) soundToggleIcon.textContent = enabled ? '🔊' : '🔇';
-    if (soundToggleText) soundToggleText.textContent = enabled ? 'Som ativado' : 'Som desativado';
+    if (soundToggleIcon) soundToggleIcon.innerHTML = enabled ? SOUND_ON_ICON : SOUND_OFF_ICON;
+    if (soundToggleText) soundToggleText.textContent = enabled ? 'Som' : 'Mudo';
   }
   updateSoundUI();
   if (btnToggleSound) {
