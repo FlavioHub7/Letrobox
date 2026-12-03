@@ -2076,10 +2076,32 @@ document.addEventListener('DOMContentLoaded', () => {
           <h3 class="card-title" data-action="details" title="${displayTitle}">${displayTitle}</h3>
           <div class="card-meta-row">
             <span class="card-year">${m.Year}</span>
+            <div class="card-stars-picker" data-id="${m.imdbID}" title="Clique para avaliar com estrelas">
+              ${[1, 2, 3, 4, 5]
+                .map(
+                  (val) =>
+                    `<button type="button" class="card-star-btn ${val <= userRating ? 'active' : ''}" data-score="${val}" aria-label="Avaliar ${displayTitle} com ${val} de 5 estrelas">★</button>`
+                )
+                .join('')}
+            </div>
             <span class="card-rating-score ${userRating ? 'rated' : ''}">${userRating ? `★ ${userRating}.0` : (m.imdbRating && m.imdbRating !== 'N/A' ? `★ ${m.imdbRating}` : '★ 8.5')}</span>
           </div>
         </div>
       `;
+
+      // Pré-visualização das estrelas ao passar o mouse
+      const starsPicker = card.querySelector('.card-stars-picker');
+      if (starsPicker) {
+        const starBtns = starsPicker.querySelectorAll('.card-star-btn');
+        starBtns.forEach((btn, idx) => {
+          btn.addEventListener('mouseenter', () => {
+            starBtns.forEach((s, i) => s.classList.toggle('hovered', i <= idx));
+          });
+        });
+        starsPicker.addEventListener('mouseleave', () => {
+          starBtns.forEach((s) => s.classList.remove('hovered'));
+        });
+      }
 
       // Eventos de clique no card
       card.addEventListener('click', (e) => {
@@ -2100,9 +2122,14 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           const scoreEl = card.querySelector('.card-rating-score');
           if (scoreEl) {
-            scoreEl.textContent = `${score}.0 ★`;
+            scoreEl.textContent = `★ ${score}.0`;
             scoreEl.classList.add('rated');
           }
+          return;
+        }
+
+        if (e.target.closest('.card-stars-picker')) {
+          e.stopPropagation();
           return;
         }
 
