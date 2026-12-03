@@ -785,6 +785,40 @@ document.addEventListener('DOMContentLoaded', () => {
     'The Last of Us',
     'Severance',
     'Chernobyl',
+    'Better Call Saul',
+    'House of the Dragon',
+    'The Boys',
+    'Peaky Blinders',
+    'Dark',
+    'Squid Game',
+    'The Bear',
+    'Succession',
+    'Arcane',
+    'The Mandalorian',
+    'Fallout',
+    'The Sopranos',
+    'The Wire',
+    'True Detective',
+    'Narcos',
+    'Black Mirror',
+    'Sherlock',
+    'Money Heist',
+    'Wednesday',
+    'The Penguin',
+    'Shogun',
+    'Loki',
+    'Andor',
+    'Ted Lasso',
+    'Ozark',
+    'Mr. Robot',
+    'The White Lotus',
+    'Vikings',
+    'Attack on Titan',
+    'Death Note',
+    'Invincible',
+    'The Witcher',
+    'Daredevil',
+    'Silo',
     'Everything Everywhere All at Once',
     'La La Land',
     'Schindler\'s List',
@@ -1424,7 +1458,23 @@ document.addEventListener('DOMContentLoaded', () => {
     'shrek': 'Shrek',
     'how to train your dragon': 'Como Treinar o Seu Dragão',
     'o auto da compadecida': 'O Auto da Compadecida',
-    'bacurau': 'Bacurau'
+    'bacurau': 'Bacurau',
+    'severance': 'Ruptura',
+    'house of the dragon': 'A Casa do Dragão',
+    'the bear': 'O Urso',
+    'squid game': 'Round 6',
+    'money heist': 'La Casa de Papel',
+    'la casa de papel': 'La Casa de Papel',
+    'wednesday': 'Wandinha',
+    'the queen\'s gambit': 'O Gambito da Rainha',
+    'the mandalorian': 'O Mandaloriano',
+    'the penguin': 'O Pinguim',
+    'the sopranos': 'Família Soprano',
+    'band of brothers': 'Irmãos de Guerra',
+    'attack on titan': 'Attack on Titan',
+    'invincible': 'Invencível',
+    'daredevil': 'Demolidor',
+    'from': 'Origem (From)'
   };
 
   function getMovieTitlePortuguese(title) {
@@ -1549,7 +1599,19 @@ document.addEventListener('DOMContentLoaded', () => {
     'up altas aventuras': 'Up',
     'la casa de papel': 'Money Heist',
     'round 6': 'Squid Game',
-    'wandinha': 'Wednesday'
+    'wandinha': 'Wednesday',
+    'ruptura': 'Severance',
+    'a casa do dragao': 'House of the Dragon',
+    'o urso': 'The Bear',
+    'o gambito da rainha': 'The Queen\'s Gambit',
+    'o mandaloriano': 'The Mandalorian',
+    'o pinguim': 'The Penguin',
+    'familia soprano': 'The Sopranos',
+    'irmaos de guerra': 'Band of Brothers',
+    'ataque dos titas': 'Attack on Titan',
+    'invencivel': 'Invincible',
+    'demolidor': 'Daredevil',
+    'origem serie': 'From'
   };
 
   function resolvePortugueseSearchQueries(query) {
@@ -1657,14 +1719,35 @@ document.addEventListener('DOMContentLoaded', () => {
     return movie;
   }
 
-  async function fetchMovieByTitle(title) {
+  const KNOWN_SERIES_TITLES = new Set([
+    'breaking bad', 'game of thrones', 'stranger things', 'the last of us', 'severance',
+    'chernobyl', 'succession', 'better call saul', 'the sopranos', 'the wire',
+    'dark', 'true detective', 'mindhunter', 'sherlock', 'black mirror',
+    'peaky blinders', 'narcos', 'house of the dragon', 'the boys', 'shogun',
+    'the bear', 'squid game', 'arcane', 'fleabag', 'the queen\'s gambit',
+    'loki', 'andor', 'ted lasso', 'the mandalorian', 'money heist',
+    'wednesday', 'fallout', 'the white lotus', 'euphoria', 'the crown',
+    'ozark', 'mr. robot', 'prison break', 'lost', 'friends',
+    'the office', 'brooklyn nine-nine', 'rick and morty', 'attack on titan', 'death note',
+    'the walking dead', 'vikings', 'sons of anarchy', 'westworld', 'dexter',
+    'hannibal', 'the penguin', 'invincible', 'cobra kai', 'bridgerton',
+    'lupin', 'yellowjackets', 'the witcher', 'daredevil', 'twin peaks',
+    'band of brothers', 'silo', 'from'
+  ]);
+
+  async function fetchMovieByTitle(title, preferredType = '') {
     if (!title) return null;
     const norm = title.toLowerCase().trim();
     let movie = null;
     if (norm === 'se7en' || norm === 'seven' || norm === 'se7en: os sete crimes capitais' || norm === 'seven: os sete crimes capitais') {
       movie = await fetchOmdbWithFallback('i=tt0114369&plot=short');
     } else {
-      movie = await fetchOmdbWithFallback(`t=${encodeURIComponent(title)}&plot=short`);
+      const isSeries = preferredType === 'series' || KNOWN_SERIES_TITLES.has(norm);
+      const typeSuffix = isSeries ? '&type=series' : (preferredType ? `&type=${preferredType}` : '');
+      movie = await fetchOmdbWithFallback(`t=${encodeURIComponent(title)}${typeSuffix}&plot=short`);
+      if (!movie && typeSuffix) {
+        movie = await fetchOmdbWithFallback(`t=${encodeURIComponent(title)}&plot=short`);
+      }
     }
     return await enrichMoviePortuguese(movie);
   }
@@ -2186,6 +2269,10 @@ document.addEventListener('DOMContentLoaded', () => {
     hideRelatedSearchSection();
     emptyState.classList.add('hidden');
     catalogHeading.textContent = 'Filmes & Séries em Alta';
+    if (catalogSubheading) {
+      catalogSubheading.textContent = '';
+      catalogSubheading.classList.add('hidden');
+    }
 
     // Reset sidebar active to 'all'
     document.querySelectorAll('.sidebar-item').forEach((i) => i.classList.remove('active'));
@@ -2201,8 +2288,6 @@ document.addEventListener('DOMContentLoaded', () => {
       showLoading(false);
       fullMovieList = [...cachedShowcaseMovies];
       activeMoviesList = [...cachedShowcaseMovies];
-      const itemsPerPage = getItemsPerPage();
-      catalogSubheading.textContent = `${cachedShowcaseMovies.length} obras cinematográficas em alta no DevCine — Página 1 de ${Math.max(1, Math.ceil(cachedShowcaseMovies.length / itemsPerPage))}`;
       const badge = document.getElementById('cat-all-count');
       if (badge) badge.textContent = cachedShowcaseMovies.length;
       renderPage(1, false);
@@ -2210,7 +2295,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     showLoading(true);
-    catalogSubheading.textContent = `Carregando catálogo (${DEFAULT_TITLES.length} títulos)...`;
 
     const results = [];
     const BATCH = 8;
@@ -2233,8 +2317,6 @@ document.addEventListener('DOMContentLoaded', () => {
         currentPage = 1;
         renderPage(1, false);
       }
-
-      catalogSubheading.textContent = `Carregando títulos... ${Math.min(i + BATCH, DEFAULT_TITLES.length)} de ${DEFAULT_TITLES.length} filmes`;
     }
 
     if (myToken !== catalogRequestToken) return;
@@ -2243,8 +2325,6 @@ document.addEventListener('DOMContentLoaded', () => {
     fullMovieList = results;
     activeMoviesList = results;
     showLoading(false);
-    const itemsPerPage = getItemsPerPage();
-    catalogSubheading.textContent = `${results.length} obras cinematográficas em alta no DevCine — Página ${currentPage} de ${Math.max(1, Math.ceil(results.length / itemsPerPage))}`;
 
     // Atualiza contador na sidebar
     const badge = document.getElementById('cat-all-count');
@@ -2830,6 +2910,7 @@ document.addEventListener('DOMContentLoaded', () => {
     showLoading(true);
     hideRelatedSearchSection();
     catalogHeading.textContent = `Resultados para: "${cleanQuery}"`;
+    if (catalogSubheading) catalogSubheading.classList.remove('hidden');
     catalogSubheading.textContent = `Buscando "${cleanQuery}" no catálogo DevCine e OMDb...`;
 
     const results = await searchMovies(cleanQuery, currentFilter);
@@ -2867,6 +2948,7 @@ document.addEventListener('DOMContentLoaded', () => {
         catalogRequestToken++;
         hideRelatedSearchSection();
         catalogHeading.textContent = 'Seus Favoritos';
+        if (catalogSubheading) catalogSubheading.classList.remove('hidden');
         catalogSubheading.textContent = 'Títulos que você salvou no DevCine';
         const favs = applyFilter(activeMoviesList);
         fullMovieList = favs;
@@ -2875,8 +2957,21 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         if (currentSearchQuery) {
           performSearch(currentSearchQuery);
+        } else if (currentFilter === 'series') {
+          loadFullSeriesCatalog();
         } else {
+          if (activeSidebarCategory === 'all') {
+            catalogHeading.textContent = 'Filmes & Séries em Alta';
+            if (catalogSubheading) {
+              catalogSubheading.textContent = '';
+              catalogSubheading.classList.add('hidden');
+            }
+            if (cachedShowcaseMovies.length > 0) {
+              activeMoviesList = [...cachedShowcaseMovies];
+            }
+          }
           catalogRequestToken++;
+          hideRelatedSearchSection();
           const filtered = applyFilter(activeMoviesList);
           fullMovieList = filtered;
           currentPage = 1;
@@ -2914,6 +3009,7 @@ document.addEventListener('DOMContentLoaded', () => {
       clearPagination();
       hideRelatedSearchSection();
       catalogHeading.textContent = 'Minhas Avaliações';
+      if (catalogSubheading) catalogSubheading.classList.remove('hidden');
       catalogSubheading.textContent = 'Filmes que receberam sua nota e opinião';
 
       // Fetch movies that were reviewed
@@ -4394,9 +4490,94 @@ document.addEventListener('DOMContentLoaded', () => {
       'Dark', 'True Detective', 'Fargo', 'Mindhunter', 'Sherlock',
       'Black Mirror', 'Peaky Blinders', 'Narcos', 'House of the Dragon', 'The Boys',
       'Shogun', 'The Bear', 'Squid Game', 'Arcane', 'Fleabag',
-      'The Queen\'s Gambit', 'Loki', 'Andor', 'Ted Lasso', 'The Mandalorian'
+      'The Queen\'s Gambit', 'Loki', 'Andor', 'Ted Lasso', 'The Mandalorian',
+      'Money Heist', 'Wednesday', 'Fallout', 'The White Lotus', 'Euphoria',
+      'The Crown', 'Ozark', 'Mr. Robot', 'Prison Break', 'Lost',
+      'Friends', 'The Office', 'Brooklyn Nine-Nine', 'Rick and Morty', 'Attack on Titan',
+      'Death Note', 'The Walking Dead', 'Vikings', 'Sons of Anarchy', 'Westworld',
+      'Dexter', 'Hannibal', 'The Penguin', 'Invincible', 'Cobra Kai',
+      'Bridgerton', 'Lupin', 'Yellowjackets', 'The Witcher', 'Daredevil',
+      'Twin Peaks', 'Band of Brothers', 'Silo', 'From'
     ]
   };
+
+  let cachedSeriesCatalog = [];
+
+  async function loadFullSeriesCatalog() {
+    const myToken = ++catalogRequestToken;
+    hideRelatedSearchSection();
+    emptyState.classList.add('hidden');
+    catalogHeading.textContent = 'Séries em Alta';
+    if (catalogSubheading) {
+      catalogSubheading.textContent = '';
+      catalogSubheading.classList.add('hidden');
+    }
+
+    if (cachedSeriesCatalog.length > 0) {
+      showLoading(false);
+      fullMovieList = [...cachedSeriesCatalog];
+      activeMoviesList = [...cachedSeriesCatalog];
+      currentPage = 1;
+      renderPage(1, false);
+      return;
+    }
+
+    // Mostra imediatamente as séries já carregadas no pool enquanto busca o catálogo completo de 64 séries
+    const existingSeries = Array.from(catalogMoviePool.values()).filter((m) => m && m.Type === 'series');
+    if (existingSeries.length > 0) {
+      showLoading(false);
+      fullMovieList = [...existingSeries];
+      activeMoviesList = [...existingSeries];
+      currentPage = 1;
+      renderPage(1, false);
+    } else {
+      showLoading(true);
+    }
+
+    const titles = CATEGORY_TITLES.series;
+    const results = [];
+    const seenIds = new Set();
+    const BATCH = 8;
+
+    for (let i = 0; i < titles.length; i += BATCH) {
+      if (myToken !== catalogRequestToken) return;
+      const batch = titles.slice(i, i + BATCH);
+      const fetched = await Promise.all(
+        batch.map((t) => {
+          const tNorm = normalizeSearchText(t);
+          const pooled = Array.from(catalogMoviePool.values()).find(
+            (m) => m && m.Type === 'series' && normalizeSearchText(m.OriginalTitle || m.Title) === tNorm
+          );
+          return pooled ? Promise.resolve(pooled) : fetchMovieByTitle(t, 'series');
+        })
+      );
+      if (myToken !== catalogRequestToken) return;
+
+      fetched.forEach((m) => {
+        if (m && m.imdbID && !seenIds.has(m.imdbID)) {
+          seenIds.add(m.imdbID);
+          results.push(m);
+        }
+      });
+      registerMoviesInPool(results);
+
+      if ((i === 0 || i === BATCH) && results.length > 0) {
+        showLoading(false);
+        fullMovieList = [...results];
+        activeMoviesList = [...results];
+        currentPage = 1;
+        renderPage(1, false);
+      }
+    }
+
+    if (myToken !== catalogRequestToken) return;
+
+    cachedSeriesCatalog = [...results];
+    fullMovieList = results;
+    activeMoviesList = results;
+    showLoading(false);
+    renderPage(currentPage, false);
+  }
 
   const sidebarItems = document.querySelectorAll('.sidebar-item[data-category]');
   let activeSidebarCategory = 'all';
@@ -4544,26 +4725,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
     showLoading(true);
     catalogHeading.textContent = label;
-    catalogSubheading.textContent = `Carregando ${totalTitles} filmes — via OMDb API...`;
+    if (catalogSubheading) catalogSubheading.classList.remove('hidden');
+    catalogSubheading.textContent = `Carregando ${totalTitles} ${category === 'series' ? 'séries' : 'filmes'} — via OMDb API...`;
     currentSearchQuery = '';
     if (searchInput) searchInput.value = '';
     if (searchClearBtn) searchClearBtn.classList.add('hidden');
 
     filterPills.forEach((p) => p.classList.remove('active'));
-    document.getElementById('filter-all').classList.add('active');
-    currentFilter = 'all';
+    if (category === 'series') {
+      const seriesPill = document.getElementById('filter-series');
+      if (seriesPill) seriesPill.classList.add('active');
+      currentFilter = 'series';
+    } else {
+      document.getElementById('filter-all').classList.add('active');
+      currentFilter = 'all';
+    }
     clearPagination();
 
-    // Busca filmes em paralelo (lotes de 8)
+    // Busca títulos em paralelo (lotes de 8)
     const results = [];
     const BATCH = 8;
+    const preferredType = category === 'series' ? 'series' : '';
     for (let i = 0; i < titles.length; i += BATCH) {
       if (myToken !== catalogRequestToken) {
         if (activeBtn) activeBtn.classList.remove('loading');
         return;
       }
       const batch = titles.slice(i, i + BATCH);
-      const fetched = await Promise.all(batch.map((t) => fetchMovieByTitle(t)));
+      const fetched = await Promise.all(batch.map((t) => fetchMovieByTitle(t, preferredType)));
       if (myToken !== catalogRequestToken) {
         if (activeBtn) activeBtn.classList.remove('loading');
         return;
@@ -4588,11 +4777,14 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    if (category === 'series') {
+      cachedSeriesCatalog = [...results];
+    }
     fullMovieList = results;
     activeMoviesList = results;
     showLoading(false);
     const itemsPerPage = getItemsPerPage();
-    catalogSubheading.textContent = `${results.length} filmes encontrados — Página ${1} de ${Math.max(1, Math.ceil(results.length / itemsPerPage))}`;
+    catalogSubheading.textContent = `${results.length} ${category === 'series' ? 'séries encontradas' : 'filmes encontrados'} — Página ${1} de ${Math.max(1, Math.ceil(results.length / itemsPerPage))}`;
     currentPage = 1;
     renderPage(1, false);
 
