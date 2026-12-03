@@ -1905,6 +1905,40 @@ body.theme-light .card-star-btn.active {
   border-color: rgba(245, 158, 11, 0.35);
 }
 
+/* Seção Estilo Netflix / Prime Video: Títulos Semelhantes na Busca */
+.related-search-section {
+  margin-top: 2.25rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.related-search-header {
+  margin-bottom: 1.15rem;
+}
+
+.related-search-heading {
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #f8fafc;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.related-search-subheading {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 0.2rem;
+}
+
+body.theme-light .related-search-section {
+  border-top-color: rgba(15, 23, 42, 0.1);
+}
+
+body.theme-light .related-search-heading {
+  color: #0f172a;
+}
+
 /* ==========================================================================
    Loading & Empty States
    ========================================================================== */
