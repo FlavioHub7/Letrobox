@@ -4310,14 +4310,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     paginationEl.appendChild(pageNumbers);
 
-    // Info: "Página X de Y  (N filmes)"
-    const info = document.createElement('span');
-    info.className = 'pagination-info';
-    const start = (currentPage - 1) * itemsPerPage + 1;
-    const end = Math.min(currentPage * itemsPerPage, fullMovieList.length);
-    info.textContent = `Página ${currentPage} de ${totalPages} · ${start}–${end} de ${fullMovieList.length} filmes`;
-    paginationEl.appendChild(info);
-
     // Botão Próxima
     const nextBtn = document.createElement('button');
     nextBtn.className = `pagination-btn ${currentPage === totalPages ? 'disabled' : ''}`;
