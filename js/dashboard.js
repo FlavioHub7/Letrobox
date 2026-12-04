@@ -2707,10 +2707,12 @@ document.addEventListener('DOMContentLoaded', () => {
           </svg>
         </button>
         <div class="card-hover-overlay">
-          <button class="btn-hover-trailer" data-action="trailer" title="Assistir Trailer Oficial">
-            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
-              <path d="M8 5v14l11-7z"/>
-            </svg>
+          <button type="button" class="btn-hover-trailer" data-action="trailer" title="Assistir Trailer Oficial">
+            <span class="btn-trailer-play-dot" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+            </span>
             <span>Trailer</span>
           </button>
         </div>

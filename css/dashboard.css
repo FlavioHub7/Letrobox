@@ -1918,17 +1918,22 @@ a.nav-minimal-link.active {
   border-color: var(--accent-crimson);
 }
 
-/* Hover Overlay com Ações Rápidas */
+/* Hover Overlay com Ações Rápidas (Estilo Cinema Glass) */
 .card-hover-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(7, 10, 16, 0.1) 0%, rgba(7, 10, 16, 0.65) 50%, rgba(7, 10, 16, 0.95) 100%);
+  background: linear-gradient(
+    180deg,
+    transparent 45%,
+    rgba(6, 9, 16, 0.35) 72%,
+    rgba(6, 9, 16, 0.9) 100%
+  );
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 7px;
-  padding: 1rem 0.85rem;
+  gap: 8px;
+  padding: 0.9rem 0.75rem;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1937,31 +1942,69 @@ a.nav-minimal-link.active {
 
 .movie-item-card:hover .card-hover-overlay {
   opacity: 1;
-  pointer-events: auto;
 }
 
 .btn-hover-trailer {
-  width: 100%;
-  background: linear-gradient(135deg, #e50914, #b20710);
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.78rem;
-  padding: 7px 12px;
-  border-radius: 8px;
-  border: none;
-  display: flex;
+  pointer-events: auto;
+  width: auto;
+  min-width: 112px;
+  background: rgba(12, 16, 28, 0.72);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  color: #f8fafc;
+  font-weight: 600;
+  font-size: 0.76rem;
+  letter-spacing: 0.03em;
+  padding: 5px 14px 5px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-  box-shadow: 0 4px 12px rgba(229, 9, 20, 0.4);
+  transform: translateY(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+
+.movie-item-card:hover .btn-hover-trailer {
+  transform: translateY(0);
+}
+
+.btn-trailer-play-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #0b0f19;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.5);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-trailer-play-dot svg {
+  margin-left: 1.5px;
 }
 
 .btn-hover-trailer:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.1);
-  box-shadow: 0 6px 16px rgba(229, 9, 20, 0.6);
+  transform: translateY(-2px) scale(1.03);
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.65);
+  color: #ffffff;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65), 0 0 18px rgba(245, 158, 11, 0.28);
+}
+
+.btn-hover-trailer:hover .btn-trailer-play-dot {
+  transform: scale(1.08);
+  box-shadow: 0 0 16px rgba(251, 191, 36, 0.75);
+}
+
+.btn-hover-trailer:active {
+  transform: translateY(0) scale(0.98);
 }
 
 .btn-hover-details {
