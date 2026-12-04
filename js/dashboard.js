@@ -6943,6 +6943,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Modal da Estante de Alugados
   function openRentalsShelfModal() {
     if (!currentUser) return;
+    closeRentalsDrawer();
     syncLocadoraUI();
     renderRentalsShelf(currentShelfTab);
     if (rentalsShelfModalBackdrop) rentalsShelfModalBackdrop.classList.remove('hidden');
@@ -7794,8 +7795,18 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Eventos dos Botões da Sidebar Direita
-  if (btnSidebarWallet) btnSidebarWallet.addEventListener('click', openWalletModal);
-  if (btnSidebarOpenShelf) btnSidebarOpenShelf.addEventListener('click', openRentalsShelfModal);
+  if (btnSidebarWallet) {
+    btnSidebarWallet.addEventListener('click', () => {
+      closeRentalsDrawer();
+      openWalletModal();
+    });
+  }
+  if (btnSidebarOpenShelf) {
+    btnSidebarOpenShelf.addEventListener('click', () => {
+      closeRentalsDrawer();
+      openRentalsShelfModal();
+    });
+  }
 
   // Filtragem da Categoria "Meus Alugados" na Tela Inicial
   function loadRentedCategory() {
