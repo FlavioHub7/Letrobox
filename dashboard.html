@@ -1490,19 +1490,22 @@
           </div>
         </div>
         <div class="chat-header-actions">
-          <button class="chat-action-btn" id="btn-minimize-chat" title="Minimizar chat">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+          <button type="button" class="chat-action-btn" id="btn-minimize-chat" title="Minimizar chat" aria-label="Minimizar chat">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
           </button>
-          <button class="chat-action-btn" id="btn-close-chat" title="Fechar chat">&times;</button>
+          <button type="button" class="chat-action-btn chat-action-close" id="btn-close-chat" title="Fechar chat" aria-label="Fechar chat">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
         </div>
       </div>
 
       <!-- Carrossel de Amigos no Topo do Chat (Quick Switcher) -->
-      <div class="chat-friends-row" id="chat-friends-row">
-        <!-- Ícones de Amigos com indicador de status -->
-      </div>
+      <div class="chat-friends-row" id="chat-friends-row"></div>
 
       <!-- Área de Mensagens -->
       <div class="chat-messages-body" id="chat-messages-body">
@@ -1514,16 +1517,26 @@
         <!-- Painel Popover de Emojis -->
         <div class="chat-emoji-panel hidden" id="chat-emoji-panel">
           <div class="chat-emoji-header">
-            <span>Selecione um Emoji</span>
+            <span>Reações &amp; Emojis</span>
           </div>
           <div class="chat-emoji-grid" id="chat-emoji-grid"></div>
         </div>
 
-        <button type="button" class="chat-emoji-btn" id="btn-chat-emoji" title="Adicionar emoji">😀</button>
-        <input type="text" id="chat-message-input" class="chat-input-field" placeholder="Escreva uma mensagem..." autocomplete="off" required>
-        <button type="submit" class="btn-chat-send" id="btn-chat-send" title="Enviar mensagem">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+        <div class="chat-composer-pill">
+          <button type="button" class="chat-emoji-btn" id="btn-chat-emoji" title="Adicionar emoji" aria-label="Adicionar emoji">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+              <line x1="9" y1="9" x2="9.01" y2="9"></line>
+              <line x1="15" y1="9" x2="15.01" y2="9"></line>
+            </svg>
+          </button>
+          <input type="text" id="chat-message-input" class="chat-input-field" placeholder="Escreva uma mensagem..." autocomplete="off" required>
+        </div>
+        <button type="submit" class="btn-chat-send" id="btn-chat-send" title="Enviar mensagem" aria-label="Enviar mensagem">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
           </svg>
         </button>
       </form>
