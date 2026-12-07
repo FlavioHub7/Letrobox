@@ -456,122 +456,231 @@
 
     <!-- Conteúdo Aba 4: Carteirinha de Sócio DevCine -->
     <div class="perfil-tab-content hidden" id="perfil-tab-membership">
-      <div class="glass-panel" style="padding: 2.5rem 2rem; border-radius: var(--radius-xl); max-width: 900px; margin: 0 auto;">
+      <div class="glass-panel membership-panel">
         
-        <div style="text-align: center; margin-bottom: 2rem;">
-          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border-radius: 999px; background: rgba(245, 158, 11, 0.15); color: #f59e0b; font-size: 0.8rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0.75rem;">
-            📼 CLUBE DE BENEFÍCIOS EXCLUSIVO
+        <div class="membership-header">
+          <span class="membership-eyebrow">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+              <circle cx="8" cy="12" r="2.2"></circle>
+              <circle cx="16" cy="12" r="2.2"></circle>
+              <path d="M10.2 12h3.6"></path>
+            </svg>
+            Clube de Benefícios Exclusivo
           </span>
-          <h2 style="font-family: var(--font-heading); color: #fff; font-size: 1.8rem; margin: 0 0 0.5rem;">
-            Carteirinha de Sócio da Locadora
-          </h2>
-          <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0;">
+          <h2 class="membership-title">Carteirinha de Sócio da Locadora</h2>
+          <p class="membership-subtitle">
             Apresente sua carteirinha digital no balcão da DevCine para locações expressas e acumular Pipocas.
           </p>
         </div>
 
-        <!-- Card Físico Retrô / VIP -->
-        <div class="membership-card-wrap" style="perspective: 1000px; margin: 0 auto 2.5rem; max-width: 520px;">
-          <div class="vip-member-card" id="vip-member-card" style="position: relative; background: linear-gradient(135deg, #181926 0%, #0d0e15 50%, #1e1b2e 100%); border: 2px solid rgba(245, 158, 11, 0.4); border-radius: 20px; padding: 28px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85), 0 0 35px rgba(245, 158, 11, 0.15); overflow: hidden; color: #fff;">
-            
-            <!-- Brilho de Holograma Retrô -->
-            <div style="position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle at 30% 30%, rgba(245, 158, 11, 0.12) 0%, rgba(139, 92, 246, 0.08) 35%, transparent 70%); pointer-events: none;"></div>
-            
-            <!-- Linhas de fita magnética / marca d'água -->
-            <div style="position: absolute; right: -20px; bottom: -20px; font-size: 9rem; opacity: 0.04; font-family: var(--font-heading); font-weight: 900; pointer-events: none; user-select: none;">
-              DEV
-            </div>
+        <!-- Card Black Edition / Holográfico 3D -->
+        <div class="membership-card-stage">
+          <div class="vip-member-card tier-gold" id="vip-member-card">
+            <div class="vip-card-texture" aria-hidden="true"></div>
+            <div class="vip-card-glare" aria-hidden="true"></div>
 
-            <!-- Topo do Cartão -->
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; position: relative; z-index: 2;">
-              <div>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <span style="font-size: 1.4rem;">📼</span>
-                  <span style="font-family: var(--font-heading); font-size: 1.35rem; font-weight: 800; letter-spacing: 1px;">
-                    DEV<span style="color: #f59e0b;">CINE</span>
-                  </span>
+            <!-- Marca d'água geométrica de rolo de cinema -->
+            <svg class="vip-card-watermark" viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="4" aria-hidden="true">
+              <circle cx="100" cy="100" r="84"></circle>
+              <circle cx="100" cy="100" r="22"></circle>
+              <circle cx="100" cy="46" r="16"></circle>
+              <circle cx="100" cy="154" r="16"></circle>
+              <circle cx="46" cy="100" r="16"></circle>
+              <circle cx="154" cy="100" r="16"></circle>
+            </svg>
+
+            <div class="vip-card-content">
+              <!-- Topo do Cartão -->
+              <div class="vip-card-top">
+                <div class="vip-card-brand">
+                  <div class="vip-brand-mark" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+                      <circle cx="8" cy="12" r="2.2"></circle>
+                      <circle cx="16" cy="12" r="2.2"></circle>
+                      <path d="M10.2 12h3.6"></path>
+                    </svg>
+                  </div>
+                  <div class="vip-brand-text">
+                    <span class="vip-brand-name">DEV<span>CINE</span></span>
+                    <span class="vip-brand-sub">Locadora &amp; Clube Cinéfilo</span>
+                  </div>
                 </div>
-                <span style="font-size: 0.7rem; letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase;">Vídeo Locadora & Clube Cinéfilo</span>
-              </div>
-              <div style="text-align: right;">
-                <span id="member-card-tier" style="display: inline-block; background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; font-weight: 800; font-size: 0.72rem; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.5px;">
-                  👑 SÓCIO VIP OURO
+
+                <span id="member-card-tier" class="vip-tier-badge tier-gold">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"></path>
+                  </svg>
+                  <span>SÓCIO VIP OURO</span>
                 </span>
               </div>
-            </div>
 
-            <!-- Chip do Cartão -->
-            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 24px; position: relative; z-index: 2;">
-              <div style="width: 48px; height: 36px; border-radius: 6px; background: linear-gradient(135deg, #fbbf24 0%, #b45309 100%); position: relative; overflow: hidden; border: 1px solid rgba(0,0,0,0.3); box-shadow: inset 0 1px 2px rgba(255,255,255,0.4);">
-                <div style="position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: rgba(0,0,0,0.3);"></div>
-                <div style="position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(0,0,0,0.3);"></div>
-                <div style="position: absolute; top: 25%; bottom: 25%; left: 25%; right: 25%; border: 1px solid rgba(0,0,0,0.25); border-radius: 3px;"></div>
-              </div>
-              <span style="font-size: 1.2rem; opacity: 0.8;" title="Locação por Aproximação / RFID">📶</span>
-            </div>
+              <!-- Chip EMV + NFC + Selo -->
+              <div class="vip-card-mid">
+                <div class="vip-chip-group">
+                  <svg class="vip-emv-chip" viewBox="0 0 56 42" fill="none" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="devcineChipGrad" x1="0" y1="0" x2="56" y2="42" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#fef08a"></stop>
+                        <stop offset="45%" stop-color="#f59e0b"></stop>
+                        <stop offset="100%" stop-color="#b45309"></stop>
+                      </linearGradient>
+                    </defs>
+                    <rect x="0.75" y="0.75" width="54.5" height="40.5" rx="7" fill="url(#devcineChipGrad)" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"></rect>
+                    <path d="M1 15h17M1 27h17M38 15h17M38 27h17M22 1v12M34 1v12M22 29v12M34 29v12" stroke="rgba(69,26,3,0.45)" stroke-width="1.3"></path>
+                    <rect x="18" y="13" width="20" height="16" rx="3.5" fill="none" stroke="rgba(69,26,3,0.5)" stroke-width="1.3"></rect>
+                  </svg>
 
-            <!-- Número da Carteirinha -->
-            <div style="margin-bottom: 20px; position: relative; z-index: 2;">
-              <span style="display: block; font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;">Número de Matrícula</span>
-              <div id="member-card-number" style="font-family: 'Courier New', Courier, monospace; font-size: 1.35rem; font-weight: 700; letter-spacing: 3px; color: #fde68a; text-shadow: 0 2px 4px rgba(0,0,0,0.8);">
-                DEV-2026-8891
-              </div>
-            </div>
+                  <svg class="vip-nfc-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-label="Locação por Aproximação / RFID">
+                    <path d="M8.5 14.5a3.5 3.5 0 0 0 0-5"></path>
+                    <path d="M12 17a7 7 0 0 0 0-10"></path>
+                    <path d="M15.5 19.5a10.5 10.5 0 0 0 0-15"></path>
+                  </svg>
+                </div>
 
-            <!-- Dados do Membro e Validade -->
-            <div style="display: flex; justify-content: space-between; align-items: flex-end; position: relative; z-index: 2;">
-              <div>
-                <span style="display: block; font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Titular da Fita</span>
-                <strong id="member-card-name" style="font-size: 1rem; color: #fff; text-transform: uppercase; letter-spacing: 0.5px;">Cinéfilo DevCine</strong>
-                <span id="member-card-handle" style="display: block; font-size: 0.78rem; color: #f59e0b;">@cinefilo</span>
+                <span class="vip-card-edition">EST. 1995 • PASS</span>
               </div>
-              <div style="text-align: right;">
-                <span style="display: block; font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Validade</span>
-                <span style="font-family: 'Courier New', Courier, monospace; font-size: 0.85rem; font-weight: 700; color: #34d399;">VITALÍCIO</span>
-              </div>
-            </div>
 
-            <!-- Código de Barras Decorativo no Fundo do Cartão -->
-            <div style="margin-top: 22px; padding-top: 14px; border-top: 1px dashed rgba(255,255,255,0.12); display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 2;">
-              <div style="font-family: 'Courier New', Courier, monospace; font-size: 1.25rem; letter-spacing: 5px; color: rgba(255,255,255,0.7); user-select: none;">
-                ||| | ||||| || |||| |||
+              <!-- Número da Matrícula -->
+              <div class="vip-card-number-block">
+                <span class="vip-field-label">Número de Matrícula</span>
+                <div class="vip-card-number-row">
+                  <div id="member-card-number" class="vip-card-number">DEV-2026-8891</div>
+                  <button type="button" id="btn-copy-member-number" class="vip-copy-btn" title="Copiar número de matrícula" aria-label="Copiar número de matrícula">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                  </button>
+                </div>
               </div>
-              <span style="font-size: 0.75rem; color: #f59e0b; display: flex; align-items: center; gap: 4px;">
-                🍿 <span id="member-card-pipocas">150</span> Pipocas Acumuladas
-              </span>
+
+              <!-- Titular e Validade -->
+              <div class="vip-card-meta">
+                <div class="vip-holder-info">
+                  <span class="vip-field-label">Titular da Fita</span>
+                  <strong id="member-card-name" class="vip-holder-name">Cinéfilo DevCine</strong>
+                  <span id="member-card-handle" class="vip-holder-handle">@cinefilo</span>
+                </div>
+                <div class="vip-validity-box">
+                  <span class="vip-field-label">Validade</span>
+                  <span class="vip-validity-pill">
+                    <span class="vip-validity-dot" aria-hidden="true"></span>
+                    VITALÍCIO
+                  </span>
+                </div>
+              </div>
+
+              <!-- Rodapé com Código de Barras Vetorial + Pipocas -->
+              <div class="vip-card-footer">
+                <div class="vip-barcode-wrap" aria-hidden="true">
+                  <svg class="vip-barcode-svg" viewBox="0 0 180 28" fill="currentColor">
+                    <rect x="0" y="0" width="3" height="28"></rect>
+                    <rect x="5" y="0" width="1.5" height="28"></rect>
+                    <rect x="9" y="0" width="4" height="28"></rect>
+                    <rect x="16" y="0" width="2" height="28"></rect>
+                    <rect x="20" y="0" width="1.5" height="28"></rect>
+                    <rect x="25" y="0" width="3.5" height="28"></rect>
+                    <rect x="31" y="0" width="1.5" height="28"></rect>
+                    <rect x="36" y="0" width="5" height="28"></rect>
+                    <rect x="44" y="0" width="2" height="28"></rect>
+                    <rect x="49" y="0" width="1.5" height="28"></rect>
+                    <rect x="53" y="0" width="3" height="28"></rect>
+                    <rect x="59" y="0" width="4" height="28"></rect>
+                    <rect x="66" y="0" width="1.5" height="28"></rect>
+                    <rect x="70" y="0" width="2.5" height="28"></rect>
+                    <rect x="76" y="0" width="4.5" height="28"></rect>
+                    <rect x="83" y="0" width="1.5" height="28"></rect>
+                    <rect x="88" y="0" width="3" height="28"></rect>
+                    <rect x="94" y="0" width="2" height="28"></rect>
+                    <rect x="99" y="0" width="1.5" height="28"></rect>
+                    <rect x="103" y="0" width="4" height="28"></rect>
+                    <rect x="110" y="0" width="2" height="28"></rect>
+                    <rect x="115" y="0" width="3.5" height="28"></rect>
+                    <rect x="121" y="0" width="1.5" height="28"></rect>
+                    <rect x="126" y="0" width="2" height="28"></rect>
+                    <rect x="131" y="0" width="4.5" height="28"></rect>
+                    <rect x="138" y="0" width="1.5" height="28"></rect>
+                    <rect x="142" y="0" width="3" height="28"></rect>
+                    <rect x="148" y="0" width="2" height="28"></rect>
+                    <rect x="153" y="0" width="4" height="28"></rect>
+                    <rect x="160" y="0" width="1.5" height="28"></rect>
+                    <rect x="164" y="0" width="3" height="28"></rect>
+                    <rect x="170" y="0" width="2" height="28"></rect>
+                    <rect x="175" y="0" width="3.5" height="28"></rect>
+                  </svg>
+                </div>
+
+                <span class="vip-pipocas-pill">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4"></path>
+                    <path d="M5 8h14l-1.5 13a1 1 0 0 1-1 .9H7.5a1 1 0 0 1-1-.9L5 8z"></path>
+                    <path d="M10 8l.5 13"></path>
+                    <path d="M14 8l-.5 13"></path>
+                  </svg>
+                  <strong id="member-card-pipocas">150</strong>
+                  <span>Pipocas</span>
+                </span>
+              </div>
             </div>
 
           </div>
         </div>
 
         <!-- Painel de Benefícios e Ações -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
-          <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 1.25rem;">
-            <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⏱️</div>
-            <strong style="color: #fff; display: block; margin-bottom: 0.25rem;">Prazo de 72 Horas</strong>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Alugue suas fitas e aproveite 3 dias inteiros antes de precisar devolver ao balcão.</p>
+        <div class="membership-benefits-grid">
+          <div class="membership-benefit-card">
+            <div class="membership-benefit-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+            <strong>Prazo de 72 Horas</strong>
+            <p>Alugue suas fitas e aproveite 3 dias inteiros antes de precisar devolver ao balcão.</p>
           </div>
-          <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 1.25rem;">
-            <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">🍿</div>
-            <strong style="color: #fff; display: block; margin-bottom: 0.25rem;">Bônus Pontualidade</strong>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Devolva o filme dentro do prazo e ganhe automaticamente 50 Pipocas para trocar por benefícios.</p>
+          <div class="membership-benefit-card">
+            <div class="membership-benefit-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+              </svg>
+            </div>
+            <strong>Bônus Pontualidade</strong>
+            <p>Devolva o filme dentro do prazo e ganhe automaticamente 50 Pipocas para trocar por benefícios.</p>
           </div>
-          <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 1.25rem;">
-            <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⭐</div>
-            <strong style="color: #fff; display: block; margin-bottom: 0.25rem;">Acervo Exclusivo</strong>
-            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">Acesso ilimitado às coleções especiais e fitas clássicas restauradas da locadora.</p>
+          <div class="membership-benefit-card">
+            <div class="membership-benefit-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+            </div>
+            <strong>Acervo Exclusivo</strong>
+            <p>Acesso ilimitado às coleções especiais e fitas clássicas restauradas da locadora.</p>
           </div>
         </div>
 
-        <div style="display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
-          <button type="button" class="btn btn-outline" id="btn-print-member-card" style="border-radius: var(--radius-pill); padding: 0.6rem 1.5rem; display: inline-flex; align-items: center; gap: 8px;">
-            🖨️ Imprimir Carteirinha
+        <div class="membership-actions">
+          <button type="button" class="btn btn-outline" id="btn-print-member-card" style="border-radius: var(--radius-pill); padding: 0.65rem 1.45rem; display: inline-flex; align-items: center; gap: 8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            Imprimir Carteirinha
           </button>
-          <a href="terminal-legado.html" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="border-radius: var(--radius-pill); padding: 0.6rem 1.5rem; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; border-color: #3b82f6; color: #60a5fa;">
-            🖥️ Terminal MS-DOS (1995) ↗
+          <a href="terminal-legado.html" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="border-radius: var(--radius-pill); padding: 0.65rem 1.45rem; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; border-color: rgba(59, 130, 246, 0.5); color: #60a5fa;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="4 17 10 11 4 5"></polyline>
+              <line x1="12" y1="19" x2="20" y2="19"></line>
+            </svg>
+            Terminal MS-DOS (1995) ↗
           </a>
-          <a href="dashboard.html" class="btn btn-primary btn-glow" style="border-radius: var(--radius-pill); padding: 0.6rem 1.8rem; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
-            🎬 Ir Alugar Filmes no Catálogo
+          <a href="dashboard.html" class="btn btn-primary btn-glow" style="border-radius: var(--radius-pill); padding: 0.65rem 1.75rem; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            Ir Alugar Filmes no Catálogo
           </a>
         </div>
 

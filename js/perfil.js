@@ -398,9 +398,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   // --------------------------------------------------------------------------
-  // 8.1 Carteirinha de Sócio DevCine
+  // 8.1 Carteirinha de Sócio DevCine (Modern Black Card & 3D Tilt)
   // --------------------------------------------------------------------------
+  const TIER_ICONS = {
+    admin: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>',
+    diamond: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6zm2.2 2L5.5 9l6.5 7.8L18.5 9l-2.7-4H8.2z"/></svg>',
+    gold: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>',
+    silver: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="12" r="2"/></svg>'
+  };
+
   function renderMembershipCard() {
+    const cardEl = document.getElementById('vip-member-card');
     const cardName = document.getElementById('member-card-name');
     const cardHandle = document.getElementById('member-card-handle');
     const cardNumber = document.getElementById('member-card-number');
@@ -435,37 +443,89 @@ document.addEventListener('DOMContentLoaded', async () => {
     const sub = getUserSubscription(currentUser.username);
     const isSubActive = sub && sub.status === 'active';
 
-    if (cardTier) {
-      if (isUserSuperAdmin) {
-        cardTier.textContent = '👑 SUPER ADMIN LOCADORA';
-        cardTier.style.background = 'linear-gradient(135deg, #ef4444, #b91c1c)';
-        cardTier.style.color = '#fff';
-      } else if (isSubActive && sub.planId === 'premium') {
-        cardTier.textContent = '💎 SÓCIO VIP DIAMANTE (PASS)';
-        cardTier.style.background = 'linear-gradient(135deg, #06b6d4, #3b82f6)';
-        cardTier.style.color = '#fff';
-      } else if (isSubActive && sub.planId === 'padrao') {
-        cardTier.textContent = '⭐ SÓCIO VIP OURO (PASS)';
-        cardTier.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
-        cardTier.style.color = '#000';
-      } else if (isSubActive && sub.planId === 'basico') {
-        cardTier.textContent = '📼 SÓCIO PRATA (PASS)';
-        cardTier.style.background = 'linear-gradient(135deg, #9ca3af, #4b5563)';
-        cardTier.style.color = '#fff';
-      } else if (rentalsCount >= 5) {
-        cardTier.textContent = '💎 SÓCIO VIP DIAMANTE';
-        cardTier.style.background = 'linear-gradient(135deg, #06b6d4, #3b82f6)';
-        cardTier.style.color = '#fff';
-      } else if (rentalsCount >= 2) {
-        cardTier.textContent = '⭐ SÓCIO VIP OURO';
-        cardTier.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
-        cardTier.style.color = '#000';
-      } else {
-        cardTier.textContent = '📼 SÓCIO PRATA';
-        cardTier.style.background = 'linear-gradient(135deg, #9ca3af, #4b5563)';
-        cardTier.style.color = '#fff';
-      }
+    let tierKey = 'silver';
+    let tierLabel = 'SÓCIO PRATA';
+
+    if (isUserSuperAdmin) {
+      tierKey = 'admin';
+      tierLabel = 'SUPER ADMIN';
+    } else if ((isSubActive && sub.planId === 'premium') || rentalsCount >= 5) {
+      tierKey = 'diamond';
+      tierLabel = isSubActive && sub.planId === 'premium' ? 'VIP DIAMANTE • PASS' : 'VIP DIAMANTE';
+    } else if ((isSubActive && sub.planId === 'padrao') || rentalsCount >= 2) {
+      tierKey = 'gold';
+      tierLabel = isSubActive && sub.planId === 'padrao' ? 'VIP OURO • PASS' : 'VIP OURO';
+    } else if (isSubActive && sub.planId === 'basico') {
+      tierKey = 'silver';
+      tierLabel = 'SÓCIO PRATA • PASS';
     }
+
+    if (cardEl) {
+      cardEl.classList.remove('tier-admin', 'tier-diamond', 'tier-gold', 'tier-silver');
+      cardEl.classList.add(`tier-${tierKey}`);
+    }
+
+    if (cardTier) {
+      cardTier.className = `vip-tier-badge tier-${tierKey}`;
+      cardTier.removeAttribute('style');
+      cardTier.innerHTML = `${TIER_ICONS[tierKey]}<span>${tierLabel}</span>`;
+    }
+  }
+
+  // Efeito 3D Holográfico interativo no cartão
+  const vipCardEl = document.getElementById('vip-member-card');
+  if (vipCardEl) {
+    vipCardEl.addEventListener('pointermove', (e) => {
+      const rect = vipCardEl.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const px = (x / rect.width) * 100;
+      const py = (y / rect.height) * 100;
+      const rx = ((y / rect.height) - 0.5) * -10;
+      const ry = ((x / rect.width) - 0.5) * 12;
+
+      vipCardEl.style.setProperty('--mx', `${px.toFixed(1)}%`);
+      vipCardEl.style.setProperty('--my', `${py.toFixed(1)}%`);
+      vipCardEl.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+      vipCardEl.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+    });
+
+    vipCardEl.addEventListener('pointerleave', () => {
+      vipCardEl.style.setProperty('--rx', '0deg');
+      vipCardEl.style.setProperty('--ry', '0deg');
+      vipCardEl.style.setProperty('--mx', '50%');
+      vipCardEl.style.setProperty('--my', '50%');
+    });
+  }
+
+  // Botão Copiar Número de Matrícula
+  const btnCopyMemberNum = document.getElementById('btn-copy-member-number');
+  if (btnCopyMemberNum) {
+    const copyIconSvg = btnCopyMemberNum.innerHTML;
+    const checkIconSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+    btnCopyMemberNum.addEventListener('click', async () => {
+      const numText = document.getElementById('member-card-number')?.textContent?.trim();
+      if (!numText) return;
+      try {
+        await navigator.clipboard.writeText(numText);
+      } catch (_) {
+        const tmp = document.createElement('textarea');
+        tmp.value = numText;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        tmp.remove();
+      }
+      btnCopyMemberNum.classList.add('copied');
+      btnCopyMemberNum.innerHTML = checkIconSvg;
+      btnCopyMemberNum.title = 'Matrícula copiada!';
+      setTimeout(() => {
+        btnCopyMemberNum.classList.remove('copied');
+        btnCopyMemberNum.innerHTML = copyIconSvg;
+        btnCopyMemberNum.title = 'Copiar número de matrícula';
+      }, 1800);
+    });
   }
 
   // Botão Imprimir Carteirinha

@@ -1053,4 +1053,623 @@ label.opt-label {
   font-size: 0.75rem;
 }
 
+/* ==========================================================================
+   CARTEIRINHA DE SÓCIO DEVCINE — MODERN BLACK CARD & HOLOGRAPHIC 3D
+   ========================================================================== */
+
+.membership-panel {
+  padding: 2.5rem 2rem;
+  border-radius: var(--radius-xl);
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.membership-header {
+  text-align: center;
+  margin-bottom: 2.25rem;
+}
+
+.membership-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  color: #fbbf24;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 0.9rem;
+}
+
+.membership-title {
+  font-family: var(--font-heading);
+  color: #fff;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.5rem;
+}
+
+.membership-subtitle {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  max-width: 520px;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+/* 3D Stage */
+.membership-card-stage {
+  perspective: 1200px;
+  margin: 0 auto 2.5rem;
+  max-width: 540px;
+  width: 100%;
+}
+
+.vip-member-card {
+  --card-accent: #f59e0b;
+  --card-accent-rgb: 245, 158, 11;
+  --card-secondary-rgb: 139, 92, 246;
+  --mx: 50%;
+  --my: 50%;
+  --rx: 0deg;
+  --ry: 0deg;
+
+  position: relative;
+  width: 100%;
+  border-radius: 24px;
+  padding: 26px 28px 22px;
+  color: #f8fafc;
+  overflow: hidden;
+  isolation: isolate;
+  cursor: default;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgba(var(--card-accent-rgb), 0.16) 0%, transparent 52%),
+    radial-gradient(100% 80% at 100% 100%, rgba(var(--card-secondary-rgb), 0.14) 0%, transparent 55%),
+    linear-gradient(140deg, #13151f 0%, #090a10 48%, #151423 100%);
+
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow:
+    0 28px 60px -16px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(var(--card-accent-rgb), 0.18),
+    0 0 42px -8px rgba(var(--card-accent-rgb), 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.vip-member-card:hover {
+  box-shadow:
+    0 34px 70px -14px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(var(--card-accent-rgb), 0.35),
+    0 0 56px -6px rgba(var(--card-accent-rgb), 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Tier Color Themes */
+.vip-member-card.tier-admin {
+  --card-accent: #f43f5e;
+  --card-accent-rgb: 244, 63, 94;
+  --card-secondary-rgb: 245, 158, 11;
+}
+
+.vip-member-card.tier-diamond {
+  --card-accent: #38bdf8;
+  --card-accent-rgb: 56, 189, 248;
+  --card-secondary-rgb: 99, 102, 241;
+}
+
+.vip-member-card.tier-gold {
+  --card-accent: #fbbf24;
+  --card-accent-rgb: 251, 191, 36;
+  --card-secondary-rgb: 234, 88, 12;
+}
+
+.vip-member-card.tier-silver {
+  --card-accent: #cbd5e1;
+  --card-accent-rgb: 203, 213, 225;
+  --card-secondary-rgb: 100, 116, 139;
+}
+
+/* Subtle brushed metallic micro-lines */
+.vip-card-texture {
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Interactive Specular Holographic Glare */
+.vip-card-glare {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    420px circle at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(var(--card-accent-rgb), 0.12) 28%,
+    rgba(var(--card-secondary-rgb), 0.06) 52%,
+    transparent 74%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: screen;
+}
+
+.vip-member-card:hover .vip-card-glare {
+  opacity: 1;
+}
+
+/* Subtle Geometric Cinema Watermark */
+.vip-card-watermark {
+  position: absolute;
+  right: -28px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 220px;
+  height: 220px;
+  opacity: 0.045;
+  color: #fff;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Card Internal Layout */
+.vip-card-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Row 1: Brand & Tier Badge */
+.vip-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.vip-card-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.vip-brand-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fbbf24;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.vip-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.vip-brand-name {
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #fff;
+}
+
+.vip-brand-name span {
+  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.vip-brand-sub {
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  color: rgba(203, 213, 225, 0.62);
+  text-transform: uppercase;
+  margin-top: 3px;
+  white-space: nowrap;
+}
+
+/* Sleek Single-line Tier Pill */
+.vip-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.vip-tier-badge svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.vip-tier-badge.tier-admin {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.28), rgba(185, 28, 28, 0.42));
+  border-color: rgba(251, 113, 133, 0.5);
+  color: #ffe4e6;
+}
+
+.vip-tier-badge.tier-diamond {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(37, 99, 235, 0.4));
+  border-color: rgba(125, 211, 252, 0.45);
+  color: #e0f2fe;
+}
+
+.vip-tier-badge.tier-gold {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.26), rgba(217, 119, 6, 0.4));
+  border-color: rgba(253, 224, 71, 0.48);
+  color: #fef3c7;
+}
+
+.vip-tier-badge.tier-silver {
+  background: linear-gradient(135deg, rgba(203, 213, 225, 0.2), rgba(100, 116, 139, 0.35));
+  border-color: rgba(226, 232, 240, 0.38);
+  color: #f1f5f9;
+}
+
+/* Row 2: EMV Chip, Contactless NFC & Member Seal */
+.vip-card-mid {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.vip-chip-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.vip-emv-chip {
+  width: 46px;
+  height: 34px;
+  border-radius: 7px;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+}
+
+.vip-nfc-icon {
+  width: 22px;
+  height: 22px;
+  color: rgba(226, 232, 240, 0.55);
+}
+
+.vip-card-edition {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.45);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* Row 3: Matrícula Number */
+.vip-card-number-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vip-field-label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  color: rgba(148, 163, 184, 0.78);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+.vip-card-number-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+}
+
+.vip-card-number {
+  font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: clamp(1.15rem, 3.2vw, 1.42rem);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #ffffff 0%, #fde68a 60%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+}
+
+.vip-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(226, 232, 240, 0.65);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.vip-copy-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.vip-copy-btn.copied {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #34d399;
+}
+
+/* Row 4: Holder & Validity */
+.vip-card-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.vip-holder-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vip-holder-name {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vip-holder-handle {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #fbbf24;
+  opacity: 0.92;
+}
+
+.vip-validity-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.vip-validity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #34d399;
+}
+
+.vip-validity-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+
+/* Row 5: Barcode & Pipocas Footer */
+.vip-card-footer {
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.vip-barcode-wrap {
+  display: flex;
+  align-items: center;
+  opacity: 0.68;
+  color: #e2e8f0;
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.vip-barcode-svg {
+  height: 24px;
+  width: auto;
+  max-width: 175px;
+  display: block;
+}
+
+.vip-pipocas-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  color: #fde68a;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.vip-pipocas-pill strong {
+  color: #fff;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.vip-pipocas-pill svg {
+  width: 15px;
+  height: 15px;
+  color: #fbbf24;
+  flex-shrink: 0;
+}
+
+/* Benefits Grid */
+.membership-benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.membership-benefit-card {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 1.35rem;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.membership-benefit-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(245, 158, 11, 0.28);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.membership-benefit-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  color: #fbbf24;
+  margin-bottom: 0.85rem;
+}
+
+.membership-benefit-card strong {
+  color: #fff;
+  display: block;
+  font-size: 0.96rem;
+  margin-bottom: 0.3rem;
+}
+
+.membership-benefit-card p {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.membership-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+/* Responsive tweaks for smaller screens */
+@media (max-width: 520px) {
+  .membership-panel {
+    padding: 1.75rem 1.15rem;
+  }
+
+  .vip-member-card {
+    padding: 20px 18px 18px;
+    border-radius: 20px;
+  }
+
+  .vip-card-top {
+    flex-wrap: wrap;
+  }
+
+  .vip-card-footer {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .vip-barcode-svg {
+    max-width: 130px;
+    height: 20px;
+  }
+}
+
+/* Clean Print Mode for Membership Card */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #vip-member-card,
+  #vip-member-card * {
+    visibility: visible;
+  }
+
+  #vip-member-card {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) !important;
+    width: 520px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .vip-copy-btn {
+    display: none !important;
+  }
+}
+
+
 
