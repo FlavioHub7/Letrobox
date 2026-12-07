@@ -1898,4 +1898,16 @@ document.addEventListener('DOMContentLoaded', () => {
       }, 300);
     }, duration);
   }
+
+  // Brilho especular interativo seguindo o cursor no card de login
+  const loginCardEl = document.getElementById('login-card');
+  if (loginCardEl) {
+    loginCardEl.addEventListener('pointermove', (e) => {
+      const rect = loginCardEl.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      loginCardEl.style.setProperty('--auth-mx', `${x.toFixed(1)}%`);
+      loginCardEl.style.setProperty('--auth-my', `${y.toFixed(1)}%`);
+    });
+  }
 });

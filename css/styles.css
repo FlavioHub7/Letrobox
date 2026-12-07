@@ -3212,6 +3212,402 @@ body.landing-body {
   color: #fef3c7;
 }
 
+/* ==========================================================================
+   LOGIN CARD ULTRA-MODERNO — OBSIDIAN GLASSMORPHISM & TACTILE CONTROLS
+   ========================================================================== */
+.hero-auth-card .auth-box {
+  --auth-mx: 50%;
+  --auth-my: 20%;
+  position: relative;
+  border-radius: 28px !important;
+  padding: 2rem 2rem 1.6rem !important;
+  background:
+    radial-gradient(120% 85% at 50% 0%, rgba(251, 191, 36, 0.1) 0%, transparent 55%),
+    linear-gradient(165deg, rgba(16, 21, 37, 0.74) 0%, rgba(8, 11, 20, 0.86) 100%) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  box-shadow:
+    0 34px 80px -20px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(251, 191, 36, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Luminous top specular rim */
+.hero-auth-card .auth-box::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(251, 191, 36, 0.75) 35%,
+    rgba(255, 255, 255, 0.7) 50%,
+    rgba(251, 191, 36, 0.75) 65%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Interactive cursor spotlight */
+.hero-auth-card .auth-box::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    360px circle at var(--auth-mx) var(--auth-my),
+    rgba(251, 191, 36, 0.09) 0%,
+    rgba(99, 102, 241, 0.04) 40%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-auth-card .auth-box:hover::after {
+  opacity: 1;
+}
+
+.hero-auth-card .auth-box > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Header & Squircle Emblem */
+.hero-auth-card .auth-box-header {
+  margin-bottom: 1.25rem !important;
+}
+
+.hero-auth-card .auth-icon-badge {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 16px !important;
+  margin: 0 auto 0.85rem !important;
+  background: linear-gradient(145deg, rgba(251, 191, 36, 0.2), rgba(217, 119, 6, 0.08)) !important;
+  border: 1px solid rgba(251, 191, 36, 0.38) !important;
+  color: #fcd34d !important;
+  box-shadow:
+    0 10px 26px -6px rgba(245, 158, 11, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+.hero-auth-card .auth-title {
+  font-family: var(--font-heading);
+  font-size: 1.55rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  margin-bottom: 0.3rem !important;
+}
+
+.hero-auth-card .auth-subtitle {
+  font-size: 0.86rem !important;
+  color: #94a3b8 !important;
+  margin: 0 !important;
+}
+
+/* Segmented Pill Tabs matching Top Navbar */
+.hero-auth-card .auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 5px !important;
+  border-radius: 999px !important;
+  background: rgba(6, 9, 17, 0.65) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  margin-bottom: 1.35rem !important;
+}
+
+.hero-auth-card .auth-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0.56rem 0.9rem !important;
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #94a3b8 !important;
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  transition: all 0.22s ease !important;
+}
+
+.hero-auth-card .auth-tab-btn:hover {
+  color: #f8fafc !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+.hero-auth-card .auth-tab-btn.active {
+  color: #fef3c7 !important;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.26), rgba(217, 119, 6, 0.16)) !important;
+  border-color: rgba(251, 191, 36, 0.44) !important;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.2), inset 0 1px 0 rgba(254, 243, 199, 0.16) !important;
+}
+
+.hero-auth-card .auth-tab-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* Tactile Glass Form Inputs */
+.hero-auth-card .auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.hero-auth-card .form-group {
+  margin-bottom: 0 !important;
+}
+
+.hero-auth-card .form-label {
+  font-size: 0.76rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em;
+  color: #cbd5e1 !important;
+  margin-bottom: 0.42rem !important;
+}
+
+.hero-auth-card .forgot-link {
+  font-size: 0.76rem !important;
+  font-weight: 600 !important;
+  color: #fbbf24 !important;
+  opacity: 0.9;
+  transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.hero-auth-card .forgot-link:hover {
+  opacity: 1;
+  color: #fde68a !important;
+}
+
+.hero-auth-card .input-wrapper {
+  position: relative;
+}
+
+.hero-auth-card .input-wrapper .input-icon {
+  color: #64748b !important;
+  transition: color 0.2s ease;
+}
+
+.hero-auth-card .input-wrapper:focus-within .input-icon {
+  color: #fbbf24 !important;
+}
+
+.hero-auth-card .form-input {
+  height: 46px;
+  border-radius: 14px !important;
+  background: rgba(6, 9, 17, 0.62) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #f8fafc !important;
+  font-size: 0.9rem !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+}
+
+.hero-auth-card .form-input::placeholder {
+  color: rgba(148, 163, 184, 0.55) !important;
+}
+
+.hero-auth-card .form-input:hover {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.hero-auth-card .form-input:focus {
+  background: rgba(9, 13, 24, 0.88) !important;
+  border-color: rgba(251, 191, 36, 0.58) !important;
+  box-shadow: 0 0 0 3.5px rgba(251, 191, 36, 0.14) !important;
+}
+
+.hero-auth-card .password-toggle {
+  color: #94a3b8 !important;
+  border-radius: 8px;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.hero-auth-card .password-toggle:hover {
+  color: #fef3c7 !important;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Modern Pill Switch for "Lembrar de mim" */
+.hero-auth-card .form-checkbox-row {
+  margin: 0.1rem 0 0.25rem !important;
+}
+
+.hero-auth-card .checkbox-container {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 10px;
+  padding-left: 0 !important;
+  cursor: pointer;
+}
+
+.hero-auth-card .checkbox-container .checkmark {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  width: 36px !important;
+  height: 20px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  transition: background 0.22s ease, border-color 0.22s ease !important;
+  flex-shrink: 0;
+}
+
+.hero-auth-card .checkbox-container .checkmark::after {
+  content: '' !important;
+  position: absolute !important;
+  display: block !important;
+  left: 2px !important;
+  top: 2px !important;
+  width: 14px !important;
+  height: 14px !important;
+  border: none !important;
+  border-radius: 50% !important;
+  background: #cbd5e1 !important;
+  transform: none !important;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.22s ease !important;
+}
+
+.hero-auth-card .checkbox-container input:checked ~ .checkmark {
+  background: rgba(245, 158, 11, 0.35) !important;
+  border-color: rgba(251, 191, 36, 0.65) !important;
+}
+
+.hero-auth-card .checkbox-container input:checked ~ .checkmark::after {
+  transform: translateX(16px) !important;
+  background: #fde68a !important;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
+}
+
+.hero-auth-card .checkbox-label {
+  font-size: 0.82rem !important;
+  color: #cbd5e1 !important;
+  font-weight: 500;
+}
+
+/* Luminous Shimmer CTA Button */
+.hero-auth-card .btn-primary.btn-block {
+  position: relative;
+  overflow: hidden;
+  height: 48px;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #fcd34d 0%, #f59e0b 52%, #ea580c 100%) !important;
+  color: #090c14 !important;
+  font-weight: 800 !important;
+  font-size: 0.92rem !important;
+  letter-spacing: 0.01em;
+  border: none !important;
+  box-shadow:
+    0 14px 30px -8px rgba(245, 158, 11, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease !important;
+}
+
+.hero-auth-card .btn-primary.btn-block::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  transition: left 0.55s ease;
+  pointer-events: none;
+}
+
+.hero-auth-card .btn-primary.btn-block:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+  box-shadow:
+    0 18px 36px -8px rgba(245, 158, 11, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+
+.hero-auth-card .btn-primary.btn-block:hover::after {
+  left: 140%;
+}
+
+.hero-auth-card .btn-primary.btn-block .btn-icon {
+  display: inline-flex;
+  transition: transform 0.2s ease;
+}
+
+.hero-auth-card .btn-primary.btn-block:hover .btn-icon {
+  transform: translateX(4px);
+}
+
+/* Divider & Social Auth Buttons */
+.hero-auth-card .divider-text {
+  margin: 0.35rem 0 0.25rem !important;
+}
+
+.hero-auth-card .divider-text span {
+  font-size: 0.72rem !important;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #64748b !important;
+}
+
+.hero-auth-card .social-auth-grid {
+  gap: 0.75rem !important;
+}
+
+.hero-auth-card .btn-social {
+  height: 44px;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #f1f5f9 !important;
+  font-weight: 600 !important;
+  font-size: 0.85rem !important;
+  transition: all 0.2s ease !important;
+}
+
+.hero-auth-card .btn-social:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  transform: translateY(-1.5px);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.65);
+}
+
+/* Footer inside Auth Card */
+.hero-auth-card .auth-footer {
+  margin-top: 1.15rem !important;
+  padding-top: 0.95rem !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+
+.hero-auth-card .terms-notice {
+  font-size: 0.74rem !important;
+  color: #64748b !important;
+  margin: 0 !important;
+  line-height: 1.45;
+}
+
+.hero-auth-card .terms-notice strong {
+  color: #cbd5e1;
+}
+
+@media (max-width: 520px) {
+  .hero-auth-card .auth-box {
+    padding: 1.5rem 1.25rem 1.35rem !important;
+    border-radius: 22px !important;
+  }
+}
+
+
 
 
 
