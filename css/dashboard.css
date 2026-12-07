@@ -8269,6 +8269,196 @@ body.theme-light .friends-close-btn {
   transform: scale(1.1);
 }
 
+/* ==========================================================================
+   MODO CLARO PADRONIZADO (BRANCO PURO — ZERO AMARELO / ZERO CIMENTO QUEIMADO)
+   ========================================================================== */
+body.theme-light,
+body.theme-light.dashboard-body {
+  background: #ffffff !important;
+  background-image: none !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .dash-header {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04) !important;
+}
+
+/* Barra de busca e botões do topo */
+body.theme-light .search-input {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .search-input:focus {
+  background: #ffffff !important;
+  border-color: #94a3b8 !important;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.06) !important;
+}
+
+body.theme-light .nav-chip-friends,
+body.theme-light .user-profile-btn {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04) !important;
+}
+
+body.theme-light .nav-chip-friends:hover,
+body.theme-light .user-profile-btn:hover {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+body.theme-light .friends-badge,
+body.theme-light .super-admin-badge {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: none !important;
+}
+
+/* Sidebar de Categorias totalmente branca */
+body.theme-light .categories-sidebar {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04) !important;
+}
+
+body.theme-light .categories-sidebar::before,
+body.theme-light .categories-sidebar::after {
+  background: #e2e8f0 !important;
+  opacity: 0 !important;
+}
+
+body.theme-light .sidebar-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+body.theme-light .sidebar-title,
+body.theme-light .sidebar-title svg {
+  color: #0f172a !important;
+}
+
+body.theme-light .sidebar-collapse-btn {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+}
+
+body.theme-light .sidebar-collapse-btn:hover {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .sidebar-item {
+  color: #475569 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+body.theme-light .sidebar-item:hover {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .sidebar-item.active {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+  border-left: 3px solid #0f172a !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+}
+
+body.theme-light .sidebar-item.active svg {
+  color: #0f172a !important;
+}
+
+body.theme-light .sidebar-item-badge,
+body.theme-light .sidebar-item.active .sidebar-item-badge,
+body.theme-light .sidebar-rental-badge {
+  background: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+/* Filtros (Todos / Filmes / Séries / Favoritos) */
+body.theme-light .filter-pills {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+body.theme-light .filter-pill {
+  color: #475569 !important;
+}
+
+body.theme-light .filter-pill.active {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Cards de Filmes — Títulos visíveis e notas monocromáticas limpas */
+body.theme-light .movie-item-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+}
+
+body.theme-light .card-title,
+body.theme-light .movie-card-title {
+  color: #0f172a !important;
+}
+
+body.theme-light .card-year {
+  color: #64748b !important;
+}
+
+body.theme-light .card-star-btn {
+  color: #cbd5e1 !important;
+}
+
+body.theme-light .card-star-btn:hover,
+body.theme-light .card-star-btn.hovered,
+body.theme-light .card-star-btn.active {
+  color: #0f172a !important;
+}
+
+body.theme-light .card-rating-score,
+body.theme-light .card-rating-score.rated {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* Botões flutuantes e opções no modo claro */
+body.theme-light .floating-chat-btn,
+body.theme-light .chat-fab,
+body.theme-light #btn-floating-chat,
+body.theme-light .friends-floating-btn {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14) !important;
+}
+
+body.theme-light .opt-card-radio input:checked + .opt-card-content {
+  background-color: #f1f5f9 !important;
+  border-color: #0f172a !important;
+}
+
+body.theme-light .dropdown-item-admin,
+body.theme-light .dropdown-item-admin:hover {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+
 
 
 

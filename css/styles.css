@@ -3696,6 +3696,105 @@ body.landing-body {
   }
 }
 
+/* ==========================================================================
+   MODO CLARO PADRONIZADO — BRANCO PURO & MONOCROMÁTICO (Sem amarelo / cimento)
+   ========================================================================== */
+body.theme-light {
+  --bg-darkest: #ffffff;
+  --bg-dark: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-glass: rgba(255, 255, 255, 0.94);
+  --bg-glass-input: #ffffff;
+  --border-subtle: #e2e8f0;
+  --border-focus: #0f172a;
+  --border-hover: #cbd5e1;
+  --accent-gold: #0f172a;
+  --accent-gold-light: #334155;
+  --accent-gold-dark: #0f172a;
+  --text-main: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --shadow-glow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+body.theme-light .logo-icon {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06) !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .brand-logo:hover .logo-icon {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .logo-text {
+  color: #0f172a !important;
+}
+
+body.theme-light .logo-text .highlight {
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  background-clip: initial !important;
+  color: #64748b !important;
+}
+
+body.theme-light .devcine-pill-nav {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+}
+
+body.theme-light .devcine-pill-link {
+  color: #475569 !important;
+}
+
+body.theme-light .devcine-pill-link:hover {
+  color: #0f172a !important;
+  background: rgba(15, 23, 42, 0.05) !important;
+}
+
+body.theme-light .devcine-pill-link.active {
+  color: #0f172a !important;
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+body.theme-light .devcine-pill-link.active svg {
+  color: #0f172a !important;
+}
+
+body.theme-light .avatar-lightbox-dialog {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18) !important;
+}
+
+body.theme-light .avatar-lightbox-user {
+  color: #0f172a !important;
+}
+
+body.theme-light .avatar-lightbox-frame {
+  border-color: #e2e8f0 !important;
+  background: #f8fafc !important;
+}
+
+body.theme-light .avatar-lightbox-close,
+body.theme-light .avatar-lightbox-btn {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .avatar-lightbox-btn:hover {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
+
+
 /* Barra flutuante para comparar Cimento Queimado vs Aurora Violet ao vivo */
 .theme-compare-bar {
   position: fixed;
