@@ -2985,4 +2985,91 @@ body.landing-body {
   transform-style: preserve-3d;
 }
 
+/* ==========================================================================
+   NAVEGAÇÃO GLOBAL EM CÁPSULA DE VIDRO (Unificada em todas as telas)
+   ========================================================================== */
+.devcine-pill-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(15, 20, 34, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 8px 24px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.devcine-pill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0.48rem 1rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.devcine-pill-link svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.devcine-pill-link:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.devcine-pill-link.active {
+  color: #fef3c7;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.26), rgba(217, 119, 6, 0.16));
+  border-color: rgba(251, 191, 36, 0.42);
+  box-shadow: 0 4px 18px rgba(245, 158, 11, 0.18), inset 0 1px 0 rgba(254, 243, 199, 0.14);
+}
+
+.devcine-pill-link.active svg {
+  color: #fbbf24;
+  opacity: 1;
+}
+
+.site-header .header-inner {
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.header-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+@media (max-width: 960px) {
+  .devcine-pill-nav {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .devcine-pill-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .devcine-pill-link {
+    padding: 0.44rem 0.82rem;
+    font-size: 0.8rem;
+  }
+}
+
+
 
