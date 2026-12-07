@@ -3,14 +3,14 @@
    ========================================================================== */
 
 :root {
-  --bf-bg: #070a12;
-  --bf-surface: rgba(15, 20, 34, 0.72);
-  --bf-surface-hover: rgba(20, 27, 45, 0.86);
-  --bf-surface-solid: #0e1322;
-  --bf-border: rgba(255, 255, 255, 0.08);
-  --bf-border-strong: rgba(255, 255, 255, 0.15);
-  --bf-gold: #fbbf24;
-  --bf-gold-rgb: 251, 191, 36;
+  --bf-bg: #111010;
+  --bf-surface: rgba(34, 31, 29, 0.78);
+  --bf-surface-hover: rgba(44, 40, 38, 0.88);
+  --bf-surface-solid: #1c1917;
+  --bf-border: rgba(214, 211, 209, 0.11);
+  --bf-border-strong: rgba(214, 211, 209, 0.2);
+  --bf-gold: #d6d3d1;
+  --bf-gold-rgb: 168, 162, 158;
   --bf-rose: #fb7185;
   --bf-violet: #a78bfa;
   --bf-emerald: #34d399;
@@ -103,13 +103,13 @@ body.blogfilm-page {
   padding: 2.25rem 2.5rem;
   margin-bottom: 2rem;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(214, 211, 209, 0.16);
   background:
-    radial-gradient(80% 120% at 0% 0%, rgba(245, 158, 11, 0.15) 0%, transparent 55%),
-    radial-gradient(70% 100% at 100% 100%, rgba(99, 102, 241, 0.18) 0%, transparent 55%),
-    linear-gradient(135deg, rgba(16, 21, 37, 0.92) 0%, rgba(9, 12, 22, 0.96) 100%);
+    radial-gradient(80% 120% at 0% 0%, rgba(214, 211, 209, 0.14) 0%, transparent 55%),
+    radial-gradient(70% 100% at 100% 100%, rgba(120, 113, 108, 0.16) 0%, transparent 55%),
+    linear-gradient(135deg, rgba(38, 35, 33, 0.94) 0%, rgba(22, 20, 19, 0.98) 100%);
   box-shadow:
-    0 24px 55px -20px rgba(0, 0, 0, 0.8),
+    0 24px 55px -20px rgba(0, 0, 0, 0.85),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
@@ -140,9 +140,9 @@ body.blogfilm-page {
   gap: 8px;
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(251, 191, 36, 0.1);
-  border: 1px solid rgba(251, 191, 36, 0.28);
-  color: #fde68a;
+  background: rgba(168, 162, 158, 0.14);
+  border: 1px solid rgba(214, 211, 209, 0.3);
+  color: #e7e5e4;
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -160,8 +160,17 @@ body.blogfilm-page {
 }
 
 @keyframes bfPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(0.82); }
+
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
 }
 
 .bf-hero-title {
@@ -175,7 +184,7 @@ body.blogfilm-page {
 }
 
 .bf-hero-title .gradient-text {
-  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 55%, #fb7185 100%);
+  background: linear-gradient(135deg, #fafaf9 0%, #d6d3d1 50%, #a8a29e 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -203,21 +212,21 @@ body.blogfilm-page {
   padding: 0.7rem 1.35rem;
   border-radius: 999px;
   border: none;
-  background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
-  color: #0b0f19;
+  background: linear-gradient(135deg, #e7e5e4 0%, #c7c2be 55%, #a8a29e 100%);
+  color: #141312;
   font-family: inherit;
   font-size: 0.88rem;
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
-  box-shadow: 0 10px 24px -6px rgba(245, 158, 11, 0.5);
+  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.55);
   transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
 .bf-btn-primary:hover {
   transform: translateY(-2px);
-  filter: brightness(1.08);
-  box-shadow: 0 14px 28px -6px rgba(245, 158, 11, 0.6);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 28px -6px rgba(0, 0, 0, 0.7);
 }
 
 .bf-btn-ghost {
@@ -607,10 +616,10 @@ body.blogfilm-page {
 }
 
 .blog-filter-btn.active {
-  color: #0b0f19;
-  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%);
+  color: #141312;
+  background: linear-gradient(135deg, #e7e5e4 0%, #c7c2be 60%, #a8a29e 100%);
   border-color: transparent;
-  box-shadow: 0 6px 16px -4px rgba(245, 158, 11, 0.45);
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.5);
 }
 
 .bf-toolbar-bottom {
@@ -1099,8 +1108,8 @@ body.blogfilm-page {
   padding: 0.6rem 1.05rem;
   border-radius: 999px;
   border: none;
-  background: linear-gradient(135deg, #f59e0b, #ea580c);
-  color: #0b0f19;
+  background: linear-gradient(135deg, #e7e5e4, #a8a29e);
+  color: #141312;
   font-family: inherit;
   font-size: 0.82rem;
   font-weight: 700;
@@ -1145,9 +1154,9 @@ body.blogfilm-page {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(251, 191, 36, 0.12);
-  border: 1px solid rgba(251, 191, 36, 0.26);
-  color: #fbbf24;
+  background: rgba(168, 162, 158, 0.16);
+  border: 1px solid rgba(214, 211, 209, 0.3);
+  color: #e7e5e4;
   flex-shrink: 0;
 }
 
@@ -1190,11 +1199,11 @@ body.blogfilm-page {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.78rem;
   font-weight: 800;
-  color: #fbbf24;
+  color: #e7e5e4;
   width: 24px;
   height: 24px;
   border-radius: 8px;
-  background: rgba(251, 191, 36, 0.12);
+  background: rgba(168, 162, 158, 0.18);
   display: flex;
   align-items: center;
   justify-content: center;

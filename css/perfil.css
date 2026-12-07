@@ -38,7 +38,7 @@
   position: absolute;
   inset: 0;
   background: radial-gradient(circle at top right, rgba(245, 158, 11, 0.35), transparent 70%),
-              linear-gradient(to bottom, transparent 30%, rgba(15, 23, 42, 0.95));
+    linear-gradient(to bottom, transparent 30%, rgba(15, 23, 42, 0.95));
 }
 
 .perfil-banner-actions-overlay {
@@ -132,7 +132,7 @@
   justify-content: center;
   font-size: 1.1rem;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
   border: 2px solid #0f172a;
   transition: transform 0.2s ease, background-color 0.2s ease;
 }
@@ -317,7 +317,8 @@ label.opt-label {
   letter-spacing: 0.02em;
 }
 
-.form-input, .opt-textarea {
+.form-input,
+.opt-textarea {
   background-color: rgba(15, 23, 42, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-md);
@@ -328,7 +329,8 @@ label.opt-label {
   width: 100%;
 }
 
-.form-input:focus, .opt-textarea:focus {
+.form-input:focus,
+.opt-textarea:focus {
   outline: none;
   border-color: var(--accent-gold);
   background-color: rgba(15, 23, 42, 0.95);
@@ -365,7 +367,7 @@ label.opt-label {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
 }
 
 .avatar-circle-lg img {
@@ -391,7 +393,8 @@ label.opt-label {
   transition: all 0.2s ease;
 }
 
-.btn-preset-avatar:hover, .btn-preset-avatar.active {
+.btn-preset-avatar:hover,
+.btn-preset-avatar.active {
   background: rgba(245, 158, 11, 0.25);
   border-color: var(--accent-gold);
   transform: scale(1.15);
@@ -543,7 +546,7 @@ label.opt-label {
   justify-content: center;
   border: 4px solid #0f172a;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
 .preview-avatar-circle img {
@@ -671,9 +674,11 @@ label.opt-label {
     grid-template-columns: 1fr;
     gap: 2rem;
   }
+
   .preview-card-sticky {
     position: static;
   }
+
   .opt-row-2cols {
     grid-template-columns: 1fr;
   }
@@ -985,7 +990,7 @@ label.opt-label {
   transform: scale(0.8);
   transition: all 0.2s ease;
   z-index: 3;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
 }
 
 .fav-movie-card:hover .btn-remove-fav {
@@ -1075,9 +1080,9 @@ label.opt-label {
   gap: 8px;
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.28);
-  color: #fbbf24;
+  background: rgba(168, 162, 158, 0.14);
+  border: 1px solid rgba(214, 211, 209, 0.32);
+  color: #e7e5e4;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1182,13 +1187,11 @@ label.opt-label {
   position: absolute;
   inset: 0;
   background-image:
-    repeating-linear-gradient(
-      115deg,
+    repeating-linear-gradient(115deg,
       rgba(255, 255, 255, 0.018) 0px,
       rgba(255, 255, 255, 0.018) 1px,
       transparent 1px,
-      transparent 4px
-    );
+      transparent 4px);
   pointer-events: none;
   z-index: 0;
 }
@@ -1197,13 +1200,11 @@ label.opt-label {
 .vip-card-glare {
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    420px circle at var(--mx) var(--my),
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(var(--card-accent-rgb), 0.12) 28%,
-    rgba(var(--card-secondary-rgb), 0.06) 52%,
-    transparent 74%
-  );
+  background: radial-gradient(420px circle at var(--mx) var(--my),
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(var(--card-accent-rgb), 0.12) 28%,
+      rgba(var(--card-secondary-rgb), 0.06) 52%,
+      transparent 74%);
   opacity: 0;
   transition: opacity 0.3s ease;
   pointer-events: none;
@@ -1581,7 +1582,7 @@ label.opt-label {
 
 .membership-benefit-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(245, 158, 11, 0.28);
+  border-color: rgba(214, 211, 209, 0.34);
   background: rgba(255, 255, 255, 0.045);
 }
 
@@ -1592,9 +1593,9 @@ label.opt-label {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.22);
-  color: #fbbf24;
+  background: rgba(168, 162, 158, 0.16);
+  border: 1px solid rgba(214, 211, 209, 0.3);
+  color: #e7e5e4;
   margin-bottom: 0.85rem;
 }
 
@@ -1670,6 +1671,3 @@ label.opt-label {
     display: none !important;
   }
 }
-
-
-
