@@ -344,9 +344,9 @@ body.landing-body {
 }
 
 .btn-outline-roulette:hover {
-  background: rgba(245, 158, 11, 0.12);
-  border-color: rgba(245, 158, 11, 0.45);
-  color: #fbbf24;
+  background: rgba(168, 162, 158, 0.12);
+  border-color: rgba(168, 162, 158, 0.45);
+  color: #d6d3d1;
   transform: translateY(-2px);
 }
 
@@ -417,7 +417,7 @@ body.landing-body {
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(245, 158, 11, 0.7), transparent);
+  background: linear-gradient(90deg, transparent, rgba(168, 162, 158, 0.7), transparent);
 }
 
 .auth-box {
@@ -436,8 +436,8 @@ body.landing-body {
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: rgba(168, 162, 158, 0.15);
+  border: 1px solid rgba(168, 162, 158, 0.3);
   color: var(--accent-gold);
   margin-bottom: 0.75rem;
 }
@@ -560,7 +560,7 @@ body.landing-body {
 .form-input:focus {
   border-color: var(--accent-gold);
   background-color: rgba(12, 17, 28, 0.95);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+  box-shadow: 0 0 0 3px rgba(168, 162, 158, 0.2);
 }
 
 .input-wrapper:focus-within .input-icon {
@@ -669,12 +669,12 @@ body.landing-body {
   background: linear-gradient(135deg, var(--accent-gold-light), var(--accent-gold));
   color: #080b11;
   border: none;
-  box-shadow: 0 4px 18px rgba(245, 158, 11, 0.3);
+  box-shadow: 0 4px 18px rgba(168, 162, 158, 0.3);
 }
 
 .btn-primary:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.45);
+  box-shadow: 0 8px 24px rgba(168, 162, 158, 0.45);
   background: linear-gradient(135deg, #fde047, var(--accent-gold-light));
 }
 
@@ -691,7 +691,7 @@ body.landing-body {
 .btn-outline:hover {
   border-color: var(--accent-gold);
   color: var(--accent-gold);
-  background-color: rgba(245, 158, 11, 0.05);
+  background-color: rgba(168, 162, 158, 0.05);
 }
 
 .btn-block {
@@ -763,7 +763,7 @@ body.landing-body {
   align-items: center;
   justify-content: center;
   margin: 0 auto 1rem;
-  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.35);
+  box-shadow: 0 6px 20px rgba(168, 162, 158, 0.35);
 }
 
 .avatar-initials {
@@ -994,7 +994,7 @@ body.landing-body {
 .otp-digit:focus {
   border-color: var(--accent-gold);
   background-color: rgba(14, 20, 32, 0.95);
-  box-shadow: 0 0 15px rgba(245, 158, 11, 0.35);
+  box-shadow: 0 0 15px rgba(168, 162, 158, 0.35);
   transform: translateY(-2px);
 }
 
@@ -1099,8 +1099,8 @@ body.landing-body {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(168, 162, 158, 0.12);
+  border: 1px solid rgba(168, 162, 158, 0.35);
   color: var(--accent-gold-light);
   padding: 0.5rem 1.15rem;
   border-radius: var(--radius-pill);
@@ -1111,7 +1111,7 @@ body.landing-body {
 }
 
 .btn-blog-nav:hover {
-  background: rgba(245, 158, 11, 0.22);
+  background: rgba(168, 162, 158, 0.22);
   border-color: var(--accent-gold);
   transform: translateY(-1px);
 }
@@ -1144,21 +1144,21 @@ body.landing-body {
 }
 
 .btn-hero-blog {
-  border-color: rgba(245, 158, 11, 0.4);
+  border-color: rgba(168, 162, 158, 0.4);
   color: #fff;
   background: rgba(255, 255, 255, 0.04);
   transition: var(--transition-smooth);
 }
 
 .btn-hero-blog:hover {
-  background: rgba(245, 158, 11, 0.15);
+  background: rgba(168, 162, 158, 0.15);
   border-color: var(--accent-gold);
   color: var(--accent-gold-light);
 }
 
 .blog-pill-tag {
   font-size: 0.72rem;
-  background: rgba(245, 158, 11, 0.2);
+  background: rgba(168, 162, 158, 0.2);
   color: var(--accent-gold-light);
   padding: 2px 8px;
   border-radius: var(--radius-pill);
@@ -1183,8 +1183,8 @@ body.landing-body {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  background: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.25);
+  background: rgba(168, 162, 158, 0.1);
+  border: 1px solid rgba(168, 162, 158, 0.25);
   color: var(--accent-gold-light);
   font-size: 0.82rem;
   font-weight: 600;
@@ -1241,7 +1241,7 @@ body.landing-body {
   align-items: center;
   justify-content: center;
   font-size: 1.25rem;
-  box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+  box-shadow: 0 4px 15px rgba(168, 162, 158, 0.3);
   flex-shrink: 0;
   position: relative;
   overflow: hidden;
@@ -1340,7 +1340,7 @@ body.landing-body {
   color: #0b0f17;
   border-color: var(--accent-gold);
   font-weight: 700;
-  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+  box-shadow: 0 2px 10px rgba(168, 162, 158, 0.35);
 }
 
 .blog-search-input {
@@ -1358,7 +1358,7 @@ body.landing-body {
 
 .blog-search-input:focus {
   border-color: var(--accent-gold);
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.25);
+  box-shadow: 0 0 10px rgba(168, 162, 158, 0.25);
 }
 
 /* Feed & Cards */
@@ -1492,9 +1492,9 @@ body.landing-body {
 }
 
 .badge-cat-critica {
-  background: rgba(245, 158, 11, 0.12);
+  background: rgba(168, 162, 158, 0.12);
   color: var(--accent-gold);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  border: 1px solid rgba(168, 162, 158, 0.3);
 }
 
 .badge-cat-recomendacao {
@@ -1713,7 +1713,7 @@ body.landing-body {
 }
 
 .trending-item:hover {
-  background: rgba(245, 158, 11, 0.08);
+  background: rgba(168, 162, 158, 0.08);
   border-color: var(--accent-gold);
   transform: translateX(3px);
 }
@@ -2209,11 +2209,11 @@ body.landing-body {
 }
 
 .nav-chip-roulette:hover {
-  background: rgba(245, 158, 11, 0.12);
-  border-color: rgba(245, 158, 11, 0.5);
-  color: #fbbf24;
+  background: rgba(168, 162, 158, 0.12);
+  border-color: rgba(168, 162, 158, 0.5);
+  color: #d6d3d1;
   transform: translateY(-2px);
-  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.25);
+  box-shadow: 0 4px 16px rgba(168, 162, 158, 0.25);
 }
 
 .btn-roulette-cta {
@@ -2232,11 +2232,11 @@ body.landing-body {
 }
 
 .btn-roulette-cta:hover {
-  background: rgba(245, 158, 11, 0.15);
-  border-color: rgba(245, 158, 11, 0.45);
-  color: #fbbf24;
+  background: rgba(168, 162, 158, 0.15);
+  border-color: rgba(168, 162, 158, 0.45);
+  color: #d6d3d1;
   transform: translateY(-2px);
-  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25);
+  box-shadow: 0 4px 14px rgba(168, 162, 158, 0.25);
 }
 
 /* Modal Dialog da Roleta */
@@ -2284,8 +2284,8 @@ body.landing-body {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(20, 26, 42, 0.9));
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: linear-gradient(135deg, rgba(168, 162, 158, 0.18), rgba(20, 26, 42, 0.9));
+  border: 1px solid rgba(168, 162, 158, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2377,14 +2377,14 @@ body.landing-body {
 
 .mood-card:hover {
   background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(245, 158, 11, 0.4);
+  border-color: rgba(168, 162, 158, 0.4);
   transform: translateY(-2px);
 }
 
 .mood-card.selected {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(20, 26, 42, 0.7));
+  background: linear-gradient(135deg, rgba(168, 162, 158, 0.12), rgba(20, 26, 42, 0.7));
   border-color: var(--accent-gold);
-  box-shadow: 0 4px 18px rgba(245, 158, 11, 0.2);
+  box-shadow: 0 4px 18px rgba(168, 162, 158, 0.2);
 }
 
 .mood-icon-wrap {
@@ -2467,21 +2467,21 @@ body.landing-body {
 }
 
 .time-pill-btn.active {
-  background: rgba(245, 158, 11, 0.2);
-  color: #fbbf24;
+  background: rgba(168, 162, 158, 0.2);
+  color: #d6d3d1;
 }
 
 /* Modern Luxury Buttons for Roulette */
 .btn-trigger-mood-pick,
 #btn-trigger-mood-pick {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
+  background: linear-gradient(135deg, #a8a29e, #78716c);
   color: #0b0f19;
   border: none;
   padding: 0.75rem 2rem;
   font-size: 0.95rem;
   font-weight: 700;
   border-radius: var(--radius-pill);
-  box-shadow: 0 4px 18px rgba(245, 158, 11, 0.35);
+  box-shadow: 0 4px 18px rgba(168, 162, 158, 0.35);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2492,20 +2492,20 @@ body.landing-body {
 .btn-trigger-mood-pick:hover,
 #btn-trigger-mood-pick:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(245, 158, 11, 0.5);
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  box-shadow: 0 8px 24px rgba(168, 162, 158, 0.5);
+  background: linear-gradient(135deg, #d6d3d1, #a8a29e);
 }
 
 .btn-spin-luxury,
 #btn-spin-roulette {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
+  background: linear-gradient(135deg, #a8a29e, #78716c);
   color: #0b0f19;
   border: none;
   padding: 0.8rem 2.2rem;
   font-size: 0.95rem;
   font-weight: 800;
   border-radius: var(--radius-pill);
-  box-shadow: 0 4px 20px rgba(245, 158, 11, 0.4);
+  box-shadow: 0 4px 20px rgba(168, 162, 158, 0.4);
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2517,8 +2517,8 @@ body.landing-body {
 .btn-spin-luxury:hover,
 #btn-spin-roulette:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 28px rgba(245, 158, 11, 0.55);
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  box-shadow: 0 8px 28px rgba(168, 162, 158, 0.55);
+  background: linear-gradient(135deg, #d6d3d1, #a8a29e);
 }
 
 @keyframes spinIcon {
@@ -2559,7 +2559,7 @@ body.landing-body {
   border-radius: 12px;
   pointer-events: none;
   z-index: 5;
-  box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+  box-shadow: 0 0 20px rgba(168, 162, 158, 0.4);
 }
 
 .roulette-reel-pointer::before,
@@ -2637,7 +2637,7 @@ body.landing-body {
   display: flex;
   gap: 1.4rem;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  border: 1px solid rgba(168, 162, 158, 0.35);
   border-radius: 16px;
   padding: 1.25rem;
   margin-top: 1.4rem;
@@ -2680,9 +2680,9 @@ body.landing-body {
   gap: 6px;
   align-self: flex-start;
   padding: 4px 10px;
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  color: #fbbf24;
+  background: rgba(168, 162, 158, 0.15);
+  border: 1px solid rgba(168, 162, 158, 0.4);
+  color: #d6d3d1;
   font-size: 0.74rem;
   font-weight: 700;
   border-radius: var(--radius-pill);
@@ -2845,7 +2845,7 @@ body.landing-body {
   background: rgba(15, 23, 42, 0.95);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  border: 1px solid rgba(168, 162, 158, 0.4);
   border-radius: 16px;
   padding: 0.65rem 1.25rem;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
@@ -2873,7 +2873,7 @@ body.landing-body {
 }
 
 .btn-pwa-reload {
-  background: linear-gradient(135deg, #f59e0b, #d97706);
+  background: linear-gradient(135deg, #a8a29e, #78716c);
   color: #0b0f19;
   border: none;
   border-radius: 8px;
@@ -2912,7 +2912,7 @@ body.landing-body {
   width: 100%;
   position: relative;
   text-align: center;
-  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(245, 158, 11, 0.15);
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(168, 162, 158, 0.15);
 }
 
 .pwa-guide-close {
@@ -2972,7 +2972,7 @@ body.landing-body {
 }
 
 .pwa-guide-steps strong {
-  color: #fbbf24;
+  color: #d6d3d1;
 }
 
 .pwa-guide-ok {
@@ -2980,7 +2980,7 @@ body.landing-body {
   padding: 0.75rem;
   border-radius: 12px;
   border: none;
-  background: linear-gradient(135deg, #f59e0b, #d97706);
+  background: linear-gradient(135deg, #a8a29e, #78716c);
   color: #0b0f19;
   font-weight: 700;
   font-size: 0.95rem;
@@ -3006,7 +3006,7 @@ body.landing-body {
   z-index: 1;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 90% 60% at 50% -10%, rgba(245, 158, 11, 0.06) 0%, transparent 70%),
+    radial-gradient(ellipse 90% 60% at 50% -10%, rgba(168, 162, 158, 0.06) 0%, transparent 70%),
     radial-gradient(ellipse 70% 50% at 85% 90%, rgba(56, 189, 248, 0.025) 0%, transparent 60%);
 }
 
@@ -3022,8 +3022,8 @@ body.landing-body {
   border-radius: 50%;
   pointer-events: none;
   background: radial-gradient(circle at center,
-      rgba(245, 158, 11, 0.08) 0%,
-      rgba(251, 191, 36, 0.035) 28%,
+      rgba(168, 162, 158, 0.08) 0%,
+      rgba(214, 211, 209, 0.035) 28%,
       rgba(147, 197, 253, 0.015) 55%,
       transparent 72%);
   filter: blur(60px);

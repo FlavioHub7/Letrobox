@@ -37,7 +37,7 @@
 .perfil-banner-overlay {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at top right, rgba(245, 158, 11, 0.35), transparent 70%),
+  background: radial-gradient(circle at top right, rgba(168, 162, 158, 0.35), transparent 70%),
     linear-gradient(to bottom, transparent 30%, rgba(15, 23, 42, 0.95));
 }
 
@@ -68,11 +68,11 @@
 }
 
 .btn-edit-banner-overlay:hover {
-  background: rgba(245, 158, 11, 0.95);
+  background: rgba(168, 162, 158, 0.95);
   color: #0f172a;
   border-color: transparent;
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.3);
+  box-shadow: 0 6px 16px rgba(168, 162, 158, 0.3);
 }
 
 .hidden-file-input {
@@ -139,7 +139,7 @@
 
 .perfil-avatar-edit-btn:hover {
   transform: scale(1.18);
-  background-color: #fbbf24;
+  background-color: #d6d3d1;
 }
 
 .perfil-hero-details {
@@ -165,8 +165,8 @@
 }
 
 .perfil-badge {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(245, 158, 11, 0.08));
-  border: 1px solid rgba(245, 158, 11, 0.5);
+  background: linear-gradient(135deg, rgba(168, 162, 158, 0.25), rgba(168, 162, 158, 0.08));
+  border: 1px solid rgba(168, 162, 158, 0.5);
   color: var(--accent-gold);
   font-size: 0.75rem;
   font-weight: 800;
@@ -240,9 +240,9 @@
 
 .perfil-tab-btn.active {
   color: var(--accent-gold);
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.15);
+  background: rgba(168, 162, 158, 0.15);
+  border: 1px solid rgba(168, 162, 158, 0.35);
+  box-shadow: 0 4px 12px rgba(168, 162, 158, 0.15);
 }
 
 /* Form Layout Grid */
@@ -334,7 +334,7 @@ label.opt-label {
   outline: none;
   border-color: var(--accent-gold);
   background-color: rgba(15, 23, 42, 0.95);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+  box-shadow: 0 0 0 3px rgba(168, 162, 158, 0.2);
 }
 
 .avatar-options-grid {
@@ -395,10 +395,10 @@ label.opt-label {
 
 .btn-preset-avatar:hover,
 .btn-preset-avatar.active {
-  background: rgba(245, 158, 11, 0.25);
+  background: rgba(168, 162, 158, 0.25);
   border-color: var(--accent-gold);
   transform: scale(1.15);
-  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
+  box-shadow: 0 4px 12px rgba(168, 162, 158, 0.2);
 }
 
 .file-upload-row {
@@ -454,10 +454,10 @@ label.opt-label {
 }
 
 .genre-pill-btn.active {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(217, 119, 6, 0.18));
+  background: linear-gradient(135deg, rgba(168, 162, 158, 0.28), rgba(120, 113, 108, 0.18));
   border-color: var(--accent-gold);
-  color: #fde68a;
-  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.25);
+  color: #e7e5e4;
+  box-shadow: 0 4px 14px rgba(168, 162, 158, 0.25);
 }
 
 .perfil-form-actions {
@@ -581,9 +581,9 @@ label.opt-label {
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 10px;
-  background: rgba(245, 158, 11, 0.2);
+  background: rgba(168, 162, 158, 0.2);
   color: var(--accent-gold);
-  border: 1px solid rgba(245, 158, 11, 0.4);
+  border: 1px solid rgba(168, 162, 158, 0.4);
   margin-left: 6px;
 }
 
@@ -708,9 +708,9 @@ label.opt-label {
   width: 100%;
   max-width: 480px;
   background: rgba(15, 23, 42, 0.95);
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  border: 1px solid rgba(168, 162, 158, 0.35);
   border-radius: var(--radius-xl, 20px);
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(245, 158, 11, 0.15);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(168, 162, 158, 0.15);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -763,7 +763,7 @@ label.opt-label {
 .cropper-viewport-wrapper {
   position: relative;
   overflow: hidden;
-  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.6), 0 12px 35px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 0 0 4px rgba(168, 162, 158, 0.6), 0 12px 35px rgba(0, 0, 0, 0.7);
   background: #020617;
   cursor: grab;
   user-select: none;
@@ -819,7 +819,7 @@ label.opt-label {
 
 .cropper-viewport-wrapper.mode-banner .cropper-mask-overlay {
   border-radius: var(--radius-md, 12px);
-  border: 2px dashed rgba(245, 158, 11, 0.7);
+  border: 2px dashed rgba(168, 162, 158, 0.7);
   box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.5);
 }
 
@@ -865,20 +865,20 @@ label.opt-label {
 }
 
 .btn-control-step:hover {
-  background: rgba(245, 158, 11, 0.8);
+  background: rgba(168, 162, 158, 0.8);
   color: #000;
 }
 
 .cropper-range-input {
   flex: 1;
-  accent-color: var(--accent-gold, #f59e0b);
+  accent-color: var(--accent-gold, #a8a29e);
   cursor: pointer;
 }
 
 .zoom-value-badge {
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--accent-gold, #f59e0b);
+  color: var(--accent-gold, #a8a29e);
   min-width: 42px;
   text-align: right;
 }
@@ -928,8 +928,8 @@ label.opt-label {
 
 .fav-movie-card:hover {
   transform: translateY(-6px);
-  border-color: rgba(245, 158, 11, 0.5);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px rgba(245, 158, 11, 0.2);
+  border-color: rgba(168, 162, 158, 0.5);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 25px rgba(168, 162, 158, 0.2);
 }
 
 .fav-poster-wrap {
@@ -956,8 +956,8 @@ label.opt-label {
   top: 10px;
   left: 10px;
   background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(245, 158, 11, 0.6);
-  color: var(--accent-gold, #f59e0b);
+  border: 1px solid rgba(168, 162, 158, 0.6);
+  color: var(--accent-gold, #a8a29e);
   border-radius: 50%;
   width: 32px;
   height: 32px;
@@ -1014,9 +1014,9 @@ label.opt-label {
 }
 
 .fav-rating-pill {
-  background: rgba(245, 158, 11, 0.2);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  color: var(--accent-gold, #f59e0b);
+  background: rgba(168, 162, 158, 0.2);
+  border: 1px solid rgba(168, 162, 158, 0.4);
+  color: var(--accent-gold, #a8a29e);
   font-size: 0.75rem;
   font-weight: 800;
   padding: 2px 8px;
@@ -1116,8 +1116,8 @@ label.opt-label {
 }
 
 .vip-member-card {
-  --card-accent: #f59e0b;
-  --card-accent-rgb: 245, 158, 11;
+  --card-accent: #a8a29e;
+  --card-accent-rgb: 168, 162, 158;
   --card-secondary-rgb: 139, 92, 246;
   --mx: 50%;
   --my: 50%;
@@ -1161,7 +1161,7 @@ label.opt-label {
 .vip-member-card.tier-admin {
   --card-accent: #f43f5e;
   --card-accent-rgb: 244, 63, 94;
-  --card-secondary-rgb: 245, 158, 11;
+  --card-secondary-rgb: 168, 162, 158;
 }
 
 .vip-member-card.tier-diamond {
@@ -1171,8 +1171,8 @@ label.opt-label {
 }
 
 .vip-member-card.tier-gold {
-  --card-accent: #fbbf24;
-  --card-accent-rgb: 251, 191, 36;
+  --card-accent: #d6d3d1;
+  --card-accent-rgb: 214, 211, 209;
   --card-secondary-rgb: 234, 88, 12;
 }
 
@@ -1263,7 +1263,7 @@ label.opt-label {
   justify-content: center;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.03));
   border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #fbbf24;
+  color: #d6d3d1;
   flex-shrink: 0;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
@@ -1283,7 +1283,7 @@ label.opt-label {
 }
 
 .vip-brand-name span {
-  background: linear-gradient(135deg, #fde68a 0%, #f59e0b 100%);
+  background: linear-gradient(135deg, #e7e5e4 0%, #a8a29e 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1335,9 +1335,9 @@ label.opt-label {
 }
 
 .vip-tier-badge.tier-gold {
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.26), rgba(217, 119, 6, 0.4));
+  background: linear-gradient(135deg, rgba(214, 211, 209, 0.26), rgba(120, 113, 108, 0.4));
   border-color: rgba(253, 224, 71, 0.48);
-  color: #fef3c7;
+  color: #f5f5f4;
 }
 
 .vip-tier-badge.tier-silver {
@@ -1415,7 +1415,7 @@ label.opt-label {
   font-weight: 700;
   letter-spacing: 0.16em;
   font-variant-numeric: tabular-nums;
-  background: linear-gradient(180deg, #ffffff 0%, #fde68a 60%, #f59e0b 100%);
+  background: linear-gradient(180deg, #ffffff 0%, #e7e5e4 60%, #a8a29e 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -1479,7 +1479,7 @@ label.opt-label {
 .vip-holder-handle {
   font-size: 0.8rem;
   font-weight: 500;
-  color: #fbbf24;
+  color: #d6d3d1;
   opacity: 0.92;
 }
 
@@ -1542,9 +1542,9 @@ label.opt-label {
   gap: 7px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.28);
-  color: #fde68a;
+  background: rgba(168, 162, 158, 0.12);
+  border: 1px solid rgba(168, 162, 158, 0.28);
+  color: #e7e5e4;
   font-size: 0.78rem;
   font-weight: 600;
   white-space: nowrap;
@@ -1560,7 +1560,7 @@ label.opt-label {
 .vip-pipocas-pill svg {
   width: 15px;
   height: 15px;
-  color: #fbbf24;
+  color: #d6d3d1;
   flex-shrink: 0;
 }
 
