@@ -6275,7 +6275,15 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    let lastRenderedChatSig = '';
+    const DOUBLE_CHECK_SVG = '<svg class="chat-read-check" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline><polyline points="22 10 13.5 18.5 11 16"></polyline></svg>';
+
     chatMessagesBody.innerHTML = '';
+    const datePill = document.createElement('div');
+    datePill.className = 'chat-date-pill';
+    datePill.innerHTML = '<span>Hoje</span>';
+    chatMessagesBody.appendChild(datePill);
+
     const myUsernameClean = cleanUserHandle(currentUser.username);
 
     history.forEach(msg => {
@@ -6285,24 +6293,54 @@ document.addEventListener('DOMContentLoaded', () => {
       bubble.className = `chat-bubble-wrap ${isMe ? 'me' : 'them'}`;
 
       bubble.innerHTML = `
-        ${!isMe ? `<div class="chat-msg-avatar" style="background-color: ${member.color}">${member.avatar}</div>` : ''}
+        ${!isMe ? `<div class="chat-msg-avatar">${member.avatar}</div>` : ''}
         <div class="chat-bubble ${isMe ? 'bubble-me' : 'bubble-them'}">
           <p class="chat-msg-text">${msg.text || msg.message}</p>
-          <span class="chat-msg-time">${msg.time || 'agora'}</span>
+          <span class="chat-msg-time">${msg.time || 'agora'}${isMe ? DOUBLE_CHECK_SVG : ''}</span>
         </div>
       `;
       chatMessagesBody.appendChild(bubble);
     });
+
+    if (window.__devcineChatTypingFor === activeChatUsername) {
+      const typingEl = document.createElement('div');
+      typingEl.className = 'chat-bubble-wrap them chat-typing-wrap';
+      typingEl.innerHTML = `
+        <div class="chat-msg-avatar">${member.avatar}</div>
+        <div class="chat-bubble bubble-them chat-typing-bubble" aria-label="Digitando...">
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+        </div>
+      `;
+      chatMessagesBody.appendChild(typingEl);
+    }
 
     chatMessagesBody.scrollTop = chatMessagesBody.scrollHeight;
   }
 
   // Polling em segundo plano para atualização em tempo real do chat
   setInterval(() => {
-    if (chatWidgetWindow && !chatWidgetWindow.classList.contains('hidden') && activeChatUsername) {
-      renderChatMessages();
+    if (chatWidgetWindow && !chatWidgetWindow.classList.contains('hidden') && activeChatUsername && !window.__devcineChatTypingFor) {
+      const history = getChatHistory(activeChatUsername);
+      const sig = `${activeChatUsername}:${history.length}`;
+      if (window.__devcineLastChatSig !== sig) {
+        window.__devcineLastChatSig = sig;
+        renderChatMessages();
+      }
     }
   }, 2000);
+
+  // Respostas rápidas com 1 clique
+  document.querySelectorAll('#chat-quick-replies .chat-quick-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const msg = chip.getAttribute('data-quick-msg');
+      if (msg && chatMessageInput && chatInputForm) {
+        chatMessageInput.value = msg;
+        chatInputForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      }
+    });
+  });
 
   // Envio de Mensagem
   if (chatInputForm) {
@@ -6312,26 +6350,33 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!text) return;
 
       saveChatMessageLocal(activeChatUsername, text);
+      window.__devcineLastChatSig = '';
       renderChatMessages();
 
       chatMessageInput.value = '';
 
-      // Se for um bot padrão de exemplo, simula resposta. Se for conta real de usuário, não simula.
+      // Se for um bot padrão de exemplo, simula resposta com indicador "digitando..."
       const isSampleBot = CHAT_SIMULATED_RESPONSES[activeChatUsername];
       if (isSampleBot) {
+        const targetBot = activeChatUsername;
+        window.__devcineChatTypingFor = targetBot;
+        renderChatMessages();
+
         setTimeout(() => {
-          const responses = CHAT_SIMULATED_RESPONSES[activeChatUsername];
+          window.__devcineChatTypingFor = null;
+          const responses = CHAT_SIMULATED_RESPONSES[targetBot];
           const randomResp = responses[Math.floor(Math.random() * responses.length)];
           const respTime = `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`;
-          const botMsg = { sender: activeChatUsername, receiver: currentUser.username, text: randomResp, time: respTime };
+          const botMsg = { sender: targetBot, receiver: currentUser.username, text: randomResp, time: respTime };
 
           const allChats = JSON.parse(localStorage.getItem('lexcine_chat_messages')) || {};
-          const key = getChatConversationKey(currentUser.username, activeChatUsername);
+          const key = getChatConversationKey(currentUser.username, targetBot);
           if (!allChats[key]) allChats[key] = [];
           allChats[key].push(botMsg);
           localStorage.setItem('lexcine_chat_messages', JSON.stringify(allChats));
 
           if (chatWidgetWindow && !chatWidgetWindow.classList.contains('hidden')) {
+            window.__devcineLastChatSig = '';
             renderChatMessages();
           }
         }, 1200);

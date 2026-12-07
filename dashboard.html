@@ -1486,7 +1486,10 @@
           </div>
           <div class="chat-user-text">
             <strong class="chat-user-name" id="chat-active-name">Marcos Silva</strong>
-            <small class="chat-user-handle" id="chat-active-handle">@marcos_cinema</small>
+            <div class="chat-user-meta-line">
+              <small class="chat-user-handle" id="chat-active-handle">@marcos_cinema</small>
+              <span class="chat-status-pill"><span class="chat-status-dot"></span>Online</span>
+            </div>
           </div>
         </div>
         <div class="chat-header-actions">
@@ -1510,6 +1513,13 @@
       <!-- Área de Mensagens -->
       <div class="chat-messages-body" id="chat-messages-body">
         <!-- Balões de Mensagem -->
+      </div>
+
+      <!-- Respostas Rápidas -->
+      <div class="chat-quick-replies" id="chat-quick-replies" aria-label="Respostas rápidas">
+        <button type="button" class="chat-quick-chip" data-quick-msg="Já assisti! Muito bom">Já assisti!</button>
+        <button type="button" class="chat-quick-chip" data-quick-msg="Qual nota você deu?">Qual sua nota?</button>
+        <button type="button" class="chat-quick-chip" data-quick-msg="Bora maratonar esse fim de semana?">Bora maratonar?</button>
       </div>
 
       <!-- Formulário de Envio -->
