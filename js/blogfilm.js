@@ -262,11 +262,54 @@ document.addEventListener('DOMContentLoaded', () => {
   const blogCategorySelect = document.getElementById('blog-category');
   const blogTitleInput = document.getElementById('blog-title');
   const blogContentInput = document.getElementById('blog-content');
+  const blogSpoilerCheckbox = document.getElementById('blog-has-spoiler');
+  const blogCharCount = document.getElementById('blog-char-count');
   const blogSearchInput = document.getElementById('blog-search-input');
+  const blogSearchClear = document.getElementById('bf-search-clear');
+  const blogSortSelect = document.getElementById('blog-sort-select');
   const blogFilterBtns = document.querySelectorAll('.blog-filter-btn');
+  const catSelectorBtns = document.querySelectorAll('#bf-cat-selector .bf-cat-chip');
+  const btnFocusComposer = document.getElementById('btn-focus-composer');
 
   let currentBlogFilter = 'all';
   let currentBlogSearch = '';
+  let currentBlogSort = 'recent';
+  const collapsedComments = new Set();
+
+  const SMILE_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M8 14s1.5 2 4 2 4-2 4-2"></path><line x1="9" y1="9" x2="9.01" y2="9"></line><line x1="15" y1="9" x2="15.01" y2="9"></line></svg>';
+
+  // Sincroniza chips visuais de categoria com o select
+  catSelectorBtns.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const cat = chip.getAttribute('data-cat');
+      catSelectorBtns.forEach((c) => {
+        c.classList.remove('active');
+        c.setAttribute('aria-pressed', 'false');
+      });
+      chip.classList.add('active');
+      chip.setAttribute('aria-pressed', 'true');
+      if (blogCategorySelect && cat) {
+        blogCategorySelect.value = cat;
+      }
+    });
+  });
+
+  // Botão Hero -> focar compositor
+  if (btnFocusComposer) {
+    btnFocusComposer.addEventListener('click', () => {
+      document.getElementById('blogfilm-composer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => blogMovieInput?.focus(), 300);
+    });
+  }
+
+  // Contador de caracteres no textarea
+  if (blogContentInput && blogCharCount) {
+    const updateCount = () => {
+      blogCharCount.textContent = `${blogContentInput.value.length} / 1000`;
+    };
+    blogContentInput.addEventListener('input', updateCount);
+    updateCount();
+  }
 
   // Injetar botão de emoji no textarea do formulário de criação
   if (blogContentInput) {
@@ -278,7 +321,8 @@ document.addEventListener('DOMContentLoaded', () => {
     emojiBtn.type = 'button';
     emojiBtn.className = 'emoji-trigger-btn';
     emojiBtn.title = 'Inserir emoji';
-    emojiBtn.textContent = '😊';
+    emojiBtn.setAttribute('aria-label', 'Inserir emoji');
+    emojiBtn.innerHTML = SMILE_SVG;
     emojiBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       createEmojiPicker(blogContentInput);
@@ -317,9 +361,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const posts = getBlogPosts();
     updateBlogStats(posts);
 
-    let filtered = posts;
+    let filtered = [...posts];
 
-    if (currentBlogFilter !== 'all') {
+    if (currentBlogFilter === 'saved') {
+      filtered = filtered.filter((p) => Boolean(p.saved));
+    } else if (currentBlogFilter !== 'all') {
       filtered = filtered.filter((p) => p.category === currentBlogFilter);
     }
 
@@ -334,52 +380,89 @@ document.addEventListener('DOMContentLoaded', () => {
       );
     }
 
+    if (currentBlogSort === 'likes') {
+      filtered.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+    } else if (currentBlogSort === 'comments') {
+      filtered.sort((a, b) => (b.comments?.length || 0) - (a.comments?.length || 0));
+    }
+
     if (filtered.length === 0) {
       blogfilmFeed.innerHTML = `
-        <div class="glass-panel" style="padding: 2.5rem; text-align: center; border-radius: var(--radius-lg);">
-          <span style="font-size: 2.2rem; display: block; margin-bottom: 0.5rem;">🎬</span>
-          <h4 style="font-size: 1.15rem; color: #fff; margin-bottom: 0.35rem;">Nenhuma discussão encontrada</h4>
-          <p style="font-size: 0.88rem; color: var(--text-muted);">Seja o primeiro a iniciar um debate com esse filtro acima!</p>
+        <div class="bf-empty-state">
+          <div class="bf-empty-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="3"></rect><path d="M7 2v20M17 2v20M2 12h20"></path></svg>
+          </div>
+          <h4>Nenhuma discussão encontrada</h4>
+          <p>${currentBlogFilter === 'saved' ? 'Você ainda não salvou nenhuma discussão. Clique em Salvar em qualquer tópico!' : 'Tente ajustar o filtro ou seja o primeiro a iniciar esse debate acima.'}</p>
         </div>
       `;
       return;
     }
 
+    const categoryMap = {
+      debate: {
+        label: 'Debate',
+        class: 'badge-cat-debate',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>'
+      },
+      teoria: {
+        label: 'Teoria',
+        class: 'badge-cat-teoria',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+      },
+      critica: {
+        label: 'Crítica',
+        class: 'badge-cat-critica',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+      },
+      recomendacao: {
+        label: 'Recomendação',
+        class: 'badge-cat-recomendacao',
+        icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
+      }
+    };
+
+    const filmIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="3"/><path d="M7 2v20M17 2v20M2 12h20"/></svg>';
+
     blogfilmFeed.innerHTML = filtered
       .map((post) => {
-        const categoryMap = {
-          debate: { label: '🔥 Debate', class: 'badge-cat-debate' },
-          teoria: { label: '🧠 Teoria', class: 'badge-cat-teoria' },
-          critica: { label: '⭐ Crítica', class: 'badge-cat-critica' },
-          recomendacao: { label: '🍿 Recomendação', class: 'badge-cat-recomendacao' }
-        };
-        const catInfo = categoryMap[post.category] || { label: 'Geral', class: 'badge-cat-debate' };
+        const catInfo = categoryMap[post.category] || categoryMap.debate;
         const comments = post.comments || [];
+        const isCollapsed = collapsedComments.has(post.id);
 
         const commentsHtml = comments
-          .map(
-            (c) => {
-              const letter = ((c.author || '@').replace('@', '').charAt(0) || 'U').toUpperCase();
-              const avatar = c.avatarUrl || getAuthorAvatar(c.author);
-              return `
+          .map((c) => {
+            const letter = ((c.author || '@').replace('@', '').charAt(0) || 'U').toUpperCase();
+            const avatar = c.avatarUrl || getAuthorAvatar(c.author);
+            return `
           <div class="comment-item">
             <div class="comment-avatar">
               <img src="${avatar}" alt="${c.author}" loading="lazy" onerror="this.style.display='none';">
               <span class="avatar-letter">${letter}</span>
             </div>
             <div class="comment-body">
-              <strong>${c.author}</strong>
-              <small>${c.timestamp || 'Agora'}</small>
+              <div class="comment-meta-line">
+                <strong>${c.author}</strong>
+                <small>${c.timestamp || 'Agora'}</small>
+              </div>
               <p>${c.text}</p>
             </div>
           </div>
         `;
-            }
-          )
+          })
           .join('');
 
         const postLetter = post.avatarLetter || ((post.author || '@').replace('@', '').charAt(0) || 'C').toUpperCase();
         const postAvatar = post.avatarUrl || getAuthorAvatar(post.author);
+        const spoilerBadge = post.hasSpoiler ? '<span class="post-badge-spoiler">Spoiler</span>' : '';
+        const spoilerOverlay = post.hasSpoiler
+          ? `<div class="spoiler-curtain" data-reveal-spoiler="${post.id}">
+               <button type="button" class="spoiler-reveal-btn">
+                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                 Contém Spoilers — Clique para revelar
+               </button>
+             </div>`
+          : '';
 
         return `
         <article class="blog-post-card" data-post-id="${post.id}">
@@ -395,56 +478,69 @@ document.addEventListener('DOMContentLoaded', () => {
               </div>
             </div>
             <div class="post-badges-wrap">
-              <span class="post-badge-movie">🎬 ${post.movie}</span>
-              <span class="post-badge-cat ${catInfo.class}">${catInfo.label}</span>
+              <button type="button" class="post-badge-movie" data-filter-movie="${post.movie}" title="Filtrar por ${post.movie}">${filmIcon}<span>${post.movie}</span></button>
+              <span class="post-badge-cat ${catInfo.class}">${catInfo.icon}<span>${catInfo.label}</span></span>
+              ${spoilerBadge}
             </div>
           </div>
 
           <h3 class="post-card-title">${post.title}</h3>
-          <p class="post-card-content">${post.content}</p>
+          <div class="post-card-content-wrap ${post.hasSpoiler ? 'spoiler-hidden' : ''}">
+            <p class="post-card-content">${post.content}</p>
+            ${spoilerOverlay}
+          </div>
 
           <div class="post-card-actions">
             <div class="actions-left">
               <button type="button" class="post-action-btn btn-like ${post.liked ? 'liked' : ''}" data-action="like" data-id="${post.id}">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="${post.liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="${post.liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
                   <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
                 </svg>
                 <span>${post.likes || 0}</span>
               </button>
 
               <button type="button" class="post-action-btn btn-toggle-comments" data-action="toggle-comments" data-id="${post.id}">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
-                <span>${comments.length} Comentários</span>
+                <span>${comments.length} ${comments.length === 1 ? 'Comentário' : 'Comentários'}</span>
               </button>
             </div>
 
-            <button type="button" class="post-action-btn btn-share" data-action="share" data-id="${post.id}" title="Compartilhar discussão">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="18" cy="5" r="3"></circle>
-                <circle cx="6" cy="12" r="3"></circle>
-                <circle cx="18" cy="19" r="3"></circle>
-                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
-                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
-              </svg>
-              <span>Compartilhar</span>
-            </button>
+            <div class="actions-right">
+              <button type="button" class="post-action-btn btn-bookmark ${post.saved ? 'saved' : ''}" data-action="bookmark" data-id="${post.id}" title="${post.saved ? 'Remover dos salvos' : 'Salvar discussão'}">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="${post.saved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                  <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>${post.saved ? 'Salvo' : 'Salvar'}</span>
+              </button>
+
+              <button type="button" class="post-action-btn btn-share" data-action="share" data-id="${post.id}" title="Compartilhar discussão">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="18" cy="5" r="3"></circle>
+                  <circle cx="6" cy="12" r="3"></circle>
+                  <circle cx="18" cy="19" r="3"></circle>
+                  <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                  <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                </svg>
+                <span>Compartilhar</span>
+              </button>
+            </div>
           </div>
 
           <!-- Comentários -->
-          <div class="post-comments-area" id="comments-${post.id}">
+          <div class="post-comments-area ${isCollapsed ? 'collapsed' : ''}" id="comments-${post.id}">
             <div class="comments-list">
-              ${commentsHtml || '<p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.75rem;">Nenhum comentário ainda. Seja o primeiro a comentar!</p>'}
+              ${commentsHtml || '<p style="font-size:0.82rem; color:var(--bf-text-muted); margin: 0 0 0.5rem;">Nenhum comentário ainda. Seja o primeiro a participar!</p>'}
             </div>
             
             <form class="add-comment-box" data-post-id="${post.id}">
               <div class="comment-input-wrap">
                 <input type="text" class="add-comment-input" placeholder="Escreva seu comentário sobre este filme..." required>
-                <button type="button" class="emoji-trigger-btn comment-emoji-btn" title="Inserir emoji" data-post-id="${post.id}">😊</button>
+                <button type="button" class="emoji-trigger-btn comment-emoji-btn" title="Inserir emoji" aria-label="Inserir emoji" data-post-id="${post.id}">${SMILE_SVG}</button>
               </div>
-              <button type="submit" class="btn btn-primary btn-sm" style="border-radius: var(--radius-pill); padding: 0.5rem 1.1rem;">
-                Comentar
+              <button type="submit" class="bf-comment-submit">
+                <span>Enviar</span>
               </button>
             </form>
           </div>
@@ -454,6 +550,16 @@ document.addEventListener('DOMContentLoaded', () => {
       .join('');
 
     attachBlogFeedListeners();
+  }
+
+  function applyMovieFilter(movie) {
+    if (!movie || !blogSearchInput) return;
+    blogSearchInput.value = movie;
+    currentBlogSearch = movie;
+    blogSearchClear?.classList.toggle('visible', movie.trim().length > 0);
+    renderBlogFeed();
+    blogfilmFeed?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast(`Filtrando discussões sobre "${movie}"`, 'info');
   }
 
   function attachBlogFeedListeners() {
@@ -474,13 +580,62 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
+    // Alternar comentários (expandir / recolher)
+    blogfilmFeed.querySelectorAll('.btn-toggle-comments').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        if (!id) return;
+        const area = document.getElementById(`comments-${id}`);
+        if (!area) return;
+        if (collapsedComments.has(id)) {
+          collapsedComments.delete(id);
+          area.classList.remove('collapsed');
+        } else {
+          collapsedComments.add(id);
+          area.classList.add('collapsed');
+        }
+      });
+    });
+
+    // Salvar / Bookmark discussão
+    blogfilmFeed.querySelectorAll('.btn-bookmark').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const posts = getBlogPosts();
+        const post = posts.find((p) => p.id === id);
+        if (!post) return;
+
+        post.saved = !post.saved;
+        saveBlogPosts(posts);
+        showToast(post.saved ? 'Discussão salva nos seus favoritos!' : 'Removida das discussões salvas.', 'info');
+        renderBlogFeed();
+      });
+    });
+
+    // Revelar Spoiler
+    blogfilmFeed.querySelectorAll('.spoiler-curtain').forEach((curtain) => {
+      curtain.addEventListener('click', () => {
+        const wrap = curtain.closest('.post-card-content-wrap');
+        wrap?.classList.remove('spoiler-hidden');
+        curtain.remove();
+      });
+    });
+
+    // Filtrar ao clicar na tag do filme no card
+    blogfilmFeed.querySelectorAll('.post-badge-movie[data-filter-movie]').forEach((badge) => {
+      badge.addEventListener('click', () => {
+        const movie = badge.getAttribute('data-filter-movie');
+        if (movie) applyMovieFilter(movie);
+      });
+    });
+
     // Compartilhar
     blogfilmFeed.querySelectorAll('.btn-share').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
         const url = `${window.location.origin}${window.location.pathname}#${id}`;
         navigator.clipboard?.writeText(url).catch(() => {});
-        showToast('🔗 Link da discussão copiado para a área de transferência!', 'success');
+        showToast('Link da discussão copiado para a área de transferência!', 'success');
       });
     });
 
@@ -519,8 +674,9 @@ document.addEventListener('DOMContentLoaded', () => {
           timestamp: 'Agora'
         });
 
+        collapsedComments.delete(postId);
         saveBlogPosts(posts);
-        showToast('💬 Comentário publicado na discussão!', 'success');
+        showToast('Comentário publicado na discussão!', 'success');
         renderBlogFeed();
       });
     });
@@ -549,6 +705,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const category = blogCategorySelect.value;
       const title = blogTitleInput.value.trim();
       const content = blogContentInput.value.trim();
+      const hasSpoiler = Boolean(blogSpoilerCheckbox?.checked);
 
       if (!author || !movie || !title || !content) {
         showToast('Por favor, preencha todos os campos da discussão.', 'warning');
@@ -563,10 +720,12 @@ document.addEventListener('DOMContentLoaded', () => {
         avatarUrl: getAuthorAvatar(author),
         movie,
         category,
+        hasSpoiler,
         title,
         content,
         likes: 1,
         liked: true,
+        saved: false,
         timestamp: 'Agora',
         comments: []
       };
@@ -577,8 +736,10 @@ document.addEventListener('DOMContentLoaded', () => {
       // Limpa formulário
       blogTitleInput.value = '';
       blogContentInput.value = '';
+      if (blogSpoilerCheckbox) blogSpoilerCheckbox.checked = false;
+      if (blogCharCount) blogCharCount.textContent = '0 / 1000';
 
-      showToast('🚀 Seu tópico foi publicado no BlogFilm com sucesso!', 'success');
+      showToast('Seu tópico foi publicado no BlogFilm com sucesso!', 'success');
       renderBlogFeed();
 
       // Rola suavemente até o topo do feed
@@ -599,10 +760,29 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Busca em tempo real
+  // Ordenação do feed
+  if (blogSortSelect) {
+    blogSortSelect.addEventListener('change', (e) => {
+      currentBlogSort = e.target.value || 'recent';
+      renderBlogFeed();
+    });
+  }
+
+  // Busca em tempo real + botão limpar
   if (blogSearchInput) {
     blogSearchInput.addEventListener('input', (e) => {
       currentBlogSearch = e.target.value;
+      blogSearchClear?.classList.toggle('visible', currentBlogSearch.trim().length > 0);
+      renderBlogFeed();
+    });
+  }
+
+  if (blogSearchClear && blogSearchInput) {
+    blogSearchClear.addEventListener('click', () => {
+      blogSearchInput.value = '';
+      currentBlogSearch = '';
+      blogSearchClear.classList.remove('visible');
+      blogSearchInput.focus();
       renderBlogFeed();
     });
   }
@@ -611,13 +791,15 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.trending-item').forEach((item) => {
     item.addEventListener('click', () => {
       const movie = item.getAttribute('data-movie');
-      if (movie && blogSearchInput) {
-        blogSearchInput.value = movie;
-        currentBlogSearch = movie;
-        renderBlogFeed();
-        blogfilmFeed?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        showToast(`🔍 Filtrando discussões sobre "${movie}"`, 'info');
-      }
+      if (movie) applyMovieFilter(movie);
+    });
+  });
+
+  // Tags rápidas na sidebar
+  document.querySelectorAll('.bf-quick-tag[data-quick-tag]').forEach((tagBtn) => {
+    tagBtn.addEventListener('click', () => {
+      const tag = tagBtn.getAttribute('data-quick-tag');
+      if (tag) applyMovieFilter(tag);
     });
   });
 

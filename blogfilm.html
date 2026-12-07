@@ -25,72 +25,83 @@
     rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/blogfilm.css">
 </head>
 
-<body class="dashboard-body">
+<body class="dashboard-body blogfilm-page">
 
   <!-- Cabeçalho do BlogFilm -->
-  <header class="dash-header" id="blog-header">
-    <div class="container dash-header-inner">
-      
-      <!-- Marca DevCine -->
-      <a href="dashboard.html" class="brand-logo" id="brand-logo" title="Voltar para a Página Inicial">
+  <header class="bf-header" id="blog-header">
+    <div class="container bf-header-inner">
+      <a href="dashboard.html" class="brand-logo" id="brand-logo" title="Voltar para o Início">
         <span class="logo-icon">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="2" width="20" height="20" rx="4"></rect>
-            <path d="M7 2v20"></path>
-            <path d="M17 2v20"></path>
-            <path d="M2 12h20"></path>
-            <path d="M2 7h5"></path>
-            <path d="M2 17h5"></path>
-            <path d="M17 17h5"></path>
-            <path d="M17 7h5"></path>
+            <path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"></path>
           </svg>
         </span>
         <span class="logo-text">DEV<span class="highlight">CINE</span></span>
       </a>
 
-      <!-- Navegação Rápida entre Seções -->
-      <nav style="display: flex; align-items: center; gap: 0.65rem;">
-        <a href="dashboard.html" class="nav-chip-btn" style="text-decoration: none; font-size: 0.85rem; padding: 0.45rem 1rem;">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+      <nav class="bf-nav" aria-label="Navegação principal">
+        <a href="dashboard.html" class="bf-nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
           <span>Início</span>
         </a>
-        <a href="dashboard.html" class="nav-chip-btn" style="text-decoration: none; font-size: 0.85rem; padding: 0.45rem 1rem;">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="3"></rect><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"></path></svg>
+        <a href="dashboard.html#catalogo" class="bf-nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="3"></rect><path d="M7 2v20M17 2v20M2 12h20"></path></svg>
           <span>Catálogo</span>
         </a>
-        <a href="blogfilm.html" class="nav-chip-btn active" style="text-decoration: none; font-size: 0.85rem; padding: 0.45rem 1.15rem; border-color: var(--accent-gold); color: var(--accent-gold);">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        <a href="blogfilm.html" class="bf-nav-link active" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
           <span>BlogFilm</span>
         </a>
-        <a href="perfil.html" class="nav-chip-btn" style="text-decoration: none; font-size: 0.85rem; padding: 0.45rem 1rem;">
-          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+        <a href="perfil.html" class="bf-nav-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           <span>Meu Perfil</span>
         </a>
       </nav>
-
     </div>
   </header>
 
-  <!-- Conteúdo Principal do BlogFilm -->
-  <main class="dash-main container" style="padding-top: 2.5rem; padding-bottom: 5rem;">
-    
-    <!-- Banner de Apresentação do BlogFilm -->
-    <div class="spotlight-banner" style="margin-bottom: 2.5rem; padding: 2.5rem 2rem;">
-      <div class="spotlight-content" style="max-width: 760px;">
-        <div class="spotlight-meta-badge">
-          <span class="meta-star">💬</span>
-          <span>Comunidade Aberta • Debates em Tempo Real</span>
+  <main class="container bf-main">
+    <!-- Hero Editorial do BlogFilm -->
+    <section class="bf-hero" aria-label="Apresentação do BlogFilm">
+      <div class="bf-hero-grid">
+        <div>
+          <span class="bf-live-pill">
+            <span class="bf-live-dot" aria-hidden="true"></span>
+            Comunidade Aberta • Debates em Tempo Real
+          </span>
+          <h1 class="bf-hero-title">Blog<span class="gradient-text">Film</span></h1>
+          <p class="bf-hero-desc">
+            O ponto de encontro editorial da DevCine. Compartilhe teorias, publique críticas sem filtros, proteja spoilers e debata cenas marcantes com outros cinéfilos.
+          </p>
+          <div class="bf-hero-actions">
+            <button type="button" class="bf-btn-primary" id="btn-focus-composer">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span>Nova Discussão</span>
+            </button>
+            <a href="#blogfilm-feed" class="bf-btn-ghost">Explorar Feed</a>
+          </div>
         </div>
-        <h1 class="spotlight-title" style="font-size: 2.6rem; margin-bottom: 0.75rem;">
-          Blog<span class="gradient-text">Film</span>
-        </h1>
-        <p class="spotlight-plot" style="font-size: 1rem; line-height: 1.6; color: var(--text-secondary); max-width: 680px;">
-          O espaço para todos os amantes de cinema conversarem. Compartilhe suas teorias, faça críticas sinceras, recomende clássicos e troque comentários diretamente com outros cinéfilos!
-        </p>
+
+        <div class="bf-hero-stats" aria-label="Estatísticas da comunidade">
+          <div class="bf-stat-tile">
+            <strong id="stat-total-topics">0</strong>
+            <span>Tópicos</span>
+          </div>
+          <div class="bf-stat-tile">
+            <strong id="stat-total-comments">0</strong>
+            <span>Comentários</span>
+          </div>
+          <div class="bf-stat-tile">
+            <strong id="stat-active-cinefilos">2.4k</strong>
+            <span>Cinéfilos</span>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
 
     <!-- Layout do BlogFilm: Feed + Sidebar -->
     <div class="blogfilm-layout">
@@ -99,68 +110,124 @@
       <div class="blogfilm-main-col">
         
         <!-- Caixa de Criação de Post -->
-        <div class="glass-panel blogfilm-create-card">
+        <div class="blogfilm-create-card" id="blogfilm-composer">
           <div class="create-card-header">
-            <div class="user-quick-avatar" id="blog-user-avatar">🎬</div>
+            <div class="user-quick-avatar" id="blog-user-avatar"></div>
             <div class="create-card-title-wrap">
-              <h3>Iniciar uma Discussão no BlogFilm</h3>
-              <p>Fale sobre uma cena marcante, teoria ou dê sua opinião sobre um filme</p>
+              <h3>Iniciar uma Discussão</h3>
+              <p>Compartilhe uma análise, teoria de enredo ou recomendação com a comunidade</p>
             </div>
           </div>
 
           <form id="blogfilm-form" class="blogfilm-form">
             <div class="form-row-2">
               <div class="form-group">
-                <label for="blog-author-name">Seu Nome / @Perfil:</label>
+                <label for="blog-author-name">Seu @Perfil</label>
                 <input type="text" id="blog-author-name" class="form-input" placeholder="Ex: @cinefilo_sp" required>
               </div>
               <div class="form-group">
-                <label for="blog-movie-target">Filme ou Série em Pauta:</label>
+                <label for="blog-movie-target">Filme ou Série em Pauta</label>
                 <input type="text" id="blog-movie-target" class="form-input" placeholder="Ex: Interestelar, Duna 2, Matrix..." required>
               </div>
             </div>
 
-            <div class="form-row-2">
-              <div class="form-group">
-                <label for="blog-category">Tipo de Tópico:</label>
-                <select id="blog-category" class="form-input form-select">
-                  <option value="debate">🔥 Debate Aberto</option>
-                  <option value="teoria">🧠 Teoria de Enredo</option>
-                  <option value="critica">⭐ Crítica / Resenha</option>
-                  <option value="recomendacao">🍿 Recomendação</option>
-                </select>
+            <div class="form-group">
+              <label for="blog-category">Categoria do Tópico</label>
+              <div class="bf-cat-selector" id="bf-cat-selector" role="radiogroup" aria-label="Categoria do tópico">
+                <button type="button" class="bf-cat-chip active" data-cat="debate" aria-pressed="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
+                  Debate
+                </button>
+                <button type="button" class="bf-cat-chip" data-cat="teoria" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                  Teoria
+                </button>
+                <button type="button" class="bf-cat-chip" data-cat="critica" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                  Crítica
+                </button>
+                <button type="button" class="bf-cat-chip" data-cat="recomendacao" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+                  Recomendação
+                </button>
               </div>
-              <div class="form-group">
-                <label for="blog-title">Título do Tópico:</label>
-                <input type="text" id="blog-title" class="form-input" placeholder="Ex: O que vocês acharam do desfecho?" required>
-              </div>
+              <select id="blog-category" class="sr-only-select" tabindex="-1" aria-hidden="true">
+                <option value="debate">Debate Aberto</option>
+                <option value="teoria">Teoria de Enredo</option>
+                <option value="critica">Crítica / Resenha</option>
+                <option value="recomendacao">Recomendação</option>
+              </select>
             </div>
 
             <div class="form-group">
-              <label for="blog-content">Mensagem / Sua Opinião:</label>
-              <textarea id="blog-content" class="form-input" rows="3" placeholder="Escreva aqui sua análise, perguntas ou comentários para a comunidade..." required></textarea>
+              <label for="blog-title">Título do Tópico</label>
+              <input type="text" id="blog-title" class="form-input" placeholder="Ex: O que vocês acharam do desfecho?" required>
+            </div>
+
+            <div class="form-group">
+              <label for="blog-content">Sua Análise ou Comentário</label>
+              <textarea id="blog-content" class="form-input" rows="3" maxlength="1000" placeholder="Escreva aqui sua análise, perguntas ou comentários para a comunidade..." required></textarea>
             </div>
 
             <div class="create-card-footer">
-              <span class="community-rules-hint">💡 Seja respeitoso e avise se o post contiver spoilers!</span>
-              <button type="submit" class="btn btn-primary btn-glow" id="btn-publish-blog">
-                <span>Publicar no BlogFilm</span> 🚀
+              <div class="bf-composer-options">
+                <label class="bf-spoiler-toggle">
+                  <input type="checkbox" id="blog-has-spoiler">
+                  <span>Marcar como Spoiler</span>
+                </label>
+                <span class="bf-char-count" id="blog-char-count">0 / 1000</span>
+              </div>
+              <button type="submit" class="bf-btn-primary" id="btn-publish-blog">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                <span>Publicar Tópico</span>
               </button>
             </div>
           </form>
         </div>
 
-        <!-- Barra de Filtros e Busca de Discussões -->
+        <!-- Barra de Filtros, Ordenação e Busca -->
         <div class="blogfilm-toolbar">
-          <div class="blogfilm-filter-pills">
-            <button type="button" class="blog-filter-btn active" data-filter="all">Todos os Tópicos</button>
-            <button type="button" class="blog-filter-btn" data-filter="debate">🔥 Debates</button>
-            <button type="button" class="blog-filter-btn" data-filter="teoria">🧠 Teorias</button>
-            <button type="button" class="blog-filter-btn" data-filter="critica">⭐ Críticas</button>
-            <button type="button" class="blog-filter-btn" data-filter="recomendacao">🍿 Recomendações</button>
+          <div class="bf-toolbar-top">
+            <div class="blogfilm-filter-pills">
+              <button type="button" class="blog-filter-btn active" data-filter="all">Todos</button>
+              <button type="button" class="blog-filter-btn" data-filter="debate">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
+                Debates
+              </button>
+              <button type="button" class="blog-filter-btn" data-filter="teoria">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                Teorias
+              </button>
+              <button type="button" class="blog-filter-btn" data-filter="critica">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                Críticas
+              </button>
+              <button type="button" class="blog-filter-btn" data-filter="recomendacao">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+                Recomendações
+              </button>
+              <button type="button" class="blog-filter-btn" data-filter="saved">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+                Salvos
+              </button>
+            </div>
           </div>
-          <div class="blogfilm-search-wrap">
-            <input type="text" id="blog-search-input" class="blog-search-input" placeholder="Buscar por filme ou palavra...">
+
+          <div class="bf-toolbar-bottom">
+            <div class="blogfilm-search-wrap">
+              <svg class="bf-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="blog-search-input" class="blog-search-input" placeholder="Buscar por filme, autor ou palavra-chave...">
+              <button type="button" id="bf-search-clear" class="bf-search-clear" aria-label="Limpar busca">&times;</button>
+            </div>
+
+            <select id="blog-sort-select" class="bf-sort-select" aria-label="Ordenar discussões">
+              <option value="recent">Mais Recentes</option>
+              <option value="likes">Mais Curtidos</option>
+              <option value="comments">Mais Comentados</option>
+            </select>
           </div>
         </div>
 
@@ -171,67 +238,68 @@
 
       </div>
 
-      <!-- Coluna Lateral: Destaques & Estatísticas da Comunidade -->
+      <!-- Coluna Lateral: Destaques & Atalhos -->
       <aside class="blogfilm-sidebar">
-        
-        <!-- Filmes Mais Debatidos Hoje -->
-        <div class="glass-panel blog-sidebar-card">
+        <div class="blog-sidebar-card">
           <div class="sidebar-card-header">
-            <span class="sidebar-badge-fire">🔥</span>
-            <h4>Mais Comentados</h4>
+            <span class="sidebar-icon-pill" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+            </span>
+            <h4>Em Alta na Comunidade</h4>
           </div>
           <ul class="trending-movies-list" id="trending-movies-list">
             <li class="trending-item" data-movie="Interestelar">
-              <span class="trending-rank">1</span>
+              <span class="trending-rank">01</span>
               <div class="trending-info">
                 <strong>Interestelar</strong>
-                <small>48 cinéfilos comentando</small>
+                <small>48 cinéfilos debatendo</small>
               </div>
               <span class="trending-tag">Sci-Fi</span>
             </li>
             <li class="trending-item" data-movie="Duna: Parte 2">
-              <span class="trending-rank">2</span>
+              <span class="trending-rank">02</span>
               <div class="trending-info">
                 <strong>Duna: Parte 2</strong>
-                <small>35 cinéfilos comentando</small>
+                <small>35 cinéfilos debatendo</small>
               </div>
               <span class="trending-tag">Épico</span>
             </li>
             <li class="trending-item" data-movie="Se7en">
-              <span class="trending-rank">3</span>
+              <span class="trending-rank">03</span>
               <div class="trending-info">
                 <strong>Se7en: Os Sete Crimes</strong>
-                <small>29 cinéfilos comentando</small>
+                <small>29 cinéfilos debatendo</small>
               </div>
               <span class="trending-tag">Suspense</span>
             </li>
             <li class="trending-item" data-movie="Oppenheimer">
-              <span class="trending-rank">4</span>
+              <span class="trending-rank">04</span>
               <div class="trending-info">
                 <strong>Oppenheimer</strong>
-                <small>21 cinéfilos comentando</small>
+                <small>21 cinéfilos debatendo</small>
               </div>
               <span class="trending-tag">Histórico</span>
             </li>
           </ul>
         </div>
 
-        <!-- Sobre o BlogFilm & Estatísticas da Comunidade -->
-        <div class="glass-panel blog-sidebar-card">
+        <div class="blog-sidebar-card">
           <div class="sidebar-card-header">
-            <span class="sidebar-badge-fire">✨</span>
+            <span class="sidebar-icon-pill" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            </span>
             <h4>Sobre o BlogFilm</h4>
           </div>
           <p class="sidebar-desc-text">
-            O <strong>BlogFilm</strong> é o coração comunitário do DevCine. Converse com cinéfilos do mundo todo, monte debates sobre finais de filmes e descubra recomendações que você nunca encontraria em algoritmos comuns.
+            O <strong>BlogFilm</strong> é o espaço comunitário do DevCine. Crie debates, proteja finais com aviso de spoiler e descubra recomendações curadas por quem realmente ama cinema.
           </p>
-          <div class="community-stats-box">
-            <div><strong id="stat-total-topics">0</strong><span>Tópicos</span></div>
-            <div><strong id="stat-total-comments">0</strong><span>Comentários</span></div>
-            <div><strong id="stat-active-cinefilos">2.4k</strong><span>Cinéfilos</span></div>
+          <div class="bf-quick-tags" aria-label="Filtros rápidos por filme">
+            <button type="button" class="bf-quick-tag" data-quick-tag="Interestelar">#Interestelar</button>
+            <button type="button" class="bf-quick-tag" data-quick-tag="Duna">#Duna2</button>
+            <button type="button" class="bf-quick-tag" data-quick-tag="Se7en">#Se7en</button>
+            <button type="button" class="bf-quick-tag" data-quick-tag="Oppenheimer">#Oppenheimer</button>
           </div>
         </div>
-
       </aside>
 
     </div>
