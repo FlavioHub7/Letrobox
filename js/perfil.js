@@ -57,6 +57,66 @@ document.addEventListener('DOMContentLoaded', async () => {
   const perfilAvatarDisplay = document.getElementById('perfil-avatar-display');
   const perfilAvatarInitial = document.getElementById('perfil-avatar-initial');
   const perfilAvatarImg = document.getElementById('perfil-avatar-img');
+
+  // Lightbox para visualizar foto de perfil ampliada ao clicar no avatar
+  function openPerfilAvatarLightbox() {
+    const existing = document.getElementById('avatar-lightbox-modal');
+    if (existing) existing.remove();
+
+    const imgSrc = (perfilAvatarImg && !perfilAvatarImg.classList.contains('hidden') && perfilAvatarImg.getAttribute('src'))
+      || headerAvatarBadge?.querySelector('img')?.getAttribute('src')
+      || '';
+    const fallbackText = (perfilAvatarInitial?.textContent || cleanHandle.charAt(0) || 'F').trim().toUpperCase();
+    const displayHandle = currentUser.username.startsWith('@') ? currentUser.username : `@${currentUser.username}`;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'avatar-lightbox-modal';
+    overlay.className = 'avatar-lightbox-backdrop';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', `Foto de perfil de ${displayHandle}`);
+
+    overlay.innerHTML = `
+      <div class="avatar-lightbox-dialog">
+        <button type="button" class="avatar-lightbox-close" aria-label="Fechar visualização">&times;</button>
+        <div class="avatar-lightbox-frame">
+          ${imgSrc
+            ? `<img src="${imgSrc}" alt="Foto de perfil de ${displayHandle}">`
+            : `<span class="avatar-lightbox-initial">${fallbackText}</span>`}
+        </div>
+        <h3 class="avatar-lightbox-user">${displayHandle}</h3>
+        <div class="avatar-lightbox-actions">
+          <button type="button" class="avatar-lightbox-btn" data-close-lightbox>Fechar</button>
+        </div>
+      </div>
+    `;
+
+    const closeModal = () => {
+      overlay.remove();
+      document.removeEventListener('keydown', onEsc);
+    };
+    const onEsc = (ev) => {
+      if (ev.key === 'Escape') closeModal();
+    };
+    overlay.addEventListener('click', (ev) => {
+      if (ev.target === overlay || ev.target.closest('.avatar-lightbox-close') || ev.target.closest('[data-close-lightbox]')) {
+        closeModal();
+      }
+    });
+    document.addEventListener('keydown', onEsc);
+    document.body.appendChild(overlay);
+  }
+
+  [headerAvatarBadge, perfilAvatarDisplay].forEach((el) => {
+    if (!el) return;
+    el.classList.add('avatar-clickable');
+    el.setAttribute('title', 'Clique para abrir a foto de perfil');
+    el.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openPerfilAvatarLightbox();
+    });
+  });
   const heroDisplayName = document.getElementById('hero-display-name');
   const heroBadge = document.getElementById('hero-badge');
   const heroHandle = document.getElementById('hero-handle');

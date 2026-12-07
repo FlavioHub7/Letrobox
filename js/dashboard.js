@@ -204,11 +204,78 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Lightbox para visualizar foto de perfil ampliada ao clicar no avatar
+  function openUserAvatarLightbox() {
+    const existing = document.getElementById('avatar-lightbox-modal');
+    if (existing) existing.remove();
+
+    const imgEl = userAvatarBadgeEl?.querySelector('img');
+    const imgSrc = imgEl?.getAttribute('src') || '';
+    const fallbackText = (userAvatarBadgeEl?.textContent || currentUser.username.replace('@', '').charAt(0) || 'F').trim();
+    const displayHandle = currentUser.username.startsWith('@') ? currentUser.username : `@${currentUser.username}`;
+
+    const overlay = document.createElement('div');
+    overlay.id = 'avatar-lightbox-modal';
+    overlay.className = 'avatar-lightbox-backdrop';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', `Foto de perfil de ${displayHandle}`);
+
+    overlay.innerHTML = `
+      <div class="avatar-lightbox-dialog">
+        <button type="button" class="avatar-lightbox-close" aria-label="Fechar visualização">&times;</button>
+        <div class="avatar-lightbox-frame">
+          ${imgSrc
+            ? `<img src="${imgSrc}" alt="Foto de perfil de ${displayHandle}">`
+            : `<span class="avatar-lightbox-initial">${fallbackText}</span>`}
+        </div>
+        <h3 class="avatar-lightbox-user">${displayHandle}</h3>
+        <div class="avatar-lightbox-actions">
+          <a href="perfil.html" class="avatar-lightbox-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            <span>${imgSrc ? 'Alterar Foto' : 'Adicionar Foto'}</span>
+          </a>
+          <button type="button" class="avatar-lightbox-btn" data-close-lightbox>Fechar</button>
+        </div>
+      </div>
+    `;
+
+    const closeModal = () => {
+      overlay.remove();
+      document.removeEventListener('keydown', onEsc);
+    };
+
+    const onEsc = (ev) => {
+      if (ev.key === 'Escape') closeModal();
+    };
+
+    overlay.addEventListener('click', (ev) => {
+      if (ev.target === overlay || ev.target.closest('.avatar-lightbox-close') || ev.target.closest('[data-close-lightbox]')) {
+        closeModal();
+      }
+    });
+
+    document.addEventListener('keydown', onEsc);
+    document.body.appendChild(overlay);
+  }
+
+  if (userAvatarBadgeEl) {
+    userAvatarBadgeEl.classList.add('avatar-clickable');
+    userAvatarBadgeEl.setAttribute('title', 'Clique para abrir a foto de perfil');
+    userAvatarBadgeEl.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      profileDropdown?.classList.add('hidden');
+      openUserAvatarLightbox();
+    });
+  }
+
   // Dropdown de Perfil
   const profileBtn = document.getElementById('profile-btn');
   const profileDropdown = document.getElementById('profile-dropdown');
   if (profileBtn && profileDropdown) {
     profileBtn.addEventListener('click', (e) => {
+      if (userAvatarBadgeEl && userAvatarBadgeEl.contains(e.target)) return;
       e.stopPropagation();
       profileDropdown.classList.toggle('hidden');
     });
