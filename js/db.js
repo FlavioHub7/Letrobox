@@ -1,10 +1,24 @@
-import { createClient } from '@supabase/supabase-js';
+// ==========================================================================
+// Configuração da API REST DevCine (Node.js + MySQL no Easypanel)
+// Lê VITE_API_URL do .env (fallback para localStorage quando offline)
+// ==========================================================================
+const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
-// Configuração do Supabase do Projeto Letrobox (lê de .env com fallback seguro)
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || "https://bgvdttqkvuymtfvypvew.supabase.co";
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "sb_secret_XwsHLnn2BSaEg4-muZlwxA_OjeqDlCM";
+async function apiRequest(path, options = {}) {
+  if (!API_URL) throw new Error('VITE_API_URL não configurada');
+  const res = await fetch(`${API_URL}${path}`, {
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    ...options
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`API ${res.status}: ${errText || res.statusText}`);
+  }
+  return res.json();
+}
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// Mantido apenas como stub para compatibilidade caso algum módulo importe
+export const supabase = null;
 
 // Lista de usernames e e-mails reconhecidos como Super Admin
 export const SUPER_ADMIN_LIST = [
@@ -231,13 +245,16 @@ export async function registerUserAccount({ username, email, password }) {
   localStorage.setItem('lexcine_users_db', JSON.stringify(accounts));
 
   try {
-    await supabase.from('user_profiles').upsert({
-      username: cleanUser,
-      email: cleanEmail,
-      role: isSuperAdmin(cleanUser) || isSuperAdmin(cleanEmail) ? 'super_admin' : 'user'
-    }, { onConflict: 'username' });
+    await apiRequest('/api/profiles', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: cleanUser,
+        email: cleanEmail,
+        role: isSuperAdmin(cleanUser) || isSuperAdmin(cleanEmail) ? 'super_admin' : 'user'
+      })
+    });
   } catch (err) {
-    console.warn('[Supabase fallback] Perfil salvo no LocalStorage:', err);
+    console.warn('[API MySQL fallback] Perfil salvo no LocalStorage:', err.message);
   }
 
   return { success: true, user: accounts[userKey] };
@@ -265,12 +282,7 @@ export async function getUserProfile(username) {
   let profile = foundKey ? { ...accounts[foundKey] } : null;
 
   try {
-    const { data } = await supabase
-      .from('user_profiles')
-      .select('*')
-      .eq('username', clean)
-      .maybeSingle();
-
+    const data = await apiRequest(`/api/profiles/${encodeURIComponent(clean)}`);
     if (data) {
       profile = { ...(profile || {}), ...data };
     }
@@ -335,17 +347,20 @@ export async function updateUserProfile(username, profileData = {}) {
   } catch (e) {}
 
   try {
-    await supabase.from('user_profiles').upsert({
-      username: clean,
-      display_name: accounts[userKey].displayName,
-      age: accounts[userKey].age ? parseInt(accounts[userKey].age, 10) : null,
-      bio: accounts[userKey].bio,
-      favorite_movies: accounts[userKey].favoriteMovies,
-      avatar_url: accounts[userKey].avatarUrl,
-      updated_at: new Date().toISOString()
-    }, { onConflict: 'username' });
+    await apiRequest('/api/profiles', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: clean,
+        display_name: accounts[userKey].displayName,
+        age: accounts[userKey].age ? parseInt(accounts[userKey].age, 10) : null,
+        bio: accounts[userKey].bio,
+        favorite_movies: accounts[userKey].favoriteMovies,
+        avatar_url: accounts[userKey].avatarUrl,
+        banner_url: accounts[userKey].bannerUrl
+      })
+    });
   } catch (err) {
-    console.warn('[Supabase fallback] Perfil atualizado no LocalStorage:', err.message);
+    console.warn('[API MySQL fallback] Perfil atualizado no LocalStorage:', err.message);
   }
 
   return { success: true, user: accounts[userKey] };
@@ -426,16 +441,13 @@ export async function upsertUserProfile(profile) {
   };
 
   try {
-    const { data, error } = await supabase
-      .from('user_profiles')
-      .upsert(payload, { onConflict: 'username' })
-      .select()
-      .single();
-
-    if (error) throw error;
+    const data = await apiRequest('/api/profiles', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
     return data;
   } catch (err) {
-    console.warn("[Supabase fallback] Salvando perfil localmente:", err.message);
+    console.warn("[API MySQL fallback] Salvando perfil localmente:", err.message);
     localStorage.setItem('lexcine_user', JSON.stringify(profile));
     return profile;
   }
@@ -446,15 +458,10 @@ export async function upsertUserProfile(profile) {
  */
 export async function getAllUserProfiles() {
   try {
-    const { data, error } = await supabase
-      .from('user_profiles')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
+    const data = await apiRequest('/api/profiles');
     return data || [];
   } catch (err) {
-    console.warn("[Supabase fallback] Erro ao buscar todos os perfis:", err.message);
+    console.warn("[API MySQL fallback] Erro ao buscar todos os perfis:", err.message);
     return [];
   }
 }
@@ -468,16 +475,10 @@ export async function getAllUserProfiles() {
  */
 export async function getMovieReviews(movieId) {
   try {
-    const { data, error } = await supabase
-      .from('user_reviews')
-      .select('*')
-      .eq('movie_id', String(movieId))
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
+    const data = await apiRequest(`/api/reviews?movieId=${encodeURIComponent(String(movieId))}`);
     return data || [];
   } catch (err) {
-    console.warn(`[Supabase fallback] Buscando reviews locais para filme ${movieId}:`, err.message);
+    console.warn(`[API MySQL fallback] Buscando reviews locais para filme ${movieId}:`, err.message);
     const all = JSON.parse(localStorage.getItem('lexcine_reviews') || '{}');
     return all[movieId] || [];
   }
@@ -488,16 +489,10 @@ export async function getMovieReviews(movieId) {
  */
 export async function getUserReviews(username) {
   try {
-    const { data, error } = await supabase
-      .from('user_reviews')
-      .select('*')
-      .eq('username', username)
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
+    const data = await apiRequest(`/api/reviews?username=${encodeURIComponent(username)}`);
     return data || [];
   } catch (err) {
-    console.warn(`[Supabase fallback] Buscando reviews do usuário ${username}:`, err.message);
+    console.warn(`[API MySQL fallback] Buscando reviews do usuário ${username}:`, err.message);
     const all = JSON.parse(localStorage.getItem('lexcine_reviews') || '{}');
     const userReviews = [];
     Object.values(all).forEach(movieRevList => {
@@ -516,15 +511,10 @@ export async function getUserReviews(username) {
  */
 export async function getAllReviews() {
   try {
-    const { data, error } = await supabase
-      .from('user_reviews')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
+    const data = await apiRequest('/api/reviews');
     return data || [];
   } catch (err) {
-    console.warn("[Supabase fallback] Buscando todas as reviews no localStorage:", err.message);
+    console.warn("[API MySQL fallback] Buscando todas as reviews no localStorage:", err.message);
     const all = JSON.parse(localStorage.getItem('lexcine_reviews') || '{}');
     const list = [];
     Object.values(all).forEach(revs => {
@@ -548,16 +538,13 @@ export async function saveReview({ username, movieId, rating, reviewText, movieT
   };
 
   try {
-    const { data, error } = await supabase
-      .from('user_reviews')
-      .insert([reviewPayload])
-      .select()
-      .single();
-
-    if (error) throw error;
+    const data = await apiRequest('/api/reviews', {
+      method: 'POST',
+      body: JSON.stringify(reviewPayload)
+    });
     return data;
   } catch (err) {
-    console.warn("[Supabase fallback] Salvando review localmente:", err.message);
+    console.warn("[API MySQL fallback] Salvando review localmente:", err.message);
     const all = JSON.parse(localStorage.getItem('lexcine_reviews') || '{}');
     if (!all[movieId]) all[movieId] = [];
     const newLocalReview = {
@@ -576,15 +563,10 @@ export async function saveReview({ username, movieId, rating, reviewText, movieT
  */
 export async function deleteReview(reviewId) {
   try {
-    const { error } = await supabase
-      .from('user_reviews')
-      .delete()
-      .eq('id', reviewId);
-
-    if (error) throw error;
+    await apiRequest(`/api/reviews/${encodeURIComponent(reviewId)}`, { method: 'DELETE' });
     return true;
   } catch (err) {
-    console.warn(`[Supabase fallback] Excluindo review local ${reviewId}:`, err.message);
+    console.warn(`[API MySQL fallback] Excluindo review local ${reviewId}:`, err.message);
     const all = JSON.parse(localStorage.getItem('lexcine_reviews') || '{}');
     let removed = false;
     Object.keys(all).forEach(mId => {
@@ -614,16 +596,10 @@ export async function deleteReviewAsAdmin(reviewId) {
  */
 export async function getUserFavorites(username) {
   try {
-    const { data, error } = await supabase
-      .from('user_favorites')
-      .select('*')
-      .eq('username', username)
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
+    const data = await apiRequest(`/api/favorites/${encodeURIComponent(username)}`);
     return data || [];
   } catch (err) {
-    console.warn(`[Supabase fallback] Erro ao buscar favoritos de ${username}:`, err.message);
+    console.warn(`[API MySQL fallback] Erro ao buscar favoritos de ${username}:`, err.message);
     return JSON.parse(localStorage.getItem('lexcine_favorites') || '[]');
   }
 }
@@ -641,16 +617,13 @@ export async function addFavorite(username, movie) {
   };
 
   try {
-    const { data, error } = await supabase
-      .from('user_favorites')
-      .upsert(payload, { onConflict: 'username,movie_id' })
-      .select()
-      .single();
-
-    if (error) throw error;
+    const data = await apiRequest('/api/favorites', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
     return data;
   } catch (err) {
-    console.warn("[Supabase fallback] Salvando favorito localmente:", err.message);
+    console.warn("[API MySQL fallback] Salvando favorito localmente:", err.message);
     const favs = JSON.parse(localStorage.getItem('lexcine_favorites') || '[]');
     if (!favs.some(f => String(f.id || f.movie_id) === String(movie.id))) {
       favs.push(movie);
@@ -665,16 +638,12 @@ export async function addFavorite(username, movie) {
  */
 export async function removeFavorite(username, movieId) {
   try {
-    const { error } = await supabase
-      .from('user_favorites')
-      .delete()
-      .eq('username', username)
-      .eq('movie_id', String(movieId));
-
-    if (error) throw error;
+    await apiRequest(`/api/favorites/${encodeURIComponent(username)}/${encodeURIComponent(String(movieId))}`, {
+      method: 'DELETE'
+    });
     return true;
   } catch (err) {
-    console.warn(`[Supabase fallback] Removendo favorito local ${movieId}:`, err.message);
+    console.warn(`[API MySQL fallback] Removendo favorito local ${movieId}:`, err.message);
     let favs = JSON.parse(localStorage.getItem('lexcine_favorites') || '[]');
     favs = favs.filter(f => String(f.id || f.movie_id) !== String(movieId));
     localStorage.setItem('lexcine_favorites', JSON.stringify(favs));
@@ -691,16 +660,10 @@ export async function removeFavorite(username, movieId) {
  */
 export async function getChatMessages(user1, user2) {
   try {
-    const { data, error } = await supabase
-      .from('chat_messages')
-      .select('*')
-      .or(`and(sender_username.eq.${user1},receiver_username.eq.${user2}),and(sender_username.eq.${user2},receiver_username.eq.${user1})`)
-      .order('created_at', { ascending: true });
-
-    if (error) throw error;
+    const data = await apiRequest(`/api/chat?user1=${encodeURIComponent(user1)}&user2=${encodeURIComponent(user2)}`);
     return data || [];
   } catch (err) {
-    console.warn("[Supabase fallback] Buscando mensagens de chat do localStorage:", err.message);
+    console.warn("[API MySQL fallback] Buscando mensagens de chat do localStorage:", err.message);
     const allChats = JSON.parse(localStorage.getItem('lexcine_chat_messages') || '{}');
     const chatKey = [user1, user2].sort().join('_');
     return allChats[chatKey] || [];
@@ -718,16 +681,13 @@ export async function sendChatMessage({ senderUsername, receiverUsername, messag
   };
 
   try {
-    const { data, error } = await supabase
-      .from('chat_messages')
-      .insert([payload])
-      .select()
-      .single();
-
-    if (error) throw error;
+    const data = await apiRequest('/api/chat', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
     return data;
   } catch (err) {
-    console.warn("[Supabase fallback] Enviando mensagem via localStorage:", err.message);
+    console.warn("[API MySQL fallback] Enviando mensagem via localStorage:", err.message);
     const allChats = JSON.parse(localStorage.getItem('lexcine_chat_messages') || '{}');
     const chatKey = [senderUsername, receiverUsername].sort().join('_');
     if (!allChats[chatKey]) allChats[chatKey] = [];
@@ -747,15 +707,10 @@ export async function sendChatMessage({ senderUsername, receiverUsername, messag
  */
 export async function getAllSystemMessages() {
   try {
-    const { data, error } = await supabase
-      .from('chat_messages')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
+    const data = await apiRequest('/api/chat');
     return data || [];
   } catch (err) {
-    console.warn("[Supabase fallback] Erro ao carregar mensagens do sistema:", err.message);
+    console.warn("[API MySQL fallback] Erro ao carregar mensagens do sistema:", err.message);
     const allChats = JSON.parse(localStorage.getItem('lexcine_chat_messages') || '{}');
     const allMsgs = [];
     Object.values(allChats).forEach(chatList => {
@@ -770,15 +725,10 @@ export async function getAllSystemMessages() {
  */
 export async function deleteChatMessageAsAdmin(messageId) {
   try {
-    const { error } = await supabase
-      .from('chat_messages')
-      .delete()
-      .eq('id', messageId);
-
-    if (error) throw error;
+    await apiRequest(`/api/chat/${encodeURIComponent(messageId)}`, { method: 'DELETE' });
     return true;
   } catch (err) {
-    console.warn(`[Supabase fallback] Deletando mensagem de chat ${messageId}:`, err.message);
+    console.warn(`[API MySQL fallback] Deletando mensagem de chat ${messageId}:`, err.message);
     const allChats = JSON.parse(localStorage.getItem('lexcine_chat_messages') || '{}');
     Object.keys(allChats).forEach(key => {
       allChats[key] = allChats[key].filter(m => m.id != messageId);
@@ -797,15 +747,10 @@ export async function deleteChatMessageAsAdmin(messageId) {
  */
 export async function getBlogPosts() {
   try {
-    const { data, error } = await supabase
-      .from('blog_posts')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
+    const data = await apiRequest('/api/blog');
     return data || [];
   } catch (err) {
-    console.warn("[Supabase fallback] Carregando posts do blog via localStorage:", err.message);
+    console.warn("[API MySQL fallback] Carregando posts do blog via localStorage:", err.message);
     return JSON.parse(localStorage.getItem('lexcine_blog_posts') || '[]');
   }
 }
@@ -824,16 +769,13 @@ export async function createBlogPost(postData) {
   };
 
   try {
-    const { data, error } = await supabase
-      .from('blog_posts')
-      .insert([payload])
-      .select()
-      .single();
-
-    if (error) throw error;
+    const data = await apiRequest('/api/blog', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
     return data;
   } catch (err) {
-    console.warn("[Supabase fallback] Criando post do blog localmente:", err.message);
+    console.warn("[API MySQL fallback] Criando post do blog localmente:", err.message);
     const posts = JSON.parse(localStorage.getItem('lexcine_blog_posts') || '[]');
     const newPost = {
       id: Date.now(),
@@ -853,15 +795,10 @@ export async function createBlogPost(postData) {
  */
 export async function deleteBlogPost(postId) {
   try {
-    const { error } = await supabase
-      .from('blog_posts')
-      .delete()
-      .eq('id', postId);
-
-    if (error) throw error;
+    await apiRequest(`/api/blog/${encodeURIComponent(postId)}`, { method: 'DELETE' });
     return true;
   } catch (err) {
-    console.warn(`[Supabase fallback] Deletando post do blog ${postId}:`, err.message);
+    console.warn(`[API MySQL fallback] Deletando post do blog ${postId}:`, err.message);
     let posts = JSON.parse(localStorage.getItem('lexcine_blog_posts') || '[]');
     posts = posts.filter(p => p.id != postId);
     localStorage.setItem('lexcine_blog_posts', JSON.stringify(posts));
@@ -870,22 +807,31 @@ export async function deleteBlogPost(postId) {
 }
 
 /* ==========================================================================
-   REAL-TIME SUBSCRIPTIONS (Opcional - Notificações em Tempo Real)
+   REAL-TIME SUBSCRIPTIONS (Polling leve na API MySQL)
    ========================================================================== */
 
 /**
- * Assina atualizações em tempo real para o chat de um usuário
+ * Assina atualizações periódicas para o chat de um usuário
  */
 export function subscribeToChat(username, onNewMessage) {
-  return supabase
-    .channel('public:chat_messages')
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, payload => {
-      const msg = payload.new;
-      if (msg.receiver_username === username || msg.sender_username === username) {
-        onNewMessage(msg);
+  let lastSeenId = 0;
+  const intervalId = setInterval(async () => {
+    try {
+      const msgs = await apiRequest('/api/chat');
+      if (!Array.isArray(msgs)) return;
+      const relevant = msgs.filter(
+        (m) => (m.receiver_username === username || m.sender_username === username) && Number(m.id) > lastSeenId
+      );
+      if (relevant.length > 0) {
+        lastSeenId = Math.max(...relevant.map((m) => Number(m.id) || 0));
+        relevant.forEach((m) => onNewMessage(m));
       }
-    })
-    .subscribe();
+    } catch (_) {}
+  }, 4000);
+
+  return {
+    unsubscribe: () => clearInterval(intervalId)
+  };
 }
 
 /* ==========================================================================
@@ -902,38 +848,33 @@ function getCleanHandle(username) {
 }
 
 /**
- * Sincroniza a carteira digital do usuário com o Supabase (grava na nuvem)
+ * Sincroniza a carteira digital do usuário com o banco MySQL (grava na nuvem)
  */
 export async function syncWalletToSupabase(username, wallet) {
   if (!username || !wallet) return;
   const clean = getCleanHandle(username);
   try {
-    await supabase.from('user_wallets').upsert({
-      username: clean,
-      balance: Number(wallet.balance) || 0,
-      transactions: Array.isArray(wallet.transactions) ? wallet.transactions.slice(0, 50) : [],
-      updated_at: new Date().toISOString()
-    }, { onConflict: 'username' });
-  } catch (_) {
-    // Falha silenciosa caso a tabela ainda não exista no Supabase
-  }
+    await apiRequest('/api/wallets', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: clean,
+        balance: Number(wallet.balance) || 0,
+        transactions: Array.isArray(wallet.transactions) ? wallet.transactions.slice(0, 50) : []
+      })
+    });
+  } catch (_) {}
 }
 
 /**
- * Baixa e sincroniza a carteira digital do usuário a partir do Supabase
+ * Baixa e sincroniza a carteira digital do usuário a partir do banco MySQL
  */
 export async function syncWalletFromSupabase(username) {
   if (!username) return null;
   const clean = getCleanHandle(username);
   const key = `lexcine_wallet_${clean}`;
   try {
-    const { data, error } = await supabase
-      .from('user_wallets')
-      .select('*')
-      .eq('username', clean)
-      .maybeSingle();
-
-    if (data && !error && data.balance !== undefined) {
+    const data = await apiRequest(`/api/wallets/${encodeURIComponent(clean)}`);
+    if (data && data.balance !== undefined) {
       const cloudWallet = {
         balance: Number(data.balance),
         currency: 'BRL',
@@ -947,42 +888,38 @@ export async function syncWalletFromSupabase(username) {
 }
 
 /**
- * Sincroniza uma locação individual para o Supabase (grava na nuvem)
+ * Sincroniza uma locação individual para o banco MySQL (grava na nuvem)
  */
 export async function syncRentalToSupabase(rental) {
   if (!rental || !rental.id) return;
   try {
-    await supabase.from('user_rentals').upsert({
-      id: String(rental.id),
-      username: getCleanHandle(rental.username || rental.userHandle),
-      imdb_id: String(rental.imdb_id || rental.imdbID || ''),
-      title: String(rental.title || 'Filme sem título'),
-      poster: String(rental.poster || ''),
-      price: Number(rental.price) || DEFAULT_RENTAL_PRICE,
-      rented_at: rental.rented_at || new Date().toISOString(),
-      expires_at: rental.expires_at || new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
-      status: rental.status || 'active'
-    }, { onConflict: 'id' });
-  } catch (_) {
-    // Falha silenciosa caso a tabela ainda não exista no Supabase
-  }
+    await apiRequest('/api/rentals', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: String(rental.id),
+        username: getCleanHandle(rental.username || rental.userHandle),
+        imdb_id: String(rental.imdb_id || rental.imdbID || ''),
+        title: String(rental.title || 'Filme sem título'),
+        poster: String(rental.poster || ''),
+        price: Number(rental.price) || DEFAULT_RENTAL_PRICE,
+        rented_at: rental.rented_at || new Date().toISOString(),
+        expires_at: rental.expires_at || new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
+        status: rental.status || 'active'
+      })
+    });
+  } catch (_) {}
 }
 
 /**
- * Baixa e sincroniza todas as locações do usuário a partir do Supabase
+ * Baixa e sincroniza todas as locações do usuário a partir do banco MySQL
  */
 export async function syncRentalsFromSupabase(username) {
   if (!username) return [];
   const clean = getCleanHandle(username);
   const key = `lexcine_rentals_${clean}`;
   try {
-    const { data, error } = await supabase
-      .from('user_rentals')
-      .select('*')
-      .eq('username', clean)
-      .order('rented_at', { ascending: false });
-
-    if (data && !error && Array.isArray(data) && data.length > 0) {
+    const data = await apiRequest(`/api/rentals/${encodeURIComponent(clean)}`);
+    if (Array.isArray(data) && data.length > 0) {
       let localRentals = [];
       try {
         localRentals = JSON.parse(localStorage.getItem(key)) || [];
