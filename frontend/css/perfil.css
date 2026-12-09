@@ -1671,3 +1671,379 @@ label.opt-label {
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   MEU PERFIL — REDESIGN ULTRA-MODERNO (CIMENTO QUEIMADO GLASS & MODO CLARO)
+   ========================================================================== */
+.perfil-hero-card {
+  border-radius: 26px !important;
+  background:
+    radial-gradient(110% 80% at 100% 0%, rgba(214, 211, 209, 0.08) 0%, transparent 55%),
+    linear-gradient(165deg, rgba(36, 33, 31, 0.86) 0%, rgba(20, 19, 18, 0.94) 100%) !important;
+  border: 1px solid rgba(214, 211, 209, 0.14) !important;
+  box-shadow:
+    0 28px 65px -20px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  backdrop-filter: blur(26px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(140%) !important;
+  margin-bottom: 1.75rem !important;
+}
+
+.perfil-hero-banner {
+  height: 210px !important;
+  background:
+    radial-gradient(90% 120% at 15% 15%, rgba(214, 211, 209, 0.16) 0%, transparent 55%),
+    radial-gradient(80% 100% at 85% 90%, rgba(120, 113, 108, 0.22) 0%, transparent 55%),
+    linear-gradient(135deg, #292524 0%, #1c1917 50%, #141312 100%) !important;
+}
+
+.perfil-banner-overlay {
+  background: linear-gradient(to bottom, rgba(17, 16, 16, 0.12) 0%, rgba(20, 19, 18, 0.92) 100%) !important;
+}
+
+.btn-edit-banner-overlay {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  padding: 0.48rem 0.95rem !important;
+  border-radius: 999px !important;
+  background: rgba(20, 19, 18, 0.72) !important;
+  border: 1px solid rgba(214, 211, 209, 0.22) !important;
+  color: #f5f5f4 !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  backdrop-filter: blur(14px) !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-edit-banner-overlay:hover {
+  background: rgba(231, 229, 228, 0.94) !important;
+  color: #141312 !important;
+  border-color: transparent !important;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45) !important;
+}
+
+.perfil-hero-content {
+  padding: 0 2.25rem 2rem !important;
+  margin-top: -62px !important;
+  gap: 1.75rem !important;
+}
+
+.perfil-avatar-main {
+  width: 122px !important;
+  height: 122px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, #3f3b38, #1c1917) !important;
+  border: 4px solid #181716 !important;
+  box-shadow: 0 0 0 1px rgba(214, 211, 209, 0.28), 0 16px 36px rgba(0, 0, 0, 0.7) !important;
+  color: #f5f5f4 !important;
+}
+
+.perfil-avatar-edit-btn {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 50% !important;
+  background: #292524 !important;
+  border: 2px solid #181716 !important;
+  color: #f5f5f4 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55) !important;
+  transition: all 0.2s ease !important;
+}
+
+.perfil-avatar-edit-btn:hover {
+  background: #e7e5e4 !important;
+  color: #141312 !important;
+  transform: scale(1.08);
+}
+
+.perfil-display-name {
+  font-family: var(--font-heading);
+  font-size: clamp(1.55rem, 3vw, 2.05rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em;
+  color: #fafaf9 !important;
+}
+
+.perfil-badge {
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  font-size: 0.7rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em;
+  background: rgba(214, 211, 209, 0.14) !important;
+  border: 1px solid rgba(214, 211, 209, 0.3) !important;
+  color: #f5f5f4 !important;
+}
+
+.perfil-handle {
+  color: #e7e5e4 !important;
+  font-weight: 600 !important;
+}
+
+.perfil-age,
+.perfil-email-tag,
+.perfil-bio-preview {
+  color: #a8a29e !important;
+}
+
+/* Abas Modernas em Cápsula de Vidro (Padrão Unificado) */
+.perfil-tabs-bar {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px !important;
+  padding: 6px !important;
+  border-radius: 999px !important;
+  background: rgba(28, 25, 23, 0.78) !important;
+  border: 1px solid rgba(214, 211, 209, 0.14) !important;
+  backdrop-filter: blur(18px);
+  margin-bottom: 1.75rem !important;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.perfil-tabs-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.perfil-tab-btn {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 8px;
+  padding: 0.58rem 1.15rem !important;
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: #a8a29e !important;
+  font-size: 0.84rem !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+  transition: all 0.2s ease !important;
+}
+
+.perfil-tab-btn:hover {
+  color: #fafaf9 !important;
+  background: rgba(214, 211, 209, 0.08) !important;
+}
+
+.perfil-tab-btn.active {
+  color: #fafaf9 !important;
+  background: linear-gradient(135deg, rgba(168, 162, 158, 0.28), rgba(120, 113, 108, 0.18)) !important;
+  border-color: rgba(214, 211, 209, 0.42) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Cards de Formulário e Preview em Cimento Queimado Glass */
+.perfil-form-card,
+.perfil-preview-card,
+.membership-panel,
+.perfil-favorites-panel,
+.perfil-activity-panel {
+  border-radius: 24px !important;
+  background:
+    linear-gradient(165deg, rgba(36, 33, 31, 0.82) 0%, rgba(20, 19, 18, 0.92) 100%) !important;
+  border: 1px solid rgba(214, 211, 209, 0.13) !important;
+  backdrop-filter: blur(22px) !important;
+  box-shadow: 0 22px 50px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+
+.perfil-form-section {
+  border-bottom: 1px solid rgba(214, 211, 209, 0.09) !important;
+  padding-bottom: 1.75rem !important;
+}
+
+.perfil-form-section:last-of-type {
+  border-bottom: none !important;
+}
+
+.perfil-form-card .section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-heading);
+  font-size: 1.08rem !important;
+  font-weight: 700 !important;
+  color: #fafaf9 !important;
+  margin-bottom: 0.35rem !important;
+}
+
+.perfil-form-card .section-title > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.perfil-form-card .section-title svg {
+  color: #d6d3d1;
+}
+
+.perfil-form-card .section-desc {
+  color: #a8a29e !important;
+  font-size: 0.84rem !important;
+  margin-bottom: 1.25rem !important;
+}
+
+.perfil-form-card .form-input,
+.perfil-form-card textarea.form-input,
+.perfil-form-card select.form-input {
+  border-radius: 14px !important;
+  background: rgba(18, 17, 16, 0.72) !important;
+  border: 1px solid rgba(214, 211, 209, 0.14) !important;
+  color: #fafaf9 !important;
+  padding: 0.72rem 0.95rem !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease !important;
+}
+
+.perfil-form-card .form-input:focus {
+  background: rgba(24, 22, 21, 0.94) !important;
+  border-color: rgba(214, 211, 209, 0.55) !important;
+  box-shadow: 0 0 0 3px rgba(168, 162, 158, 0.16) !important;
+  outline: none;
+}
+
+.banner-options-block {
+  border-radius: 16px !important;
+  background: rgba(18, 17, 16, 0.55) !important;
+  border: 1px solid rgba(214, 211, 209, 0.12) !important;
+}
+
+.btn-preset-avatar {
+  border-radius: 14px !important;
+  background: rgba(214, 211, 209, 0.06) !important;
+  border: 1px solid rgba(214, 211, 209, 0.14) !important;
+  transition: all 0.2s ease !important;
+}
+
+.btn-preset-avatar:hover,
+.btn-preset-avatar.active {
+  background: rgba(214, 211, 209, 0.18) !important;
+  border-color: rgba(214, 211, 209, 0.45) !important;
+  transform: translateY(-2px);
+}
+
+.perfil-form-card .btn-primary,
+#btn-save-perfil {
+  border-radius: 999px !important;
+  background: linear-gradient(135deg, #e7e5e4 0%, #c7c2be 52%, #a8a29e 100%) !important;
+  color: #141312 !important;
+  font-weight: 800 !important;
+  border: none !important;
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+}
+
+.perfil-form-card .btn-primary:hover,
+#btn-save-perfil:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.perfil-form-card .btn-outline,
+.perfil-form-card label.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 999px !important;
+  background: rgba(214, 211, 209, 0.06) !important;
+  border: 1px solid rgba(214, 211, 209, 0.18) !important;
+  color: #e7e5e4 !important;
+}
+
+.perfil-form-card .btn-outline:hover,
+.perfil-form-card label.btn-outline:hover {
+  background: rgba(214, 211, 209, 0.14) !important;
+  border-color: rgba(214, 211, 209, 0.36) !important;
+  color: #ffffff !important;
+}
+
+/* ── Meu Perfil no Modo Claro (Branco Puro Padronizado) ─────────────────── */
+body.theme-light .perfil-hero-card,
+body.theme-light .perfil-form-card,
+body.theme-light .perfil-preview-card,
+body.theme-light .membership-panel {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06) !important;
+}
+
+body.theme-light .perfil-hero-banner {
+  background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%) !important;
+}
+
+body.theme-light .perfil-banner-overlay {
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.92) 100%) !important;
+}
+
+body.theme-light .btn-edit-banner-overlay {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .perfil-avatar-main {
+  background: #f1f5f9 !important;
+  border-color: #ffffff !important;
+  color: #0f172a !important;
+  box-shadow: 0 0 0 1px #cbd5e1, 0 10px 24px rgba(15, 23, 42, 0.12) !important;
+}
+
+body.theme-light .perfil-display-name,
+body.theme-light .perfil-form-card .section-title,
+body.theme-light .membership-title {
+  color: #0f172a !important;
+}
+
+body.theme-light .perfil-handle,
+body.theme-light .perfil-age,
+body.theme-light .perfil-email-tag,
+body.theme-light .perfil-bio-preview,
+body.theme-light .perfil-form-card .section-desc {
+  color: #475569 !important;
+}
+
+body.theme-light .perfil-badge {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .perfil-tabs-bar {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+body.theme-light .perfil-tab-btn {
+  color: #475569 !important;
+}
+
+body.theme-light .perfil-tab-btn.active {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+body.theme-light .perfil-form-card .form-input,
+body.theme-light .banner-options-block {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .perfil-form-card .btn-primary,
+body.theme-light #btn-save-perfil {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16) !important;
+}
+
+body.theme-light .perfil-form-card .btn-outline,
+body.theme-light .perfil-form-card label.btn-outline {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
