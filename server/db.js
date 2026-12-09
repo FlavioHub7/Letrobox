@@ -10,30 +10,35 @@ dotenv.config();
 
 function createPoolConfig() {
   if (process.env.DATABASE_URL) {
+    const parsed = new URL(process.env.DATABASE_URL);
     return {
-      uri: process.env.DATABASE_URL,
+      host: parsed.hostname,
+      port: Number(parsed.port || 3306),
+      user: decodeURIComponent(parsed.username),
+      password: decodeURIComponent(parsed.password),
+      database: parsed.pathname.replace(/^\//, ''),
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0,
-      timezone: 'Z'
+      timezone: 'Z',
+      allowPublicKeyRetrieval: true
     };
   }
   return {
     host: process.env.DB_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT || 3306),
-    user: process.env.DB_USER || 'mysql',
+    user: process.env.DB_USER || 'admin',
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'devcine',
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
-    timezone: 'Z'
+    timezone: 'Z',
+    allowPublicKeyRetrieval: true
   };
 }
 
-export const pool = process.env.DATABASE_URL
-  ? mysql.createPool(process.env.DATABASE_URL)
-  : mysql.createPool(createPoolConfig());
+export const pool = mysql.createPool(createPoolConfig());
 
 /**
  * Cria todas as tabelas necessárias no MySQL caso ainda não existam
