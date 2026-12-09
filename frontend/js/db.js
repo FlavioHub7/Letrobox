@@ -281,10 +281,46 @@ export async function getUserProfile(username) {
 
   let profile = foundKey ? { ...accounts[foundKey] } : null;
 
+  // Fallback adicional: puxa avatar/banner da sessão ativa caso exista no navegador
+  try {
+    const activeSession = JSON.parse(sessionStorage.getItem('lexcine_user') || localStorage.getItem('lexcine_user') || '{}');
+    const sessionUser = (activeSession.username || '').toLowerCase().replace(/^@/, '');
+    if (sessionUser && sessionUser === cleanNoAt) {
+      profile = {
+        ...(profile || {}),
+        avatarUrl: profile?.avatarUrl || activeSession.avatarUrl || '',
+        bannerUrl: profile?.bannerUrl || activeSession.bannerUrl || ''
+      };
+    }
+  } catch (_) {}
+
   try {
     const data = await apiRequest(`/api/profiles/${encodeURIComponent(clean)}`);
     if (data) {
-      profile = { ...(profile || {}), ...data };
+      // Só sobrescreve com campos realmente preenchidos do MySQL (nunca apaga foto local com null)
+      const cleanRemote = {};
+      Object.entries(data).forEach(([k, v]) => {
+        if (v !== null && v !== undefined && v !== '') {
+          cleanRemote[k] = v;
+        }
+      });
+      profile = { ...(profile || {}), ...cleanRemote };
+
+      // Se havia foto/capa salva localmente e o novo MySQL ainda estava sem ela, sincroniza para a nuvem
+      const localAvatar = profile.avatarUrl || profile.avatar_url || '';
+      const localBanner = profile.bannerUrl || profile.banner_url || '';
+      if ((localAvatar && !data.avatar_url) || (localBanner && !data.banner_url)) {
+        apiRequest('/api/profiles', {
+          method: 'POST',
+          body: JSON.stringify({
+            username: clean,
+            display_name: profile.displayName || profile.display_name || clean.replace('@', ''),
+            avatar_url: localAvatar || null,
+            banner_url: localBanner || null,
+            bio: profile.bio || null
+          })
+        }).catch(() => {});
+      }
     }
   } catch (err) {}
 
