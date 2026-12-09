@@ -1,12 +1,8 @@
-const CACHE_NAME = 'devcine-pwa-v17';
+const CACHE_NAME = 'devcine-pwa-v18';
 
 const PRECACHE_ASSETS = [
   './',
   './index.html',
-  './dashboard.html',
-  './blogfilm.html',
-  './perfil.html',
-  './terminal-legado.html',
   './offline.html',
   './manifest.json',
   './favicon.svg',

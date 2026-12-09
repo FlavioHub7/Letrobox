@@ -969,7 +969,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (actionsBox) {
       actionsBox.innerHTML = `
-        <a href="dashboard.html" class="btn-dos btn-dos-primary" style="padding: 12px 28px; font-size: 1.15rem; text-decoration: none;">
+        <a href="#/dashboard" class="btn-dos btn-dos-primary" style="padding: 12px 28px; font-size: 1.15rem; text-decoration: none;">
           🎬 [ ENTER ] ABRIR DEVCINE WEB E VER AS FITAS NA ESTANTE!
         </a>
         <button type="button" class="btn-dos" id="btn-done-back-menu">
@@ -1019,10 +1019,10 @@ document.addEventListener('DOMContentLoaded', () => {
       window.close();
       // Caso a política de segurança do browser impeça window.close() se a aba não foi criada por script direto
       setTimeout(() => {
-        window.location.href = 'dashboard.html';
+        window.location.hash = '#/dashboard';
       }, 200);
     } else {
-      window.location.href = 'dashboard.html';
+      window.location.hash = '#/dashboard';
     }
   }
 

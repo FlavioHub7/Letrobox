@@ -31,11 +31,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 600,
     rollupOptions: {
       input: {
-        main: resolve(frontendDir, 'index.html'),
-        dashboard: resolve(frontendDir, 'dashboard.html'),
-        blogfilm: resolve(frontendDir, 'blogfilm.html'),
-        perfil: resolve(frontendDir, 'perfil.html'),
-        terminal: resolve(frontendDir, 'terminal-legado.html')
+        main: resolve(frontendDir, 'index.html')
       }
     }
   }

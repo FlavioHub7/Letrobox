@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Se não estiver logado, bloqueia acesso e redireciona para o login
   if (!currentUser) {
-    window.location.replace('index.html');
+    window.location.hash = '#/login';
     return;
   }
 
@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       sessionStorage.removeItem('devcine_user');
       localStorage.removeItem('lexcine_user');
       sessionStorage.removeItem('lexcine_user');
-      window.location.replace('index.html');
+      window.location.hash = '#/login';
     });
   }
 
@@ -610,7 +610,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <div style="grid-column: 1/-1; text-align: center; color: var(--text-muted); padding: 4rem 1rem;">
             <span style="font-size: 3.5rem; display: block; margin-bottom: 0.75rem;">⭐</span>
             <h3 style="font-size: 1.2rem; color: #fff; font-weight: 700; margin-bottom: 0.5rem;">Você ainda não adicionou nenhum filme aos favoritos</h3>
-            <p style="font-size: 0.95rem;">Navegue pelo <a href="dashboard.html" style="color: var(--accent-gold); text-decoration: underline; font-weight: 600;">Catálogo de Filmes</a> e clique no ícone de estrela para favoritar!</p>
+            <p style="font-size: 0.95rem;">Navegue pelo <a href="#/dashboard" style="color: var(--accent-gold); text-decoration: underline; font-weight: 600;">Catálogo de Filmes</a> e clique no ícone de estrela para favoritar!</p>
           </div>`;
         return;
       }

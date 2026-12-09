@@ -370,7 +370,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (trailerModalTitle) trailerModalTitle.textContent = `${title} (${year || 'Trailer Oficial'})`;
     if (trailerYoutubeExternalLink) trailerYoutubeExternalLink.href = externalUrl;
     if (trailerBtnWatchMovie) {
-      trailerBtnWatchMovie.href = `dashboard.html?query=${encodeURIComponent(title)}`;
+      trailerBtnWatchMovie.href = `#/dashboard?query=${encodeURIComponent(title)}`;
     }
 
     const embedUrl = videoId 
@@ -617,7 +617,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ratingEl) ratingEl.textContent = movie.rating;
     if (genreEl) genreEl.textContent = movie.genre;
     if (blurbEl) blurbEl.textContent = movie.blurb;
-    if (btnRent) btnRent.href = `dashboard.html?query=${encodeURIComponent(movie.title)}`;
+    if (btnRent) btnRent.href = `#/dashboard?query=${encodeURIComponent(movie.title)}`;
 
     rouletteResultCard.classList.remove('hidden');
     rouletteResultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1050,7 +1050,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast(`🎉 Bem-vindo(a), ${cleanName}! Abrindo catálogo de filmes...`, 'success');
 
         setTimeout(() => {
-          window.location.href = 'dashboard.html';
+          window.location.hash = '#/dashboard';
         }, 850);
       }, 650);
     });
@@ -1204,7 +1204,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast(`🎉 Conta criada com sucesso! Bem-vindo(a), ${cleanUser}!`, 'success');
 
         setTimeout(() => {
-          window.location.href = 'dashboard.html';
+          window.location.hash = '#/dashboard';
         }, 800);
       }, 650);
     });
@@ -1304,7 +1304,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast(`🎉 Celular confirmado! Entrando no DevCine...`, 'success');
 
       setTimeout(() => {
-        window.location.href = 'dashboard.html';
+        window.location.hash = '#/dashboard';
       }, 850);
     }, 600);
   }

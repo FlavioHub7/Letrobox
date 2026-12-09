@@ -90,7 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Se não estiver logado, bloqueia acesso e redireciona para o login
   if (!currentUser) {
-    window.location.replace('index.html');
+    window.location.hash = '#/login';
     return;
   }
 
@@ -199,7 +199,7 @@ document.addEventListener('DOMContentLoaded', () => {
       sessionStorage.removeItem('lexcine_user');
       showToast('Sessão encerrada. Voltando ao início...', 'info');
       setTimeout(() => {
-        window.location.href = 'index.html';
+        window.location.hash = '#/login';
       }, 700);
     });
   }
@@ -231,7 +231,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
         <h3 class="avatar-lightbox-user">${displayHandle}</h3>
         <div class="avatar-lightbox-actions">
-          <a href="perfil.html" class="avatar-lightbox-btn">
+          <a href="#/perfil" class="avatar-lightbox-btn">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
             <span>${imgSrc ? 'Alterar Foto' : 'Adicionar Foto'}</span>
           </a>
@@ -5097,7 +5097,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (upmBtnEditSelf) {
     upmBtnEditSelf.addEventListener('click', () => {
       closeUserProfileModal();
-      window.location.href = 'perfil.html';
+      window.location.hash = '#/perfil';
     });
   }
 
