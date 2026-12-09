@@ -41,117 +41,124 @@ function createPoolConfig() {
 export const pool = mysql.createPool(createPoolConfig());
 
 /**
- * Cria todas as tabelas necessárias no MySQL caso ainda não existam
+ * Cria todas as tabelas em português no MySQL caso ainda não existam
  */
 export async function initDatabase() {
   const conn = await pool.getConnection();
   try {
+    // 1. Perfis de Usuários
     await conn.query(`
-      CREATE TABLE IF NOT EXISTS user_profiles (
+      CREATE TABLE IF NOT EXISTS perfis_usuario (
         id CHAR(36) PRIMARY KEY,
-        username VARCHAR(100) UNIQUE NOT NULL,
-        display_name VARCHAR(150),
+        usuario VARCHAR(100) UNIQUE NOT NULL,
+        nome_exibicao VARCHAR(150),
         email VARCHAR(255),
-        password_hash VARCHAR(255),
-        age INT NULL,
+        senha_hash VARCHAR(255),
+        idade INT NULL,
         avatar_url LONGTEXT,
         banner_url LONGTEXT,
-        bio TEXT,
-        favorite_movies TEXT,
-        role ENUM('user', 'moderator', 'super_admin') DEFAULT 'user',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL
+        biografia TEXT,
+        filmes_favoritos TEXT,
+        funcao ENUM('user', 'moderator', 'super_admin') DEFAULT 'user',
+        criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
     await conn.query(`
-      INSERT IGNORE INTO user_profiles (id, username, display_name, email, role, bio)
+      INSERT IGNORE INTO perfis_usuario (id, usuario, nome_exibicao, email, funcao, biografia)
       VALUES
         (UUID(), '@admin', 'Super Admin (DevCine)', 'admin@devcine.com', 'super_admin', 'Administrador Global da Plataforma DevCine'),
         (UUID(), '@flaviohub7', 'Flávio (Super Admin)', 'flaviohub7@gmail.com', 'super_admin', 'Criador e Administrador Principal do DevCine')
     `);
 
+    // 2. Avaliações e Críticas
     await conn.query(`
-      CREATE TABLE IF NOT EXISTS user_reviews (
+      CREATE TABLE IF NOT EXISTS avaliacoes_usuario (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
-        username VARCHAR(100) NOT NULL,
-        movie_id VARCHAR(64) NOT NULL,
-        movie_title VARCHAR(255),
-        movie_poster TEXT,
-        rating DECIMAL(3,1) NOT NULL,
-        review_text TEXT,
-        likes_count INT DEFAULT 0,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
-        INDEX idx_reviews_movie (movie_id),
-        INDEX idx_reviews_user (username)
+        usuario VARCHAR(100) NOT NULL,
+        filme_id VARCHAR(64) NOT NULL,
+        titulo_filme VARCHAR(255),
+        poster_filme TEXT,
+        nota DECIMAL(3,1) NOT NULL,
+        texto_avaliacao TEXT,
+        curtidas INT DEFAULT 0,
+        criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        INDEX idx_avaliacoes_filme (filme_id),
+        INDEX idx_avaliacoes_usuario (usuario)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
+    // 3. Favoritos / Watchlist
     await conn.query(`
-      CREATE TABLE IF NOT EXISTS user_favorites (
+      CREATE TABLE IF NOT EXISTS favoritos_usuario (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
-        username VARCHAR(100) NOT NULL,
-        movie_id VARCHAR(64) NOT NULL,
-        movie_title VARCHAR(255),
-        movie_poster TEXT,
-        media_type VARCHAR(30) DEFAULT 'movie',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
-        UNIQUE KEY uniq_user_movie (username, movie_id)
+        usuario VARCHAR(100) NOT NULL,
+        filme_id VARCHAR(64) NOT NULL,
+        titulo_filme VARCHAR(255),
+        poster_filme TEXT,
+        tipo_midia VARCHAR(30) DEFAULT 'movie',
+        criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        UNIQUE KEY uniq_usuario_filme (usuario, filme_id)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
+    // 4. Mensagens do Chat
     await conn.query(`
-      CREATE TABLE IF NOT EXISTS chat_messages (
+      CREATE TABLE IF NOT EXISTS mensagens_chat (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
-        sender_username VARCHAR(100) NOT NULL,
-        receiver_username VARCHAR(100) NOT NULL,
-        message TEXT NOT NULL,
-        is_read TINYINT(1) DEFAULT 0,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
-        INDEX idx_chat_pair (sender_username, receiver_username, created_at)
+        usuario_remetente VARCHAR(100) NOT NULL,
+        usuario_destinatario VARCHAR(100) NOT NULL,
+        mensagem TEXT NOT NULL,
+        lida TINYINT(1) DEFAULT 0,
+        criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        INDEX idx_chat_dupla (usuario_remetente, usuario_destinatario, criado_em)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
+    // 5. Posts do BlogFilm
     await conn.query(`
-      CREATE TABLE IF NOT EXISTS blog_posts (
+      CREATE TABLE IF NOT EXISTS posts_blog (
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
-        title VARCHAR(255) NOT NULL,
-        excerpt TEXT,
-        content TEXT NOT NULL,
-        category VARCHAR(60) DEFAULT 'Geral',
-        author_username VARCHAR(100) NOT NULL,
-        image_url TEXT,
-        likes_count INT DEFAULT 0,
-        comments_count INT DEFAULT 0,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
+        titulo VARCHAR(255) NOT NULL,
+        resumo TEXT,
+        conteudo TEXT NOT NULL,
+        categoria VARCHAR(60) DEFAULT 'Geral',
+        usuario_autor VARCHAR(100) NOT NULL,
+        imagem_url TEXT,
+        curtidas INT DEFAULT 0,
+        comentarios INT DEFAULT 0,
+        criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
+    // 6. Locações 72h
     await conn.query(`
-      CREATE TABLE IF NOT EXISTS user_rentals (
+      CREATE TABLE IF NOT EXISTS locacoes_usuario (
         id VARCHAR(100) PRIMARY KEY,
-        username VARCHAR(100) NOT NULL,
+        usuario VARCHAR(100) NOT NULL,
         imdb_id VARCHAR(64) NOT NULL,
-        title VARCHAR(255) NOT NULL,
+        titulo VARCHAR(255) NOT NULL,
         poster TEXT,
-        price DECIMAL(10,2) DEFAULT 6.90,
-        rented_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
-        expires_at TIMESTAMP NOT NULL,
+        preco DECIMAL(10,2) DEFAULT 6.90,
+        alugado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        expira_em TIMESTAMP NOT NULL,
         status ENUM('active', 'returned', 'refunded') DEFAULT 'active',
-        INDEX idx_rentals_user (username)
+        INDEX idx_locacoes_usuario (usuario)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
+    // 7. Carteira Digital
     await conn.query(`
-      CREATE TABLE IF NOT EXISTS user_wallets (
-        username VARCHAR(100) PRIMARY KEY,
-        balance DECIMAL(10,2) DEFAULT 50.00,
-        transactions JSON,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL
+      CREATE TABLE IF NOT EXISTS carteiras_usuario (
+        usuario VARCHAR(100) PRIMARY KEY,
+        saldo DECIMAL(10,2) DEFAULT 50.00,
+        transacoes JSON,
+        atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
-    console.log('[DevCine API] Tabelas MySQL verificadas/criadas com sucesso.');
+    console.log('[DevCine API] Tabelas MySQL em português verificadas/criadas com sucesso.');
   } finally {
     conn.release();
   }

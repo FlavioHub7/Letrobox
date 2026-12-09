@@ -17,11 +17,87 @@ app.use(cors({
 }));
 app.use(express.json({ limit: '10mb' }));
 
-// Healthcheck (usado pelo Easypanel e verificação de status)
+// Mapeadores para manter 100% de compatibilidade com o frontend
+const mapProfile = (r) => r && ({
+  id: r.id,
+  username: r.usuario,
+  display_name: r.nome_exibicao,
+  displayName: r.nome_exibicao,
+  email: r.email,
+  age: r.idade,
+  avatar_url: r.avatar_url,
+  avatarUrl: r.avatar_url,
+  banner_url: r.banner_url,
+  bannerUrl: r.banner_url,
+  bio: r.biografia,
+  favorite_movies: r.filmes_favoritos,
+  favoriteMovies: r.filmes_favoritos,
+  role: r.funcao,
+  created_at: r.criado_em,
+  updated_at: r.atualizado_em
+});
+
+const mapReview = (r) => r && ({
+  id: r.id,
+  username: r.usuario,
+  movie_id: r.filme_id,
+  movie_title: r.titulo_filme,
+  movie_poster: r.poster_filme,
+  rating: Number(r.nota),
+  review_text: r.texto_avaliacao,
+  likes_count: r.curtidas,
+  created_at: r.criado_em
+});
+
+const mapFavorite = (r) => r && ({
+  id: r.id,
+  username: r.usuario,
+  movie_id: r.filme_id,
+  movie_title: r.titulo_filme,
+  movie_poster: r.poster_filme,
+  media_type: r.tipo_midia,
+  created_at: r.criado_em
+});
+
+const mapChat = (r) => r && ({
+  id: r.id,
+  sender_username: r.usuario_remetente,
+  receiver_username: r.usuario_destinatario,
+  message: r.mensagem,
+  is_read: Boolean(r.lida),
+  created_at: r.criado_em
+});
+
+const mapBlog = (r) => r && ({
+  id: r.id,
+  title: r.titulo,
+  excerpt: r.resumo,
+  content: r.conteudo,
+  category: r.categoria,
+  author_username: r.usuario_autor,
+  image_url: r.imagem_url,
+  likes_count: r.curtidas,
+  comments_count: r.comentarios,
+  created_at: r.criado_em
+});
+
+const mapRental = (r) => r && ({
+  id: r.id,
+  username: r.usuario,
+  imdb_id: r.imdb_id,
+  title: r.titulo,
+  poster: r.poster,
+  price: Number(r.preco),
+  rented_at: r.alugado_em,
+  expires_at: r.expira_em,
+  status: r.status
+});
+
+// Healthcheck
 app.get('/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ status: 'ok', database: 'mysql', timestamp: new Date().toISOString() });
+    res.json({ status: 'ok', database: 'mysql', idioma: 'pt-BR', timestamp: new Date().toISOString() });
   } catch (err) {
     res.status(500).json({ status: 'error', message: err.message });
   }
@@ -30,8 +106,8 @@ app.get('/health', async (_req, res) => {
 // ── 1. PERFIS DE USUÁRIOS ────────────────────────────────────────────────────
 app.get('/api/profiles', async (_req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM user_profiles ORDER BY created_at DESC');
-    res.json(rows);
+    const [rows] = await pool.query('SELECT * FROM perfis_usuario ORDER BY criado_em DESC');
+    res.json(rows.map(mapProfile));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -42,10 +118,10 @@ app.get('/api/profiles/:username', async (req, res) => {
     const raw = decodeURIComponent(req.params.username);
     const withAt = raw.startsWith('@') ? raw : `@${raw}`;
     const [rows] = await pool.query(
-      'SELECT * FROM user_profiles WHERE LOWER(username) = LOWER(?) LIMIT 1',
+      'SELECT * FROM perfis_usuario WHERE LOWER(usuario) = LOWER(?) LIMIT 1',
       [withAt]
     );
-    res.json(rows[0] || null);
+    res.json(mapProfile(rows[0]) || null);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -54,39 +130,40 @@ app.get('/api/profiles/:username', async (req, res) => {
 app.post('/api/profiles', async (req, res) => {
   try {
     const p = req.body || {};
-    if (!p.username) return res.status(400).json({ error: 'username é obrigatório' });
-    const username = p.username.startsWith('@') ? p.username : `@${p.username}`;
+    const rawUser = p.username || p.usuario;
+    if (!rawUser) return res.status(400).json({ error: 'usuario é obrigatório' });
+    const usuario = rawUser.startsWith('@') ? rawUser : `@${rawUser}`;
     const id = randomUUID();
 
     await pool.query(
-      `INSERT INTO user_profiles
-         (id, username, display_name, email, age, avatar_url, banner_url, bio, favorite_movies, role)
+      `INSERT INTO perfis_usuario
+         (id, usuario, nome_exibicao, email, idade, avatar_url, banner_url, biografia, filmes_favoritos, funcao)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
-         display_name = COALESCE(VALUES(display_name), display_name),
+         nome_exibicao = COALESCE(VALUES(nome_exibicao), nome_exibicao),
          email = COALESCE(NULLIF(VALUES(email), ''), email),
-         age = COALESCE(VALUES(age), age),
+         idade = COALESCE(VALUES(idade), idade),
          avatar_url = COALESCE(VALUES(avatar_url), avatar_url),
          banner_url = COALESCE(VALUES(banner_url), banner_url),
-         bio = COALESCE(VALUES(bio), bio),
-         favorite_movies = COALESCE(VALUES(favorite_movies), favorite_movies),
-         role = COALESCE(VALUES(role), role)`,
+         biografia = COALESCE(VALUES(biografia), biografia),
+         filmes_favoritos = COALESCE(VALUES(filmes_favoritos), filmes_favoritos),
+         funcao = COALESCE(VALUES(funcao), funcao)`,
       [
         id,
-        username,
-        p.display_name ?? p.displayName ?? p.name ?? username,
+        usuario,
+        p.display_name ?? p.displayName ?? p.nome_exibicao ?? p.name ?? usuario,
         p.email ?? '',
-        p.age ? parseInt(p.age, 10) : null,
+        p.age ?? p.idade ? parseInt(p.age ?? p.idade, 10) : null,
         p.avatar_url ?? p.avatarUrl ?? p.avatar ?? null,
         p.banner_url ?? p.bannerUrl ?? null,
-        p.bio ?? null,
-        p.favorite_movies ?? p.favoriteMovies ?? null,
-        p.role ?? 'user'
+        p.bio ?? p.biografia ?? null,
+        p.favorite_movies ?? p.favoriteMovies ?? p.filmes_favoritos ?? null,
+        p.role ?? p.funcao ?? 'user'
       ]
     );
 
-    const [rows] = await pool.query('SELECT * FROM user_profiles WHERE username = ? LIMIT 1', [username]);
-    res.json(rows[0] || null);
+    const [rows] = await pool.query('SELECT * FROM perfis_usuario WHERE usuario = ? LIMIT 1', [usuario]);
+    res.json(mapProfile(rows[0]) || null);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -98,20 +175,20 @@ app.get('/api/reviews', async (req, res) => {
     const { movieId, username } = req.query;
     if (movieId) {
       const [rows] = await pool.query(
-        'SELECT * FROM user_reviews WHERE movie_id = ? ORDER BY created_at DESC',
+        'SELECT * FROM avaliacoes_usuario WHERE filme_id = ? ORDER BY criado_em DESC',
         [String(movieId)]
       );
-      return res.json(rows);
+      return res.json(rows.map(mapReview));
     }
     if (username) {
       const [rows] = await pool.query(
-        'SELECT * FROM user_reviews WHERE username = ? ORDER BY created_at DESC',
+        'SELECT * FROM avaliacoes_usuario WHERE usuario = ? ORDER BY criado_em DESC',
         [String(username)]
       );
-      return res.json(rows);
+      return res.json(rows.map(mapReview));
     }
-    const [rows] = await pool.query('SELECT * FROM user_reviews ORDER BY created_at DESC');
-    res.json(rows);
+    const [rows] = await pool.query('SELECT * FROM avaliacoes_usuario ORDER BY criado_em DESC');
+    res.json(rows.map(mapReview));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -121,19 +198,19 @@ app.post('/api/reviews', async (req, res) => {
   try {
     const r = req.body || {};
     const [result] = await pool.query(
-      `INSERT INTO user_reviews (username, movie_id, movie_title, movie_poster, rating, review_text)
+      `INSERT INTO avaliacoes_usuario (usuario, filme_id, titulo_filme, poster_filme, nota, texto_avaliacao)
        VALUES (?, ?, ?, ?, ?, ?)`,
       [
-        r.username,
-        String(r.movie_id ?? r.movieId),
-        r.movie_title ?? r.movieTitle ?? '',
-        r.movie_poster ?? r.moviePoster ?? '',
-        Number(r.rating),
-        r.review_text ?? r.reviewText ?? ''
+        r.username ?? r.usuario,
+        String(r.movie_id ?? r.movieId ?? r.filme_id),
+        r.movie_title ?? r.movieTitle ?? r.titulo_filme ?? '',
+        r.movie_poster ?? r.moviePoster ?? r.poster_filme ?? '',
+        Number(r.rating ?? r.nota),
+        r.review_text ?? r.reviewText ?? r.texto_avaliacao ?? ''
       ]
     );
-    const [rows] = await pool.query('SELECT * FROM user_reviews WHERE id = ?', [result.insertId]);
-    res.status(201).json(rows[0]);
+    const [rows] = await pool.query('SELECT * FROM avaliacoes_usuario WHERE id = ?', [result.insertId]);
+    res.status(201).json(mapReview(rows[0]));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -141,7 +218,7 @@ app.post('/api/reviews', async (req, res) => {
 
 app.delete('/api/reviews/:id', async (req, res) => {
   try {
-    await pool.query('DELETE FROM user_reviews WHERE id = ?', [req.params.id]);
+    await pool.query('DELETE FROM avaliacoes_usuario WHERE id = ?', [req.params.id]);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -151,12 +228,12 @@ app.delete('/api/reviews/:id', async (req, res) => {
 // ── 3. FAVORITOS ─────────────────────────────────────────────────────────────
 app.get('/api/favorites/:username', async (req, res) => {
   try {
-    const username = decodeURIComponent(req.params.username);
+    const usuario = decodeURIComponent(req.params.username);
     const [rows] = await pool.query(
-      'SELECT * FROM user_favorites WHERE username = ? ORDER BY created_at DESC',
-      [username]
+      'SELECT * FROM favoritos_usuario WHERE usuario = ? ORDER BY criado_em DESC',
+      [usuario]
     );
-    res.json(rows);
+    res.json(rows.map(mapFavorite));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -165,26 +242,28 @@ app.get('/api/favorites/:username', async (req, res) => {
 app.post('/api/favorites', async (req, res) => {
   try {
     const f = req.body || {};
+    const usuario = f.username ?? f.usuario;
+    const filmeId = String(f.movie_id ?? f.filme_id);
     await pool.query(
-      `INSERT INTO user_favorites (username, movie_id, movie_title, movie_poster, media_type)
+      `INSERT INTO favoritos_usuario (usuario, filme_id, titulo_filme, poster_filme, tipo_midia)
        VALUES (?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
-         movie_title = VALUES(movie_title),
-         movie_poster = VALUES(movie_poster),
-         media_type = VALUES(media_type)`,
+         titulo_filme = VALUES(titulo_filme),
+         poster_filme = VALUES(poster_filme),
+         tipo_midia = VALUES(tipo_midia)`,
       [
-        f.username,
-        String(f.movie_id),
-        f.movie_title || '',
-        f.movie_poster || '',
-        f.media_type || 'movie'
+        usuario,
+        filmeId,
+        f.movie_title ?? f.titulo_filme ?? '',
+        f.movie_poster ?? f.poster_filme ?? '',
+        f.media_type ?? f.tipo_midia ?? 'movie'
       ]
     );
     const [rows] = await pool.query(
-      'SELECT * FROM user_favorites WHERE username = ? AND movie_id = ? LIMIT 1',
-      [f.username, String(f.movie_id)]
+      'SELECT * FROM favoritos_usuario WHERE usuario = ? AND filme_id = ? LIMIT 1',
+      [usuario, filmeId]
     );
-    res.json(rows[0] || null);
+    res.json(mapFavorite(rows[0]) || null);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -193,7 +272,7 @@ app.post('/api/favorites', async (req, res) => {
 app.delete('/api/favorites/:username/:movieId', async (req, res) => {
   try {
     await pool.query(
-      'DELETE FROM user_favorites WHERE username = ? AND movie_id = ?',
+      'DELETE FROM favoritos_usuario WHERE usuario = ? AND filme_id = ?',
       [decodeURIComponent(req.params.username), String(req.params.movieId)]
     );
     res.json({ success: true });
@@ -208,16 +287,16 @@ app.get('/api/chat', async (req, res) => {
     const { user1, user2 } = req.query;
     if (user1 && user2) {
       const [rows] = await pool.query(
-        `SELECT * FROM chat_messages
-         WHERE (sender_username = ? AND receiver_username = ?)
-            OR (sender_username = ? AND receiver_username = ?)
-         ORDER BY created_at ASC`,
+        `SELECT * FROM mensagens_chat
+         WHERE (usuario_remetente = ? AND usuario_destinatario = ?)
+            OR (usuario_remetente = ? AND usuario_destinatario = ?)
+         ORDER BY criado_em ASC`,
         [String(user1), String(user2), String(user2), String(user1)]
       );
-      return res.json(rows);
+      return res.json(rows.map(mapChat));
     }
-    const [rows] = await pool.query('SELECT * FROM chat_messages ORDER BY created_at DESC');
-    res.json(rows);
+    const [rows] = await pool.query('SELECT * FROM mensagens_chat ORDER BY criado_em DESC');
+    res.json(rows.map(mapChat));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -227,11 +306,11 @@ app.post('/api/chat', async (req, res) => {
   try {
     const m = req.body || {};
     const [result] = await pool.query(
-      'INSERT INTO chat_messages (sender_username, receiver_username, message) VALUES (?, ?, ?)',
-      [m.sender_username, m.receiver_username, m.message]
+      'INSERT INTO mensagens_chat (usuario_remetente, usuario_destinatario, mensagem) VALUES (?, ?, ?)',
+      [m.sender_username ?? m.usuario_remetente, m.receiver_username ?? m.usuario_destinatario, m.message ?? m.mensagem]
     );
-    const [rows] = await pool.query('SELECT * FROM chat_messages WHERE id = ?', [result.insertId]);
-    res.status(201).json(rows[0]);
+    const [rows] = await pool.query('SELECT * FROM mensagens_chat WHERE id = ?', [result.insertId]);
+    res.status(201).json(mapChat(rows[0]));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -239,7 +318,7 @@ app.post('/api/chat', async (req, res) => {
 
 app.delete('/api/chat/:id', async (req, res) => {
   try {
-    await pool.query('DELETE FROM chat_messages WHERE id = ?', [req.params.id]);
+    await pool.query('DELETE FROM mensagens_chat WHERE id = ?', [req.params.id]);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -249,8 +328,8 @@ app.delete('/api/chat/:id', async (req, res) => {
 // ── 5. BLOGFILM ──────────────────────────────────────────────────────────────
 app.get('/api/blog', async (_req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM blog_posts ORDER BY created_at DESC');
-    res.json(rows);
+    const [rows] = await pool.query('SELECT * FROM posts_blog ORDER BY criado_em DESC');
+    res.json(rows.map(mapBlog));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -260,12 +339,19 @@ app.post('/api/blog', async (req, res) => {
   try {
     const b = req.body || {};
     const [result] = await pool.query(
-      `INSERT INTO blog_posts (title, excerpt, content, category, author_username, image_url)
+      `INSERT INTO posts_blog (titulo, resumo, conteudo, categoria, usuario_autor, imagem_url)
        VALUES (?, ?, ?, ?, ?, ?)`,
-      [b.title, b.excerpt || '', b.content, b.category || 'Geral', b.author_username || '@admin', b.image_url || '']
+      [
+        b.title ?? b.titulo,
+        b.excerpt ?? b.resumo ?? '',
+        b.content ?? b.conteudo,
+        b.category ?? b.categoria ?? 'Geral',
+        b.author_username ?? b.usuario_autor ?? '@admin',
+        b.image_url ?? b.imagem_url ?? ''
+      ]
     );
-    const [rows] = await pool.query('SELECT * FROM blog_posts WHERE id = ?', [result.insertId]);
-    res.status(201).json(rows[0]);
+    const [rows] = await pool.query('SELECT * FROM posts_blog WHERE id = ?', [result.insertId]);
+    res.status(201).json(mapBlog(rows[0]));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -273,7 +359,7 @@ app.post('/api/blog', async (req, res) => {
 
 app.delete('/api/blog/:id', async (req, res) => {
   try {
-    await pool.query('DELETE FROM blog_posts WHERE id = ?', [req.params.id]);
+    await pool.query('DELETE FROM posts_blog WHERE id = ?', [req.params.id]);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -283,14 +369,15 @@ app.delete('/api/blog/:id', async (req, res) => {
 // ── 6. CARTEIRA DIGITAL ──────────────────────────────────────────────────────
 app.get('/api/wallets/:username', async (req, res) => {
   try {
-    const username = decodeURIComponent(req.params.username);
-    const [rows] = await pool.query('SELECT * FROM user_wallets WHERE username = ? LIMIT 1', [username]);
+    const usuario = decodeURIComponent(req.params.username);
+    const [rows] = await pool.query('SELECT * FROM carteiras_usuario WHERE usuario = ? LIMIT 1', [usuario]);
     if (!rows[0]) return res.json(null);
     const row = rows[0];
     res.json({
-      ...row,
-      balance: Number(row.balance),
-      transactions: typeof row.transactions === 'string' ? JSON.parse(row.transactions) : (row.transactions || [])
+      username: row.usuario,
+      balance: Number(row.saldo),
+      transactions: typeof row.transacoes === 'string' ? JSON.parse(row.transacoes) : (row.transacoes || []),
+      updated_at: row.atualizado_em
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -300,14 +387,14 @@ app.get('/api/wallets/:username', async (req, res) => {
 app.post('/api/wallets', async (req, res) => {
   try {
     const w = req.body || {};
-    const txs = JSON.stringify(Array.isArray(w.transactions) ? w.transactions.slice(0, 50) : []);
+    const txs = JSON.stringify(Array.isArray(w.transactions ?? w.transacoes) ? (w.transactions ?? w.transacoes).slice(0, 50) : []);
     await pool.query(
-      `INSERT INTO user_wallets (username, balance, transactions)
+      `INSERT INTO carteiras_usuario (usuario, saldo, transacoes)
        VALUES (?, ?, ?)
        ON DUPLICATE KEY UPDATE
-         balance = VALUES(balance),
-         transactions = VALUES(transactions)`,
-      [w.username, Number(w.balance) || 0, txs]
+         saldo = VALUES(saldo),
+         transacoes = VALUES(transacoes)`,
+      [w.username ?? w.usuario, Number(w.balance ?? w.saldo) || 0, txs]
     );
     res.json({ success: true });
   } catch (err) {
@@ -318,12 +405,12 @@ app.post('/api/wallets', async (req, res) => {
 // ── 7. LOCAÇÕES 72H ──────────────────────────────────────────────────────────
 app.get('/api/rentals/:username', async (req, res) => {
   try {
-    const username = decodeURIComponent(req.params.username);
+    const usuario = decodeURIComponent(req.params.username);
     const [rows] = await pool.query(
-      'SELECT * FROM user_rentals WHERE username = ? ORDER BY rented_at DESC',
-      [username]
+      'SELECT * FROM locacoes_usuario WHERE usuario = ? ORDER BY alugado_em DESC',
+      [usuario]
     );
-    res.json(rows);
+    res.json(rows.map(mapRental));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -334,20 +421,20 @@ app.post('/api/rentals', async (req, res) => {
     const r = req.body || {};
     const toMysqlDate = (iso) => new Date(iso || Date.now()).toISOString().slice(0, 19).replace('T', ' ');
     await pool.query(
-      `INSERT INTO user_rentals (id, username, imdb_id, title, poster, price, rented_at, expires_at, status)
+      `INSERT INTO locacoes_usuario (id, usuario, imdb_id, titulo, poster, preco, alugado_em, expira_em, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
          status = VALUES(status),
-         expires_at = VALUES(expires_at)`,
+         expira_em = VALUES(expira_em)`,
       [
         String(r.id),
-        String(r.username),
+        String(r.username ?? r.usuario),
         String(r.imdb_id || ''),
-        String(r.title || 'Filme sem título'),
+        String(r.title ?? r.titulo ?? 'Filme sem título'),
         String(r.poster || ''),
-        Number(r.price) || 6.90,
-        toMysqlDate(r.rented_at),
-        toMysqlDate(r.expires_at || Date.now() + 72 * 3600 * 1000),
+        Number(r.price ?? r.preco) || 6.90,
+        toMysqlDate(r.rented_at ?? r.alugado_em),
+        toMysqlDate(r.expires_at ?? r.expira_em ?? Date.now() + 72 * 3600 * 1000),
         r.status || 'active'
       ]
     );
