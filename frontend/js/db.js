@@ -2,7 +2,7 @@
 // Configuração da API REST DevCine (Node.js + MySQL no Easypanel)
 // Lê VITE_API_URL do .env (fallback para localStorage quando offline)
 // ==========================================================================
-const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const API_URL = (import.meta.env.VITE_API_URL || 'https://devhub-devcine-api.k6fcpj.easypanel.host').replace(/\/+$/, '');
 
 async function apiRequest(path, options = {}) {
   if (!API_URL) throw new Error('VITE_API_URL não configurada');
