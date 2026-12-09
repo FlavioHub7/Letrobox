@@ -4,14 +4,18 @@ import { fileURLToPath } from 'url';
 import { cpSync, existsSync } from 'fs';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
+const frontendDir = resolve(__dirname, 'frontend');
 
 export default defineConfig({
+  root: frontendDir,
+  envDir: __dirname,
+  publicDir: resolve(frontendDir, 'public'),
   base: './',
   plugins: [
     {
       name: 'copy-static-assets-images',
       closeBundle() {
-        const srcDir = resolve(__dirname, 'assets/images');
+        const srcDir = resolve(frontendDir, 'assets/images');
         const destDir = resolve(__dirname, 'dist/assets/images');
         if (existsSync(srcDir)) {
           cpSync(srcDir, destDir, { recursive: true });
@@ -20,23 +24,18 @@ export default defineConfig({
     }
   ],
   build: {
+    outDir: resolve(__dirname, 'dist'),
+    emptyOutDir: true,
     target: 'esnext',
     cssCodeSplit: true,
     chunkSizeWarningLimit: 600,
     rollupOptions: {
       input: {
-        main: resolve(__dirname, 'index.html'),
-        dashboard: resolve(__dirname, 'dashboard.html'),
-        blogfilm: resolve(__dirname, 'blogfilm.html'),
-        perfil: resolve(__dirname, 'perfil.html'),
-        terminal: resolve(__dirname, 'terminal-legado.html')
-      },
-      output: {
-        manualChunks(id) {
-          if (id.includes('@supabase/supabase-js')) {
-            return 'supabase-vendor';
-          }
-        }
+        main: resolve(frontendDir, 'index.html'),
+        dashboard: resolve(frontendDir, 'dashboard.html'),
+        blogfilm: resolve(frontendDir, 'blogfilm.html'),
+        perfil: resolve(frontendDir, 'perfil.html'),
+        terminal: resolve(frontendDir, 'terminal-legado.html')
       }
     }
   }

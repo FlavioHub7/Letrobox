@@ -191,7 +191,7 @@ function showAlreadyInstalledModal() {
 
   document.getElementById('installed-guide-close')?.addEventListener('click', () => modal.remove());
   document.getElementById('installed-guide-ok')?.addEventListener('click', () => modal.remove());
-  
+
   const copyBtn = document.getElementById('btn-copy-install-link');
   copyBtn?.addEventListener('click', () => {
     navigator.clipboard.writeText(window.location.origin).then(() => {
@@ -269,7 +269,7 @@ function showDesktopInstallGuide() {
 
   document.getElementById('desktop-guide-close')?.addEventListener('click', () => modal.remove());
   document.getElementById('desktop-guide-ok')?.addEventListener('click', () => modal.remove());
-  
+
   const copyBtn = document.getElementById('btn-copy-desktop-link');
   copyBtn?.addEventListener('click', () => {
     navigator.clipboard.writeText(window.location.origin).then(() => {
