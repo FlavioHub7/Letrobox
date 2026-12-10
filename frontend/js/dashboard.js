@@ -3300,7 +3300,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (oldNotice) oldNotice.remove();
 
     if (isRented) {
-      if (modalRentText) modalRentText.innerHTML = '▶ Assistir Filme Alugado';
+      if (modalRentText) modalRentText.textContent = 'Assistir Filme Alugado';
       modalBtnRent.classList.add('already-rented');
       modalBtnRent.onclick = () => {
         closeMovieModal();
@@ -3344,7 +3344,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
     } else {
-      if (modalRentText) modalRentText.textContent = `📼 Alugar por R$ ${DEFAULT_RENTAL_PRICE.toFixed(2)} (3 dias)`;
+      if (modalRentText) modalRentText.textContent = `Alugar por R$ ${DEFAULT_RENTAL_PRICE.toFixed(2).replace('.', ',')} (3 dias)`;
       modalBtnRent.classList.remove('already-rented');
       modalBtnRent.onclick = () => {
         openRentConfirmModal(currentModalMovie);

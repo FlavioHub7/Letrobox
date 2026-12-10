@@ -73,6 +73,56 @@ html {
   font-family: var(--font-body);
   height: 100%;
   scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) var(--bg-darkest);
+}
+
+/* Global Custom Scrollbar — Blends with background */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-darkest);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  border: 2px solid var(--bg-darkest);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+::-webkit-scrollbar-corner {
+  background: var(--bg-darkest);
+}
+
+html:has(body.theme-light),
+body.theme-light {
+  scrollbar-color: rgba(15, 23, 42, 0.16) #ffffff;
+}
+
+html:has(body.theme-light)::-webkit-scrollbar-track,
+body.theme-light::-webkit-scrollbar-track,
+body.theme-light *::-webkit-scrollbar-track {
+  background: #ffffff;
+}
+
+html:has(body.theme-light)::-webkit-scrollbar-thumb,
+body.theme-light::-webkit-scrollbar-thumb,
+body.theme-light *::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.16);
+  border: 2px solid #ffffff;
+}
+
+html:has(body.theme-light)::-webkit-scrollbar-thumb:hover,
+body.theme-light::-webkit-scrollbar-thumb:hover,
+body.theme-light *::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.3);
 }
 
 body.landing-body {
