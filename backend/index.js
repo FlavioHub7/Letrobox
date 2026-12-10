@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { randomUUID } from 'crypto';
-import { pool, initDatabase } from './db.js';
+import { pool, initDatabase, DEFAULT_TENANT_ID } from './db.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -20,6 +20,7 @@ app.use(express.json({ limit: '10mb' }));
 // Mapeadores para manter 100% de compatibilidade com o frontend
 const mapProfile = (r) => r && ({
   id: r.id,
+  empresa_id: r.empresa_id || DEFAULT_TENANT_ID,
   username: r.usuario,
   display_name: r.nome_exibicao,
   displayName: r.nome_exibicao,
@@ -32,7 +33,7 @@ const mapProfile = (r) => r && ({
   bio: r.biografia,
   favorite_movies: r.filmes_favoritos,
   favoriteMovies: r.filmes_favoritos,
-  role: r.funcao,
+  role: r.funcao || 'user',
   created_at: r.criado_em,
   updated_at: r.atualizado_em
 });
@@ -97,16 +98,115 @@ const mapRental = (r) => r && ({
 app.get('/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ status: 'ok', database: 'mysql', idioma: 'pt-BR', timestamp: new Date().toISOString() });
+    res.json({ status: 'ok', database: 'mysql', architecture: 'multi-tenant', idioma: 'pt-BR', timestamp: new Date().toISOString() });
   } catch (err) {
     res.status(500).json({ status: 'error', message: err.message });
   }
 });
 
-// ── 1. PERFIS DE USUÁRIOS ────────────────────────────────────────────────────
-app.get('/api/profiles', async (_req, res) => {
+// ── MIDDLEWARE MULTI-TENANT (Resolve empresa_id por header ou query) ─────────
+async function resolveTenant(req, _res, next) {
   try {
-    const [rows] = await pool.query('SELECT * FROM perfis_usuario ORDER BY criado_em DESC');
+    const rawTenant = String(
+      req.headers['x-tenant-id'] ||
+      req.headers['x-empresa-id'] ||
+      req.query.empresa_id ||
+      req.query.tenant ||
+      ''
+    ).trim();
+
+    if (!rawTenant) {
+      req.empresaId = DEFAULT_TENANT_ID;
+      return next();
+    }
+
+    const [rows] = await pool.query(
+      'SELECT id FROM empresa WHERE (id = ? OR LOWER(slug) = LOWER(?)) AND ativo = 1 LIMIT 1',
+      [rawTenant, rawTenant]
+    );
+    req.empresaId = rows[0]?.id || DEFAULT_TENANT_ID;
+    next();
+  } catch (_) {
+    req.empresaId = DEFAULT_TENANT_ID;
+    next();
+  }
+}
+
+app.use('/api', resolveTenant);
+
+// ── 0. EMPRESAS (TENANTS) & VÍNCULO USUÁRIO_EMPRESA ──────────────────────────
+app.get('/api/empresas', async (_req, res) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM empresa WHERE ativo = 1 ORDER BY criado_em ASC');
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/empresas', async (req, res) => {
+  try {
+    const { nome, slug, cnpj = null, email_contato = null, plano = 'enterprise' } = req.body || {};
+    if (!nome || !slug) return res.status(400).json({ error: 'nome e slug são obrigatórios' });
+    const id = randomUUID();
+    const cleanSlug = String(slug).toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    await pool.query(
+      'INSERT INTO empresa (id, nome, slug, cnpj, email_contato, plano, ativo) VALUES (?, ?, ?, ?, ?, ?, 1)',
+      [id, String(nome).trim(), cleanSlug, cnpj, email_contato, plano]
+    );
+    const [rows] = await pool.query('SELECT * FROM empresa WHERE id = ? LIMIT 1', [id]);
+    res.status(201).json(rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/empresas/:empresaId/usuarios', async (req, res) => {
+  try {
+    const empresaId = req.params.empresaId;
+    const [rows] = await pool.query(
+      `SELECT u.*, ue.empresa_id, ue.funcao
+         FROM usuario_empresa ue
+         INNER JOIN usuario u ON u.id = ue.usuario_id
+        WHERE ue.empresa_id = ? AND ue.ativo = 1 AND u.ativo = 1
+        ORDER BY u.criado_em DESC`,
+      [empresaId]
+    );
+    res.json(rows.map(mapProfile));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/usuario-empresa', async (req, res) => {
+  try {
+    const { usuario_id, empresa_id, funcao = 'user' } = req.body || {};
+    if (!usuario_id || !empresa_id) {
+      return res.status(400).json({ error: 'usuario_id e empresa_id são obrigatórios' });
+    }
+    await pool.query(
+      `INSERT INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
+       VALUES (?, ?, ?, ?, 1)
+       ON DUPLICATE KEY UPDATE funcao = VALUES(funcao), ativo = 1`,
+      [randomUUID(), usuario_id, empresa_id, funcao]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── 1. USUÁRIOS / PERFIS (MULTI-TENANT: usuario + usuario_empresa) ───────────
+app.get('/api/profiles', async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT u.*, ue.empresa_id, ue.funcao
+         FROM usuario u
+         INNER JOIN usuario_empresa ue ON ue.usuario_id = u.id
+        WHERE ue.empresa_id = ? AND ue.ativo = 1 AND u.ativo = 1
+        ORDER BY u.criado_em DESC`,
+      [req.empresaId]
+    );
     res.json(rows.map(mapProfile));
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -118,8 +218,12 @@ app.get('/api/profiles/:username', async (req, res) => {
     const raw = decodeURIComponent(req.params.username);
     const withAt = raw.startsWith('@') ? raw : `@${raw}`;
     const [rows] = await pool.query(
-      'SELECT * FROM perfis_usuario WHERE LOWER(usuario) = LOWER(?) LIMIT 1',
-      [withAt]
+      `SELECT u.*, ue.empresa_id, ue.funcao
+         FROM usuario u
+         LEFT JOIN usuario_empresa ue ON ue.usuario_id = u.id AND ue.empresa_id = ?
+        WHERE LOWER(u.usuario) = LOWER(?) AND u.ativo = 1
+        LIMIT 1`,
+      [req.empresaId, withAt]
     );
     res.json(mapProfile(rows[0]) || null);
   } catch (err) {
@@ -136,9 +240,9 @@ app.post('/api/profiles', async (req, res) => {
     const id = randomUUID();
 
     await pool.query(
-      `INSERT INTO perfis_usuario
-         (id, usuario, nome_exibicao, email, idade, avatar_url, banner_url, biografia, filmes_favoritos, funcao)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO usuario
+         (id, usuario, nome_exibicao, email, idade, avatar_url, banner_url, biografia, filmes_favoritos)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE
          nome_exibicao = COALESCE(VALUES(nome_exibicao), nome_exibicao),
          email = COALESCE(NULLIF(VALUES(email), ''), email),
@@ -146,8 +250,7 @@ app.post('/api/profiles', async (req, res) => {
          avatar_url = COALESCE(VALUES(avatar_url), avatar_url),
          banner_url = COALESCE(VALUES(banner_url), banner_url),
          biografia = COALESCE(VALUES(biografia), biografia),
-         filmes_favoritos = COALESCE(VALUES(filmes_favoritos), filmes_favoritos),
-         funcao = COALESCE(VALUES(funcao), funcao)`,
+         filmes_favoritos = COALESCE(VALUES(filmes_favoritos), filmes_favoritos)`,
       [
         id,
         usuario,
@@ -157,12 +260,33 @@ app.post('/api/profiles', async (req, res) => {
         p.avatar_url ?? p.avatarUrl ?? p.avatar ?? null,
         p.banner_url ?? p.bannerUrl ?? null,
         p.bio ?? p.biografia ?? null,
-        p.favorite_movies ?? p.favoriteMovies ?? p.filmes_favoritos ?? null,
-        p.role ?? p.funcao ?? 'user'
+        p.favorite_movies ?? p.favoriteMovies ?? p.filmes_favoritos ?? null
       ]
     );
 
-    const [rows] = await pool.query('SELECT * FROM perfis_usuario WHERE usuario = ? LIMIT 1', [usuario]);
+    const [userRows] = await pool.query('SELECT id FROM usuario WHERE usuario = ? LIMIT 1', [usuario]);
+    const userId = userRows[0]?.id || id;
+    const resolvedRole = usuario.toLowerCase() === '@flaviohub7'
+      ? 'super_admin'
+      : (p.role ?? p.funcao ?? 'user');
+
+    await pool.query(
+      `INSERT INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
+       VALUES (?, ?, ?, ?, 1)
+       ON DUPLICATE KEY UPDATE
+         funcao = IF(funcao = 'super_admin', 'super_admin', VALUES(funcao)),
+         ativo = 1`,
+      [randomUUID(), userId, req.empresaId, resolvedRole]
+    );
+
+    const [rows] = await pool.query(
+      `SELECT u.*, ue.empresa_id, ue.funcao
+         FROM usuario u
+         INNER JOIN usuario_empresa ue ON ue.usuario_id = u.id AND ue.empresa_id = ?
+        WHERE u.id = ?
+        LIMIT 1`,
+      [req.empresaId, userId]
+    );
     res.json(mapProfile(rows[0]) || null);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -477,13 +601,29 @@ app.post('/api/subscriptions', async (req, res) => {
   }
 });
 
-// ── 9. ESTATÍSTICAS GLOBAIS DO SUPER ADMIN ───────────────────────────────────
-app.get('/api/admin/stats', async (_req, res) => {
+// ── 9. ESTATÍSTICAS GLOBAIS DO SUPER ADMIN (POR TENANT) ─────────────────────
+app.get('/api/admin/stats', async (req, res) => {
   try {
-    const [profileRows] = await pool.query('SELECT * FROM perfis_usuario ORDER BY criado_em DESC');
-    const [rentalRows] = await pool.query('SELECT * FROM locacoes_usuario ORDER BY alugado_em DESC');
-    const [subRows] = await pool.query('SELECT * FROM assinaturas_usuario ORDER BY assinado_em DESC');
-    const [walletRows] = await pool.query('SELECT * FROM carteiras_usuario');
+    const [profileRows] = await pool.query(
+      `SELECT u.*, ue.funcao
+         FROM usuario u
+         INNER JOIN usuario_empresa ue ON ue.usuario_id = u.id
+        WHERE ue.empresa_id = ? AND ue.ativo = 1 AND u.ativo = 1
+        ORDER BY u.criado_em DESC`,
+      [req.empresaId]
+    );
+    const [rentalRows] = await pool.query(
+      'SELECT * FROM locacoes_usuario WHERE empresa_id = ? ORDER BY alugado_em DESC',
+      [req.empresaId]
+    );
+    const [subRows] = await pool.query(
+      'SELECT * FROM assinaturas_usuario WHERE empresa_id = ? ORDER BY assinado_em DESC',
+      [req.empresaId]
+    );
+    const [walletRows] = await pool.query(
+      'SELECT * FROM carteiras_usuario WHERE empresa_id = ?',
+      [req.empresaId]
+    );
 
     const rentals = rentalRows.map(mapRental);
     const rentalRevenue = rentals
