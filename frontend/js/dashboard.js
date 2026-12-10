@@ -6952,19 +6952,61 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function computePixCrc16(payload) {
+    let crc = 0xFFFF;
+    for (let i = 0; i < payload.length; i++) {
+      crc ^= (payload.charCodeAt(i) & 0xFF) << 8;
+      for (let j = 0; j < 8; j++) {
+        if ((crc & 0x8000) !== 0) {
+          crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+        } else {
+          crc = (crc << 1) & 0xFFFF;
+        }
+      }
+    }
+    return crc.toString(16).toUpperCase().padStart(4, '0');
+  }
+
+  function buildPixBrCode({ pixKey, merchantName = 'DEVCINE', merchantCity = 'SAO PAULO', amount = 0, txId = 'DEVCINEPIX' }) {
+    const tlv = (id, val) => `${id}${String(val.length).padStart(2, '0')}${val}`;
+    const cleanName = merchantName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().slice(0, 25);
+    const cleanCity = merchantCity.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().slice(0, 15);
+    const cleanTxId = txId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 25) || 'DEVCINEPIX';
+
+    const merchantAccount = tlv('00', 'br.gov.bcb.pix') + tlv('01', pixKey);
+    const additionalData = tlv('05', cleanTxId);
+
+    let payload = '';
+    payload += tlv('00', '01');
+    payload += tlv('26', merchantAccount);
+    payload += tlv('52', '0000');
+    payload += tlv('53', '986');
+    if (Number.isFinite(amount) && amount > 0) {
+      payload += tlv('54', amount.toFixed(2));
+    }
+    payload += tlv('58', 'BR');
+    payload += tlv('59', cleanName);
+    payload += tlv('60', cleanCity);
+    payload += tlv('62', additionalData);
+    payload += '6304';
+
+    return payload + computePixCrc16(payload);
+  }
+
   function renderRealPixQrCode(amount) {
     const qrCanvas = document.getElementById('pix-qr-canvas');
-    const txId = `DEV-${Date.now().toString().slice(-6)}`;
-    const userHandle = (currentUser?.username || 'cinefilo').replace(/^@/, '');
-    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    const basePayUrl = isLocal
-      ? 'https://flaviohub7.github.io/Letrobox/'
-      : `${window.location.origin}${window.location.pathname}`;
-    const payUrl = `${basePayUrl}#/pagar?valor=${amount.toFixed(2)}&user=${encodeURIComponent(userHandle)}&tx=${encodeURIComponent(txId)}`;
+    const txId = `DEVCINE${Date.now().toString().slice(-6)}`;
+    const brCode = buildPixBrCode({
+      pixKey: '18945831754',
+      merchantName: 'DEVCINE',
+      merchantCity: 'SAO PAULO',
+      amount: Number(amount) || 0,
+      txId
+    });
 
     if (qrCanvas) {
-      QRCode.toCanvas(qrCanvas, payUrl, {
-        width: 180,
+      QRCode.toCanvas(qrCanvas, brCode, {
+        width: 200,
         margin: 2,
         errorCorrectionLevel: 'M',
         color: {
@@ -6972,12 +7014,12 @@ document.addEventListener('DOMContentLoaded', () => {
           light: '#ffffff'
         }
       }).catch((err) => {
-        console.error('Erro ao gerar QR Code:', err);
+        console.error('Erro ao gerar QR Code Pix:', err);
       });
     }
 
     if (pixCodeText) {
-      pixCodeText.value = payUrl;
+      pixCodeText.value = brCode;
     }
   }
 
