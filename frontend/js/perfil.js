@@ -343,6 +343,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       reader.onload = (event) => {
         const base64Url = event.target.result;
         callback(base64Url, file.name);
+        fileInput.value = '';
       };
       reader.readAsDataURL(file);
     });
@@ -824,21 +825,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     const vw = cropperViewport.clientWidth || (cropperTargetMode === 'banner' ? 520 : 260);
     const vh = cropperViewport.clientHeight || (cropperTargetMode === 'banner' ? 146 : 260);
 
-    // No modo capa, ajusta para exibir a imagem inteira sem cortar nas bordas;
-    // no modo avatar, preenche o círculo perfeitamente.
-    const baseScale = cropperTargetMode === 'banner'
-      ? Math.min(vw / natW, vh / natH)
-      : Math.max(vw / natW, vh / natH);
+    // Preenche 100% da área da capa (ou do avatar) sem deixar faixas vazias nas laterais
+    const baseScale = Math.max(vw / natW, vh / natH);
 
     cropperState.baseWidth = natW * baseScale;
     cropperState.baseHeight = natH * baseScale;
-    cropperTargetImg.style.width = `${cropperState.baseWidth}px`;
-    cropperTargetImg.style.height = `${cropperState.baseHeight}px`;
+    updateCropperTransform();
   }
 
   function updateCropperTransform() {
     if (!cropperCanvasBox) return;
-    cropperCanvasBox.style.transform = `translate(calc(-50% + ${cropperState.x}px), calc(-50% + ${cropperState.y}px)) scale(${cropperState.zoom}) rotate(${cropperState.rotation}deg)`;
+    // Redimensiona width/height diretamente em vez de CSS scale() para manter nitidez total ao dar zoom
+    if (cropperTargetImg && cropperState.baseWidth > 0 && cropperState.baseHeight > 0) {
+      cropperTargetImg.style.width = `${cropperState.baseWidth * cropperState.zoom}px`;
+      cropperTargetImg.style.height = `${cropperState.baseHeight * cropperState.zoom}px`;
+    }
+    cropperCanvasBox.style.transform = `translate(calc(-50% + ${cropperState.x}px), calc(-50% + ${cropperState.y}px)) rotate(${cropperState.rotation}deg)`;
     if (zoomValText) zoomValText.textContent = `${Math.round(cropperState.zoom * 100)}%`;
     if (cropperZoomSlider) cropperZoomSlider.value = cropperState.zoom;
   }
@@ -1017,12 +1019,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const viewportWidth = cropperViewport?.clientWidth || (isBanner ? 520 : 260);
       const viewportHeight = cropperViewport?.clientHeight || (isBanner ? 146 : 260);
-      const outputWidth = isBanner ? 1440 : 360;
-      const outputHeight = isBanner ? Math.round((outputWidth * viewportHeight) / viewportWidth) : 360;
+      const outputWidth = isBanner ? 1920 : 400;
+      const outputHeight = isBanner ? Math.round((outputWidth * viewportHeight) / viewportWidth) : 400;
 
       outputCanvas.width = outputWidth;
       outputCanvas.height = outputHeight;
       const ctx = outputCanvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
       const img = new Image();
       img.crossOrigin = 'anonymous';
@@ -1031,12 +1035,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const scaleX = outputWidth / viewportWidth;
         const scaleY = outputHeight / viewportHeight;
-        const baseW = cropperState.baseWidth || (isBanner
-          ? img.width * Math.min(viewportWidth / img.width, viewportHeight / img.height)
-          : img.width * Math.max(viewportWidth / img.width, viewportHeight / img.height));
-        const baseH = cropperState.baseHeight || (isBanner
-          ? img.height * Math.min(viewportWidth / img.width, viewportHeight / img.height)
-          : img.height * Math.max(viewportWidth / img.width, viewportHeight / img.height));
+        const fallbackScale = Math.max(viewportWidth / img.width, viewportHeight / img.height);
+        const baseW = cropperState.baseWidth || (img.width * fallbackScale);
+        const baseH = cropperState.baseHeight || (img.height * fallbackScale);
 
         ctx.save();
         if (!isBanner) {
@@ -1046,37 +1047,30 @@ document.addEventListener('DOMContentLoaded', async () => {
           ctx.closePath();
           ctx.clip();
         } else {
-          // Rectangular clipping + preenchimento ambiente desfocado para evitar bordas pretas quando a foto aparece inteira
+          // Rectangular clipping com fundo escuro limpo (sem borrão)
           ctx.beginPath();
           ctx.rect(0, 0, outputWidth, outputHeight);
           ctx.closePath();
           ctx.clip();
-
-          ctx.save();
-          const bgCoverScale = Math.max(outputWidth / img.width, outputHeight / img.height) * 1.12;
-          const bgW = img.width * bgCoverScale;
-          const bgH = img.height * bgCoverScale;
-          ctx.filter = 'blur(28px) brightness(0.55) saturate(1.15)';
-          ctx.drawImage(img, (outputWidth - bgW) / 2, (outputHeight - bgH) / 2, bgW, bgH);
-          ctx.restore();
+          ctx.fillStyle = '#141312';
+          ctx.fillRect(0, 0, outputWidth, outputHeight);
         }
 
-        // Transformação 100% fiel ao que o usuário vê no cropper (WYSIWYG)
+        // Transformação 100% fiel ao que o usuário vê no cropper (WYSIWYG) em alta nitidez
         ctx.translate(
           outputWidth / 2 + cropperState.x * scaleX,
           outputHeight / 2 + cropperState.y * scaleY
         );
         ctx.rotate((cropperState.rotation * Math.PI) / 180);
-        ctx.scale(cropperState.zoom, cropperState.zoom);
 
-        const drawW = baseW * scaleX;
-        const drawH = baseH * scaleY;
+        const drawW = baseW * cropperState.zoom * scaleX;
+        const drawH = baseH * cropperState.zoom * scaleY;
         ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
 
         try {
           const croppedDataUrl = isBanner
-            ? outputCanvas.toDataURL('image/jpeg', 0.86)
+            ? outputCanvas.toDataURL('image/jpeg', 0.92)
             : outputCanvas.toDataURL('image/png');
 
           if (isBanner) {
