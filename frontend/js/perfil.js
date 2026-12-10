@@ -132,7 +132,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const inputAvatarUrl = document.getElementById('input-avatar-url');
   const avatarFilename = document.getElementById('avatar-filename');
   const formAvatarPreview = document.getElementById('form-avatar-circle-preview');
-  const inputUploadBanner = document.getElementById('input-upload-banner');
+  const inputBannerColorHero = document.getElementById('input-banner-color-hero');
+  const inputBannerColorCustom = document.getElementById('input-banner-color-custom');
+  const bannerCustomColorDot = document.getElementById('banner-custom-color-dot');
+  const bannerColorSwatches = document.querySelectorAll('.banner-color-swatch');
 
   const inputDisplayName = document.getElementById('input-display-name');
   const inputAge = document.getElementById('input-age');
@@ -160,11 +163,47 @@ document.addEventListener('DOMContentLoaded', async () => {
   const pvCountFavs = document.getElementById('pv-count-favs');
   const pvCountFriends = document.getElementById('pv-count-friends');
 
-  // Estado Local de Foto/Capa
+  // Estado Local de Foto/Cor da Capa
   let currentAvatarData = '';
   let currentBannerData = '';
-  let originalBannerData = '';
   let selectedGenres = [];
+
+  function isBannerColorValue(val) {
+    if (!val || typeof val !== 'string') return false;
+    const trimmed = val.trim();
+    return trimmed.startsWith('#') || trimmed.startsWith('linear-gradient') || trimmed.startsWith('radial-gradient') || trimmed.startsWith('rgb');
+  }
+
+  function applyBannerColor(val) {
+    const cleanVal = isBannerColorValue(val) ? val.trim() : '';
+    currentBannerData = cleanVal;
+
+    const computedBg = cleanVal.startsWith('#')
+      ? `linear-gradient(135deg, ${cleanVal} 0%, #141312 100%)`
+      : cleanVal;
+
+    [perfilBannerDisplay, pvBanner].forEach((el) => {
+      if (!el) return;
+      if (computedBg) {
+        el.style.backgroundImage = computedBg;
+        el.style.backgroundColor = cleanVal.startsWith('#') ? cleanVal : '';
+      } else {
+        el.style.backgroundImage = '';
+        el.style.backgroundColor = '';
+      }
+    });
+
+    bannerColorSwatches.forEach((swatch) => {
+      const swatchVal = swatch.getAttribute('data-banner-color') || '';
+      swatch.classList.toggle('active', Boolean(cleanVal) && swatchVal === cleanVal);
+    });
+
+    if (cleanVal.startsWith('#')) {
+      if (inputBannerColorHero) inputBannerColorHero.value = cleanVal;
+      if (inputBannerColorCustom) inputBannerColorCustom.value = cleanVal;
+      if (bannerCustomColorDot) bannerCustomColorDot.style.background = cleanVal;
+    }
+  }
 
   // --------------------------------------------------------------------------
   // 3. Carregar Perfil do Usuário
@@ -178,7 +217,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const bioVal = userProfile.bio || '';
   const favMoviesVal = userProfile.favoriteMovies || userProfile.favoriteMovie || '';
   currentAvatarData = userProfile.avatarUrl || userProfile.avatar || '';
-  currentBannerData = userProfile.bannerUrl || '';
+  currentBannerData = isBannerColorValue(userProfile.bannerUrl) ? userProfile.bannerUrl : '';
   selectedGenres = Array.isArray(userProfile.favoriteGenres) ? userProfile.favoriteGenres : [];
 
   // --------------------------------------------------------------------------
@@ -211,10 +250,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Avatar Principal
     updateAvatarDisplay(currentAvatarData, initialLetter);
 
-    // Banner de Capa
-    if (currentBannerData && perfilBannerDisplay) {
-      perfilBannerDisplay.style.backgroundImage = `url('${currentBannerData}')`;
-    }
+    // Cor da Capa
+    applyBannerColor(currentBannerData);
   }
 
   function updateAvatarDisplay(avatarSrc, fallbackLetter = 'F') {
@@ -303,10 +340,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // Banner Preview
-    if (pvBanner && currentBannerData) {
-      pvBanner.style.backgroundImage = `url('${currentBannerData}')`;
-    }
+    // Cor da Capa no Preview
+    applyBannerColor(currentBannerData);
 
     // Estatísticas
     try {
@@ -393,32 +428,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
-  // Upload Capa de Fundo (Banner Hero)
-  const inputUploadBannerBtn = document.getElementById('input-upload-banner-btn');
-  const btnOpenBannerAdjuster = document.getElementById('btn-open-banner-adjuster');
-  const btnOpenBannerAdjusterForm = document.getElementById('btn-open-banner-adjuster-form');
-  const bannerFilename = document.getElementById('banner-filename');
-
-  if (inputUploadBanner) {
-    handleImageFileUpload(inputUploadBanner, (dataUrl) => {
-      originalBannerData = dataUrl;
-      currentBannerData = dataUrl;
-      if (perfilBannerDisplay) perfilBannerDisplay.style.backgroundImage = `url('${dataUrl}')`;
-      if (pvBanner) pvBanner.style.backgroundImage = `url('${dataUrl}')`;
-      openPhotoCropper(dataUrl, 'banner');
+  // Seleção de Cor da Capa (Swatches + Cor Personalizada)
+  bannerColorSwatches.forEach((swatch) => {
+    swatch.addEventListener('click', () => {
+      const colorVal = swatch.getAttribute('data-banner-color') || '';
+      applyBannerColor(colorVal);
     });
-  }
+  });
 
-  if (inputUploadBannerBtn) {
-    handleImageFileUpload(inputUploadBannerBtn, (dataUrl, fileName) => {
-      originalBannerData = dataUrl;
-      currentBannerData = dataUrl;
-      if (bannerFilename) bannerFilename.textContent = fileName;
-      if (perfilBannerDisplay) perfilBannerDisplay.style.backgroundImage = `url('${dataUrl}')`;
-      if (pvBanner) pvBanner.style.backgroundImage = `url('${dataUrl}')`;
-      openPhotoCropper(dataUrl, 'banner');
+  [inputBannerColorHero, inputBannerColorCustom].forEach((picker) => {
+    if (!picker) return;
+    picker.addEventListener('input', (e) => {
+      applyBannerColor(e.target.value);
     });
-  }
+  });
 
   // --------------------------------------------------------------------------
   // 7. Seleção de Gêneros Favoritos
@@ -903,18 +926,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (btnOpenPhotoAdjuster) {
     btnOpenPhotoAdjuster.addEventListener('click', () => {
       openPhotoCropper(currentAvatarData, 'avatar');
-    });
-  }
-
-  if (btnOpenBannerAdjuster) {
-    btnOpenBannerAdjuster.addEventListener('click', () => {
-      openPhotoCropper(originalBannerData || currentBannerData, 'banner');
-    });
-  }
-
-  if (btnOpenBannerAdjusterForm) {
-    btnOpenBannerAdjusterForm.addEventListener('click', () => {
-      openPhotoCropper(originalBannerData || currentBannerData, 'banner');
     });
   }
 
