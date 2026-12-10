@@ -8108,6 +8108,80 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  let cachedAdminProfiles = [];
+
+  function renderAdminProfilesList(query = '') {
+    const listEl = document.getElementById('admin-profiles-list');
+    if (!listEl) return;
+
+    const q = query.trim().toLowerCase();
+    const filtered = cachedAdminProfiles.filter((p) => {
+      if (!q) return true;
+      return (
+        (p.displayName || '').toLowerCase().includes(q) ||
+        (p.username || '').toLowerCase().includes(q) ||
+        (p.email || '').toLowerCase().includes(q)
+      );
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem; padding: 8px 0;">Nenhum perfil encontrado.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((p) => {
+      const initial = (p.displayName || p.username || 'U').replace(/^@/, '').charAt(0).toUpperCase();
+      const avatarHtml = p.avatarUrl && (p.avatarUrl.startsWith('http') || p.avatarUrl.startsWith('data:image'))
+        ? `<img src="${p.avatarUrl}" alt="${p.displayName}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.16); flex-shrink: 0;">`
+        : `<div style="width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #334155, #1e293b); color: #f8fafc; font-weight: 800; font-size: 0.92rem; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.14); flex-shrink: 0;">${initial}</div>`;
+
+      const roleBadge = p.role === 'super_admin'
+        ? `<span style="font-size: 0.66rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(251,191,36,0.18); color: #fbbf24; border: 1px solid rgba(251,191,36,0.35);">SUPER ADMIN</span>`
+        : `<span style="font-size: 0.66rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.07); color: #94a3b8;">USUÁRIO</span>`;
+
+      const planBadge = p.planName
+        ? `<span style="font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(52,211,153,0.3);">${p.planName}</span>`
+        : `<span style="font-size: 0.68rem; color: var(--text-muted);">Avulso</span>`;
+
+      const createdStr = p.createdAt
+        ? new Date(p.createdAt).toLocaleDateString('pt-BR')
+        : '';
+      const walletStr = p.walletBalance !== null && p.walletBalance !== undefined
+        ? `Carteira: R$ ${Number(p.walletBalance).toFixed(2).replace('.', ',')}`
+        : '';
+
+      return `
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.85rem; padding: 0.7rem 0.9rem; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 210px; flex: 1;">
+            ${avatarHtml}
+            <div style="min-width: 0;">
+              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <strong style="color: #fff; font-size: 0.88rem;">${p.displayName || p.username}</strong>
+                <span style="color: #94a3b8; font-size: 0.76rem;">${p.username}</span>
+                ${roleBadge}
+              </div>
+              <div style="color: var(--text-muted); font-size: 0.74rem; margin-top: 2px;">
+                ${p.email || 'Sem e-mail'}${createdStr ? ` • Criado em ${createdStr}` : ''}
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; font-size: 0.76rem;">
+            ${planBadge}
+            <span style="color: #cbd5e1; font-weight: 600;">${p.rentalsCount || 0} locação(ões)</span>
+            ${walletStr ? `<span style="color: #34d399; font-weight: 700;">${walletStr}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const adminProfilesSearchInput = document.getElementById('admin-profiles-search');
+  if (adminProfilesSearchInput) {
+    adminProfilesSearchInput.addEventListener('input', (e) => {
+      renderAdminProfilesList(e.target.value);
+    });
+  }
+
   // Painel de Gestão da Locadora (Super Admin)
   function renderLocadoraAdminStatsUI(stats) {
     const adminStatTotalProfiles = document.getElementById('admin-stat-total-profiles');
@@ -8118,6 +8192,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const fmtBRL = (val) => `R$ ${(Number(val) || 0).toFixed(2).replace('.', ',')}`;
 
     if (adminStatTotalProfiles) adminStatTotalProfiles.textContent = stats.totalProfiles || 0;
+    if (Array.isArray(stats.profiles)) {
+      cachedAdminProfiles = stats.profiles;
+      renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+    }
     if (adminStatTotalRentals) adminStatTotalRentals.textContent = stats.totalRentals || 0;
     if (adminStatTotalRevenue) adminStatTotalRevenue.textContent = fmtBRL(stats.totalRevenue);
     if (adminStatRentalRevenue) adminStatRentalRevenue.textContent = fmtBRL(stats.rentalRevenue);

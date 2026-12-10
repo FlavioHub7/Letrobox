@@ -1566,6 +1566,17 @@ export function getLocadoraAdminStats() {
 
     return {
       totalProfiles: Math.max(profileSet.size, 1),
+      profiles: Array.from(profileSet).map((u) => ({
+        username: `@${u}`,
+        displayName: u,
+        email: '',
+        avatarUrl: '',
+        role: isSuperAdmin(u) ? 'super_admin' : 'user',
+        createdAt: null,
+        rentalsCount: allRentals.filter((r) => getCleanHandle(r.username || r.userHandle || '') === u).length,
+        walletBalance: null,
+        planName: null
+      })),
       totalRentals: allRentals.length,
       rentalRevenue: Math.round(rentalRevenue * 100) / 100,
       subscriptionRevenue: Math.round(subscriptionRevenue * 100) / 100,
@@ -1633,12 +1644,16 @@ export async function getLocadoraAdminStatsAsync() {
 
     let cloudSubRevenue = 0;
     let cloudSubCount = 0;
+    const rentalsCountByUser = {};
+    const walletByUser = {};
+    const planByUser = {};
 
     await Promise.all(
       usernames.map(async (u) => {
         try {
           const userRentals = await apiRequest(`/api/rentals/${encodeURIComponent(u)}`);
           if (Array.isArray(userRentals)) {
+            rentalsCountByUser[u] = userRentals.length;
             userRentals.forEach((r) => {
               if (r && r.id) {
                 rentalMap.set(r.id, {
@@ -1653,18 +1668,38 @@ export async function getLocadoraAdminStatsAsync() {
 
         try {
           const wallet = await apiRequest(`/api/wallets/${encodeURIComponent(u)}`);
-          if (wallet && Array.isArray(wallet.transactions)) {
-            const subTx = wallet.transactions.find(
-              (tx) => typeof tx.description === 'string' && tx.description.includes('Assinatura DevCine Pass')
-            );
-            if (subTx) {
-              cloudSubCount++;
-              cloudSubRevenue += Math.abs(Number(subTx.amount) || 0);
+          if (wallet) {
+            if (wallet.balance !== undefined) walletByUser[u] = Number(wallet.balance);
+            if (Array.isArray(wallet.transactions)) {
+              const subTx = wallet.transactions.find(
+                (tx) => typeof tx.description === 'string' && tx.description.includes('Assinatura DevCine Pass')
+              );
+              if (subTx) {
+                cloudSubCount++;
+                cloudSubRevenue += Math.abs(Number(subTx.amount) || 0);
+                const planMatch = subTx.description.match(/Plano\s+([^(]+)/i);
+                planByUser[u] = planMatch ? planMatch[1].trim() : 'DevCine Pass';
+              }
             }
           }
         } catch (_) {}
       })
     );
+
+    const enrichedProfiles = profiles.map((p) => {
+      const clean = getCleanHandle(p.username || p.usuario || '');
+      return {
+        username: `@${clean}`,
+        displayName: p.display_name || p.nome_exibicao || clean,
+        email: p.email || '',
+        avatarUrl: p.avatar_url || '',
+        role: p.role || p.funcao || (isSuperAdmin(clean) ? 'super_admin' : 'user'),
+        createdAt: p.created_at || p.criado_em || null,
+        rentalsCount: rentalsCountByUser[clean] || 0,
+        walletBalance: walletByUser[clean] !== undefined ? walletByUser[clean] : null,
+        planName: planByUser[clean] || null
+      };
+    });
 
     const allRentals = Array.from(rentalMap.values()).sort(
       (a, b) => new Date(b.rented_at || 0) - new Date(a.rented_at || 0)
@@ -1693,6 +1728,7 @@ export async function getLocadoraAdminStatsAsync() {
 
     return {
       totalProfiles: profiles.length,
+      profiles: enrichedProfiles,
       totalRentals: allRentals.length,
       rentalRevenue: Math.round(rentalRevenue * 100) / 100,
       subscriptionRevenue: Math.round(subscriptionRevenue * 100) / 100,

@@ -480,9 +480,10 @@ app.post('/api/subscriptions', async (req, res) => {
 // ── 9. ESTATÍSTICAS GLOBAIS DO SUPER ADMIN ───────────────────────────────────
 app.get('/api/admin/stats', async (_req, res) => {
   try {
-    const [[profileCountRow]] = await pool.query('SELECT COUNT(*) AS total FROM perfis_usuario');
+    const [profileRows] = await pool.query('SELECT * FROM perfis_usuario ORDER BY criado_em DESC');
     const [rentalRows] = await pool.query('SELECT * FROM locacoes_usuario ORDER BY alugado_em DESC');
     const [subRows] = await pool.query('SELECT * FROM assinaturas_usuario ORDER BY assinado_em DESC');
+    const [walletRows] = await pool.query('SELECT * FROM carteiras_usuario');
 
     const rentals = rentalRows.map(mapRental);
     const rentalRevenue = rentals
@@ -507,8 +508,33 @@ app.get('/api/admin/stats', async (_req, res) => {
       .slice(0, 5)
       .map(([title, count]) => ({ title, count }));
 
+    const subByUser = new Map(subRows.map((s) => [String(s.usuario || '').replace(/^@/, '').toLowerCase(), s]));
+    const walletByUser = new Map(walletRows.map((w) => [String(w.usuario || '').replace(/^@/, '').toLowerCase(), Number(w.saldo) || 0]));
+    const rentalsCountByUser = {};
+    rentals.forEach((r) => {
+      const u = String(r.username || '').replace(/^@/, '').toLowerCase();
+      rentalsCountByUser[u] = (rentalsCountByUser[u] || 0) + 1;
+    });
+
+    const profiles = profileRows.map((p) => {
+      const clean = String(p.usuario || '').replace(/^@/, '').toLowerCase();
+      const sub = subByUser.get(clean);
+      return {
+        username: `@${clean}`,
+        displayName: p.nome_exibicao || clean,
+        email: p.email || '',
+        avatarUrl: p.avatar_url || '',
+        role: p.funcao || 'user',
+        createdAt: p.criado_em,
+        rentalsCount: rentalsCountByUser[clean] || 0,
+        walletBalance: walletByUser.has(clean) ? walletByUser.get(clean) : null,
+        planName: sub && sub.status === 'active' ? sub.plano_nome : null
+      };
+    });
+
     res.json({
-      totalProfiles: Number(profileCountRow?.total) || 0,
+      totalProfiles: profiles.length,
+      profiles,
       totalRentals: rentals.length,
       rentalRevenue: Math.round(rentalRevenue * 100) / 100,
       subscriptionRevenue: Math.round(subscriptionRevenue * 100) / 100,
