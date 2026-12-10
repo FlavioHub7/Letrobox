@@ -6808,7 +6808,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (isNaN(amount) || amount <= 0) {
       btnSubmitWalletDeposit.textContent = `Digite um valor válido`;
     } else {
-      btnSubmitWalletDeposit.textContent = `Pagar R$ ${amount.toFixed(2)} (${selectedDepositMethod}) ➔`;
+      btnSubmitWalletDeposit.textContent = `Pagar R$ ${amount.toFixed(2).replace('.', ',')} • ${selectedDepositMethod}`;
     }
   }
 
