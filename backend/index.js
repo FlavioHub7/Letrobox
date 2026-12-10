@@ -432,13 +432,97 @@ app.post('/api/rentals', async (req, res) => {
         String(r.imdb_id || ''),
         String(r.title ?? r.titulo ?? 'Filme sem título'),
         String(r.poster || ''),
-        Number(r.price ?? r.preco) || 6.90,
+        r.price !== undefined ? Number(r.price) : (r.preco !== undefined ? Number(r.preco) : 6.90),
         toMysqlDate(r.rented_at ?? r.alugado_em),
         toMysqlDate(r.expires_at ?? r.expira_em ?? Date.now() + 72 * 3600 * 1000),
         r.status || 'active'
       ]
     );
     res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── 8. ASSINATURAS DEVCINE PASS ──────────────────────────────────────────────
+app.post('/api/subscriptions', async (req, res) => {
+  try {
+    const s = req.body || {};
+    const toMysqlDate = (iso) => new Date(iso || Date.now()).toISOString().slice(0, 19).replace('T', ' ');
+    await pool.query(
+      `INSERT INTO assinaturas_usuario (usuario, plano_id, plano_nome, preco, metodo_pagamento, status, assinado_em, expira_em)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE
+         plano_id = VALUES(plano_id),
+         plano_nome = VALUES(plano_nome),
+         preco = VALUES(preco),
+         metodo_pagamento = VALUES(metodo_pagamento),
+         status = VALUES(status),
+         assinado_em = VALUES(assinado_em),
+         expira_em = VALUES(expira_em)`,
+      [
+        String(s.username ?? s.usuario ?? ''),
+        String(s.planId ?? s.plano_id ?? 'padrao'),
+        String(s.planName ?? s.plano_nome ?? 'Padrão Cinephile'),
+        Number(s.price ?? s.preco) || 0,
+        String(s.paymentMethod ?? s.metodo_pagamento ?? 'Carteira'),
+        String(s.status || 'active'),
+        toMysqlDate(s.startedAt ?? s.assinado_em),
+        toMysqlDate(s.expiresAt ?? s.expira_em ?? Date.now() + 30 * 24 * 3600 * 1000)
+      ]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── 9. ESTATÍSTICAS GLOBAIS DO SUPER ADMIN ───────────────────────────────────
+app.get('/api/admin/stats', async (_req, res) => {
+  try {
+    const [[profileCountRow]] = await pool.query('SELECT COUNT(*) AS total FROM perfis_usuario');
+    const [rentalRows] = await pool.query('SELECT * FROM locacoes_usuario ORDER BY alugado_em DESC');
+    const [subRows] = await pool.query('SELECT * FROM assinaturas_usuario ORDER BY assinado_em DESC');
+
+    const rentals = rentalRows.map(mapRental);
+    const rentalRevenue = rentals
+      .filter((r) => r.status !== 'refunded')
+      .reduce((acc, r) => acc + (Number(r.price) || 0), 0);
+    const subscriptionRevenue = subRows
+      .filter((s) => s.status === 'active')
+      .reduce((acc, s) => acc + (Number(s.preco) || 0), 0);
+
+    const activeRentals = rentals.filter((r) => r.status === 'active').length;
+    const returnedRentals = rentals.filter((r) => r.status === 'returned').length;
+    const refundedRentals = rentals.filter((r) => r.status === 'refunded').length;
+    const activeSubscribers = subRows.filter((s) => s.status === 'active').length;
+
+    const countByMovie = {};
+    rentals.forEach((r) => {
+      const key = r.title || r.imdb_id;
+      countByMovie[key] = (countByMovie[key] || 0) + 1;
+    });
+    const topMovies = Object.entries(countByMovie)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([title, count]) => ({ title, count }));
+
+    res.json({
+      totalProfiles: Number(profileCountRow?.total) || 0,
+      totalRentals: rentals.length,
+      rentalRevenue: Math.round(rentalRevenue * 100) / 100,
+      subscriptionRevenue: Math.round(subscriptionRevenue * 100) / 100,
+      totalRevenue: Math.round((rentalRevenue + subscriptionRevenue) * 100) / 100,
+      activeSubscribers,
+      activeRentals,
+      returnedRentals,
+      refundedRentals,
+      topMovies,
+      recentRentals: rentals.slice(0, 25).map((r) => ({
+        ...r,
+        userHandle: r.username?.startsWith('@') ? r.username : `@${r.username}`
+      }))
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

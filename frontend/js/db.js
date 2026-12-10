@@ -937,7 +937,7 @@ export async function syncRentalToSupabase(rental) {
         imdb_id: String(rental.imdb_id || rental.imdbID || ''),
         title: String(rental.title || 'Filme sem título'),
         poster: String(rental.poster || ''),
-        price: Number(rental.price) || DEFAULT_RENTAL_PRICE,
+        price: rental.price !== undefined ? Number(rental.price) : DEFAULT_RENTAL_PRICE,
         rented_at: rental.rented_at || new Date().toISOString(),
         expires_at: rental.expires_at || new Date(Date.now() + 72 * 3600 * 1000).toISOString(),
         status: rental.status || 'active'
@@ -1470,19 +1470,91 @@ export function refundRentedMovie(username, rentalId, reason = 'Cancelamento e r
 }
 
 /**
- * Retorna estatísticas gerais da locadora (para o Super Admin)
+ * Sincroniza assinatura do usuário para o backend MySQL (em segundo plano)
+ */
+export async function syncSubscriptionToSupabase(username, sub) {
+  if (!username || !sub) return;
+  const clean = getCleanHandle(username);
+  try {
+    await apiRequest('/api/subscriptions', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: clean,
+        planId: sub.planId,
+        planName: sub.planName,
+        price: Number(sub.price) || 0,
+        paymentMethod: sub.paymentMethod || 'Carteira',
+        status: sub.status || 'active',
+        startedAt: sub.startedAt || new Date().toISOString(),
+        expiresAt: sub.expiresAt || new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString()
+      })
+    });
+  } catch (_) {}
+}
+
+/**
+ * Retorna estatísticas gerais da locadora (snapshot local imediato)
  */
 export function getLocadoraAdminStats() {
   try {
+    const rentalMap = new Map();
     const globalLog = JSON.parse(localStorage.getItem('lexcine_global_rentals_log') || '[]');
-    const totalRevenue = globalLog.filter(r => r.status !== 'refunded').reduce((acc, curr) => acc + (Number(curr.price) || 0), 0);
-    const activeRentals = globalLog.filter(r => r.status === 'active').length;
-    const returnedRentals = globalLog.filter(r => r.status === 'returned').length;
-    const refundedRentals = globalLog.filter(r => r.status === 'refunded').length;
+    if (Array.isArray(globalLog)) {
+      globalLog.forEach((r) => {
+        if (r && r.id) rentalMap.set(r.id, r);
+      });
+    }
 
-    // Filmes mais alugados
+    const profileSet = new Set();
+    let subscriptionRevenue = 0;
+    let activeSubscribers = 0;
+
+    try {
+      const localAccounts = JSON.parse(localStorage.getItem('devcine_accounts') || localStorage.getItem('lexcine_accounts') || '{}');
+      Object.keys(localAccounts).forEach((u) => profileSet.add(getCleanHandle(u)));
+    } catch (_) {}
+
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k) continue;
+      if (k.startsWith('lexcine_rentals_')) {
+        const u = k.replace('lexcine_rentals_', '');
+        profileSet.add(u);
+        try {
+          const list = JSON.parse(localStorage.getItem(k) || '[]');
+          if (Array.isArray(list)) {
+            list.forEach((r) => {
+              if (r && r.id && !rentalMap.has(r.id)) {
+                rentalMap.set(r.id, { ...r, userHandle: r.userHandle || `@${u}` });
+              }
+            });
+          }
+        } catch (_) {}
+      } else if (k.startsWith('lexcine_sub_')) {
+        const u = k.replace('lexcine_sub_', '');
+        profileSet.add(u);
+        try {
+          const sub = JSON.parse(localStorage.getItem(k) || 'null');
+          if (sub && sub.status === 'active') {
+            activeSubscribers++;
+            subscriptionRevenue += Number(sub.price) || 0;
+          }
+        } catch (_) {}
+      }
+    }
+
+    const allRentals = Array.from(rentalMap.values()).sort(
+      (a, b) => new Date(b.rented_at || 0) - new Date(a.rented_at || 0)
+    );
+    const rentalRevenue = allRentals
+      .filter((r) => r.status !== 'refunded')
+      .reduce((acc, curr) => acc + (Number(curr.price) || 0), 0);
+    const activeRentals = allRentals.filter((r) => r.status === 'active').length;
+    const returnedRentals = allRentals.filter((r) => r.status === 'returned').length;
+    const refundedRentals = allRentals.filter((r) => r.status === 'refunded').length;
+
     const countByMovie = {};
-    globalLog.forEach(r => {
+    allRentals.forEach((r) => {
       const key = r.title || r.imdb_id;
       countByMovie[key] = (countByMovie[key] || 0) + 1;
     });
@@ -1493,24 +1565,147 @@ export function getLocadoraAdminStats() {
       .map(([title, count]) => ({ title, count }));
 
     return {
-      totalRentals: globalLog.length,
-      totalRevenue: Math.round(totalRevenue * 100) / 100,
+      totalProfiles: Math.max(profileSet.size, 1),
+      totalRentals: allRentals.length,
+      rentalRevenue: Math.round(rentalRevenue * 100) / 100,
+      subscriptionRevenue: Math.round(subscriptionRevenue * 100) / 100,
+      totalRevenue: Math.round((rentalRevenue + subscriptionRevenue) * 100) / 100,
+      activeSubscribers,
       activeRentals,
       returnedRentals,
       refundedRentals,
       topMovies,
-      recentRentals: globalLog.slice(0, 20)
+      recentRentals: allRentals.slice(0, 25)
     };
   } catch (_) {
     return {
+      totalProfiles: 0,
       totalRentals: 0,
+      rentalRevenue: 0,
+      subscriptionRevenue: 0,
       totalRevenue: 0,
+      activeSubscribers: 0,
       activeRentals: 0,
       returnedRentals: 0,
       refundedRentals: 0,
       topMovies: [],
       recentRentals: []
     };
+  }
+}
+
+/**
+ * Busca estatísticas reais de todos os perfis, locações e planos direto do MySQL (com fallback para API atual)
+ */
+export async function getLocadoraAdminStatsAsync() {
+  const localStats = getLocadoraAdminStats();
+
+  // 1. Tenta o endpoint consolidado /api/admin/stats (se backend já estiver atualizado)
+  try {
+    const cloudStats = await apiRequest('/api/admin/stats');
+    if (cloudStats && typeof cloudStats.totalProfiles === 'number') {
+      return {
+        ...localStats,
+        ...cloudStats,
+        totalProfiles: Math.max(cloudStats.totalProfiles, localStats.totalProfiles)
+      };
+    }
+  } catch (_) {
+    // Fallback para os endpoints já ativos no Easypanel (/api/profiles, /api/rentals/:u, /api/wallets/:u)
+  }
+
+  try {
+    const profiles = await apiRequest('/api/profiles');
+    if (!Array.isArray(profiles) || profiles.length === 0) return localStats;
+
+    const usernames = Array.from(
+      new Set(
+        profiles
+          .map((p) => getCleanHandle(p.username || p.usuario || ''))
+          .filter(Boolean)
+      )
+    );
+
+    const rentalMap = new Map();
+    localStats.recentRentals.forEach((r) => {
+      if (r && r.id) rentalMap.set(r.id, r);
+    });
+
+    let cloudSubRevenue = 0;
+    let cloudSubCount = 0;
+
+    await Promise.all(
+      usernames.map(async (u) => {
+        try {
+          const userRentals = await apiRequest(`/api/rentals/${encodeURIComponent(u)}`);
+          if (Array.isArray(userRentals)) {
+            userRentals.forEach((r) => {
+              if (r && r.id) {
+                rentalMap.set(r.id, {
+                  ...r,
+                  username: u,
+                  userHandle: `@${u}`
+                });
+              }
+            });
+          }
+        } catch (_) {}
+
+        try {
+          const wallet = await apiRequest(`/api/wallets/${encodeURIComponent(u)}`);
+          if (wallet && Array.isArray(wallet.transactions)) {
+            const subTx = wallet.transactions.find(
+              (tx) => typeof tx.description === 'string' && tx.description.includes('Assinatura DevCine Pass')
+            );
+            if (subTx) {
+              cloudSubCount++;
+              cloudSubRevenue += Math.abs(Number(subTx.amount) || 0);
+            }
+          }
+        } catch (_) {}
+      })
+    );
+
+    const allRentals = Array.from(rentalMap.values()).sort(
+      (a, b) => new Date(b.rented_at || 0) - new Date(a.rented_at || 0)
+    );
+
+    const rentalRevenue = allRentals
+      .filter((r) => r.status !== 'refunded')
+      .reduce((acc, r) => acc + (Number(r.price) || 0), 0);
+    const subscriptionRevenue = Math.max(cloudSubRevenue, localStats.subscriptionRevenue);
+    const activeSubscribers = Math.max(cloudSubCount, localStats.activeSubscribers);
+
+    const activeRentals = allRentals.filter((r) => r.status === 'active').length;
+    const returnedRentals = allRentals.filter((r) => r.status === 'returned').length;
+    const refundedRentals = allRentals.filter((r) => r.status === 'refunded').length;
+
+    const countByMovie = {};
+    allRentals.forEach((r) => {
+      const key = r.title || r.imdb_id;
+      countByMovie[key] = (countByMovie[key] || 0) + 1;
+    });
+
+    const topMovies = Object.entries(countByMovie)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([title, count]) => ({ title, count }));
+
+    return {
+      totalProfiles: profiles.length,
+      totalRentals: allRentals.length,
+      rentalRevenue: Math.round(rentalRevenue * 100) / 100,
+      subscriptionRevenue: Math.round(subscriptionRevenue * 100) / 100,
+      totalRevenue: Math.round((rentalRevenue + subscriptionRevenue) * 100) / 100,
+      activeSubscribers,
+      activeRentals,
+      returnedRentals,
+      refundedRentals,
+      topMovies,
+      recentRentals: allRentals.slice(0, 25)
+    };
+  } catch (_) {
+    return localStats;
   }
 }
 
@@ -1697,6 +1892,24 @@ export function subscribeUserPlan(username, planId, paymentMethod = 'Carteira') 
   try {
     localStorage.setItem(key, JSON.stringify(subRecord));
   } catch (_) {}
+
+  // Sincroniza assinatura com o banco MySQL e registra histórico na carteira se pago via Pix/Cartão
+  syncSubscriptionToSupabase(username, subRecord);
+  if (paymentMethod !== 'Carteira') {
+    const wallet = getUserWallet(username);
+    if (!Array.isArray(wallet.transactions)) wallet.transactions = [];
+    wallet.transactions.unshift({
+      id: 'tx_sub_' + Date.now(),
+      type: 'debit',
+      amount: plan.price,
+      description: `Assinatura DevCine Pass: Plano ${plan.name} (${paymentMethod})`,
+      date: now.toISOString()
+    });
+    try {
+      localStorage.setItem(`lexcine_wallet_${clean}`, JSON.stringify(wallet));
+    } catch (_) {}
+    syncWalletToSupabase(username, wallet);
+  }
 
   return {
     success: true,

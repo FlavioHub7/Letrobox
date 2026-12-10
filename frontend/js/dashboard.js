@@ -27,6 +27,7 @@ import {
   isRentalEligibleForRefund,
   REFUND_TIME_LIMIT_MINUTES,
   getLocadoraAdminStats,
+  getLocadoraAdminStatsAsync,
   DEFAULT_RENTAL_PRICE,
   DEFAULT_RENTAL_DURATION_HOURS,
   SUBSCRIPTION_PLANS,
@@ -8108,22 +8109,28 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Painel de Gestão da Locadora (Super Admin)
-  function openLocadoraAdminModal() {
-    if (!currentUser || (!currentUser.isSuperAdmin && !isSuperAdmin(currentUser.username))) {
-      showToast('Acesso restrito ao Super Administrador!', 'error');
-      return;
-    }
-
-    const stats = getLocadoraAdminStats();
-    if (adminStatTotalRentals) adminStatTotalRentals.textContent = stats.totalRentals;
-    if (adminStatTotalRevenue) adminStatTotalRevenue.textContent = `R$ ${stats.totalRevenue.toFixed(2)}`;
-    if (adminStatActiveRentals) adminStatActiveRentals.textContent = stats.activeRentals;
-    if (adminStatReturnedRentals) adminStatReturnedRentals.textContent = stats.returnedRentals;
+  function renderLocadoraAdminStatsUI(stats) {
+    const adminStatTotalProfiles = document.getElementById('admin-stat-total-profiles');
+    const adminStatRentalRevenue = document.getElementById('admin-stat-rental-revenue');
+    const adminStatSubRevenue = document.getElementById('admin-stat-sub-revenue');
     const adminStatRefundedRentals = document.getElementById('admin-stat-refunded-rentals');
+
+    const fmtBRL = (val) => `R$ ${(Number(val) || 0).toFixed(2).replace('.', ',')}`;
+
+    if (adminStatTotalProfiles) adminStatTotalProfiles.textContent = stats.totalProfiles || 0;
+    if (adminStatTotalRentals) adminStatTotalRentals.textContent = stats.totalRentals || 0;
+    if (adminStatTotalRevenue) adminStatTotalRevenue.textContent = fmtBRL(stats.totalRevenue);
+    if (adminStatRentalRevenue) adminStatRentalRevenue.textContent = fmtBRL(stats.rentalRevenue);
+    if (adminStatSubRevenue) {
+      const subLabel = stats.activeSubscribers ? ` (${stats.activeSubscribers})` : '';
+      adminStatSubRevenue.textContent = `${fmtBRL(stats.subscriptionRevenue)}${subLabel}`;
+    }
+    if (adminStatActiveRentals) adminStatActiveRentals.textContent = stats.activeRentals || 0;
+    if (adminStatReturnedRentals) adminStatReturnedRentals.textContent = stats.returnedRentals || 0;
     if (adminStatRefundedRentals) adminStatRefundedRentals.textContent = stats.refundedRentals || 0;
 
     if (adminTopMoviesList) {
-      if (stats.topMovies.length === 0) {
+      if (!stats.topMovies || stats.topMovies.length === 0) {
         adminTopMoviesList.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem;">Nenhum aluguel computado ainda.</div>`;
       } else {
         adminTopMoviesList.innerHTML = stats.topMovies.map((m, idx) => `
@@ -8136,24 +8143,49 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (adminRecentRentalsList) {
-      if (stats.recentRentals.length === 0) {
+      if (!stats.recentRentals || stats.recentRentals.length === 0) {
         adminRecentRentalsList.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem;">Nenhuma locação recente.</div>`;
       } else {
-        adminRecentRentalsList.innerHTML = stats.recentRentals.map(r => `
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(255,255,255,0.03); border-radius: 6px; font-size: 0.82rem;">
-            <div>
-              <strong style="color: #fff;">${r.title}</strong>
-              <div style="color: var(--text-muted); font-size: 0.72rem;">${r.userHandle} • R$ ${Number(r.price).toFixed(2)}</div>
+        adminRecentRentalsList.innerHTML = stats.recentRentals.map((r) => {
+          const priceNum = Number(r.price) || 0;
+          const priceText = priceNum === 0 ? 'Grátis (Plano)' : fmtBRL(priceNum);
+          const statusLabel = r.status === 'active'
+            ? 'Ativo'
+            : (r.status === 'returned' ? 'Devolvido' : (r.status === 'refunded' ? 'Reembolsado' : 'Expirado'));
+          const statusStyle = r.status === 'active'
+            ? 'background: rgba(16,185,129,0.2); color: #34d399;'
+            : (r.status === 'refunded'
+              ? 'background: rgba(56,189,248,0.2); color: #38bdf8;'
+              : 'background: rgba(255,255,255,0.1); color: var(--text-muted);');
+
+          return `
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; background: rgba(255,255,255,0.03); border-radius: 6px; font-size: 0.82rem;">
+              <div>
+                <strong style="color: #fff;">${r.title}</strong>
+                <div style="color: var(--text-muted); font-size: 0.72rem;">${r.userHandle || '@' + (r.username || 'usuario')} • ${priceText}</div>
+              </div>
+              <span style="font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; ${statusStyle}">
+                ${statusLabel}
+              </span>
             </div>
-            <span style="font-size: 0.72rem; padding: 2px 6px; border-radius: 4px; ${r.status === 'active' ? 'background: rgba(16,185,129,0.2); color: #34d399;' : 'background: rgba(255,255,255,0.1); color: var(--text-muted);'}">
-              ${r.status === 'active' ? 'Ativo' : (r.status === 'returned' ? 'Devolvido' : 'Expirado')}
-            </span>
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
     }
+  }
 
+  async function openLocadoraAdminModal() {
+    if (!currentUser || (!currentUser.isSuperAdmin && !isSuperAdmin(currentUser.username))) {
+      showToast('Acesso restrito ao Super Administrador!', 'error');
+      return;
+    }
+
+    // Exibe snapshot local imediatamente e sincroniza dados reais de todos os perfis no MySQL
+    renderLocadoraAdminStatsUI(getLocadoraAdminStats());
     if (locadoraAdminModalBackdrop) locadoraAdminModalBackdrop.classList.remove('hidden');
+
+    const liveStats = await getLocadoraAdminStatsAsync();
+    renderLocadoraAdminStatsUI(liveStats);
   }
 
   function closeLocadoraAdminModal() {

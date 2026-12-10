@@ -158,6 +158,20 @@ export async function initDatabase() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
+    // 8. Assinaturas DevCine Pass
+    await conn.query(`
+      CREATE TABLE IF NOT EXISTS assinaturas_usuario (
+        usuario VARCHAR(100) PRIMARY KEY,
+        plano_id VARCHAR(40) NOT NULL,
+        plano_nome VARCHAR(120) NOT NULL,
+        preco DECIMAL(10,2) DEFAULT 0.00,
+        metodo_pagamento VARCHAR(60) DEFAULT 'Carteira',
+        status VARCHAR(30) DEFAULT 'active',
+        assinado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        expira_em TIMESTAMP NOT NULL
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+
     console.log('[DevCine API] Tabelas MySQL em português verificadas/criadas com sucesso.');
   } finally {
     conn.release();
