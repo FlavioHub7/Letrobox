@@ -3831,10 +3831,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // 1. Filtra estritamente pela categoria de humor escolhida
     let pool = RECOMMENDER_MOVIES.filter((m) => m.moods.includes(selectedMood));
 
-    // 2. Filtra com precisão pela duração escolhida (< 2h = <= 120 min, > 2h = > 120 min)
+    // 2. Filtra com precisão pela duração escolhida (Curto < 1h40 = <= 100 min, Épico > 2h = > 120 min)
     if (selectedTime === 'short') {
-      const shortPool = pool.filter((m) => m.durationMinutes <= 120);
-      if (shortPool.length > 0) pool = shortPool;
+      const shortPool = pool.filter((m) => m.durationMinutes <= 100);
+      if (shortPool.length > 0) {
+        pool = shortPool;
+      } else {
+        const nearShortPool = pool.filter((m) => m.durationMinutes <= 110);
+        if (nearShortPool.length > 0) pool = nearShortPool;
+      }
     } else if (selectedTime === 'long') {
       const longPool = pool.filter((m) => m.durationMinutes > 120);
       if (longPool.length > 0) pool = longPool;
