@@ -1686,20 +1686,22 @@ export async function getLocadoraAdminStatsAsync() {
       })
     );
 
-    const enrichedProfiles = profiles.map((p) => {
-      const clean = getCleanHandle(p.username || p.usuario || '');
-      return {
-        username: `@${clean}`,
-        displayName: p.display_name || p.nome_exibicao || clean,
-        email: p.email || '',
-        avatarUrl: p.avatar_url || '',
-        role: p.role || p.funcao || (isSuperAdmin(clean) ? 'super_admin' : 'user'),
-        createdAt: p.created_at || p.criado_em || null,
-        rentalsCount: rentalsCountByUser[clean] || 0,
-        walletBalance: walletByUser[clean] !== undefined ? walletByUser[clean] : null,
-        planName: planByUser[clean] || null
-      };
-    });
+    const enrichedProfiles = profiles
+      .filter((p) => getCleanHandle(p.username || p.usuario || '') !== 'admin')
+      .map((p) => {
+        const clean = getCleanHandle(p.username || p.usuario || '');
+        return {
+          username: `@${clean}`,
+          displayName: p.display_name || p.nome_exibicao || clean,
+          email: p.email || '',
+          avatarUrl: p.avatar_url || '',
+          role: isSuperAdmin(clean) ? 'super_admin' : (p.role || p.funcao || 'user'),
+          createdAt: p.created_at || p.criado_em || null,
+          rentalsCount: rentalsCountByUser[clean] || 0,
+          walletBalance: walletByUser[clean] !== undefined ? walletByUser[clean] : null,
+          planName: planByUser[clean] || null
+        };
+      });
 
     const allRentals = Array.from(rentalMap.values()).sort(
       (a, b) => new Date(b.rented_at || 0) - new Date(a.rented_at || 0)
@@ -1727,7 +1729,7 @@ export async function getLocadoraAdminStatsAsync() {
       .map(([title, count]) => ({ title, count }));
 
     return {
-      totalProfiles: profiles.length,
+      totalProfiles: enrichedProfiles.length,
       profiles: enrichedProfiles,
       totalRentals: allRentals.length,
       rentalRevenue: Math.round(rentalRevenue * 100) / 100,

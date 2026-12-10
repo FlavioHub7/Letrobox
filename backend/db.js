@@ -68,9 +68,11 @@ export async function initDatabase() {
     await conn.query(`
       INSERT IGNORE INTO perfis_usuario (id, usuario, nome_exibicao, email, funcao, biografia)
       VALUES
-        (UUID(), '@admin', 'Super Admin (DevCine)', 'admin@devcine.com', 'super_admin', 'Administrador Global da Plataforma DevCine'),
         (UUID(), '@flaviohub7', 'Flávio (Super Admin)', 'flaviohub7@gmail.com', 'super_admin', 'Criador e Administrador Principal do DevCine')
     `);
+
+    await conn.query(`DELETE FROM perfis_usuario WHERE usuario IN ('@admin', 'admin')`);
+    await conn.query(`UPDATE perfis_usuario SET funcao = 'super_admin' WHERE usuario IN ('@flaviohub7', 'flaviohub7')`);
 
     // 2. Avaliações e Críticas
     await conn.query(`
