@@ -3304,9 +3304,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (isRented) {
       if (modalRentText) modalRentText.textContent = 'Assistir Filme Alugado';
       modalBtnRent.classList.add('already-rented');
+      const rentedTitle = currentModalMovie.Title || isRented.title;
+      const rentedYear = currentModalMovie.Year || isRented.year;
       modalBtnRent.onclick = () => {
         closeMovieModal();
-        openTrailerModal(currentModalMovie.Title, currentModalMovie.Year);
+        openTrailerModal(rentedTitle, rentedYear);
       };
 
       const refundInfo = isRentalEligibleForRefund(isRented);
