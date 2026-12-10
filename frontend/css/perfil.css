@@ -1691,14 +1691,18 @@ label.opt-label {
 
 .perfil-hero-banner {
   height: 210px !important;
-  background:
+  background-color: #1c1917;
+  background-image:
     radial-gradient(90% 120% at 15% 15%, rgba(214, 211, 209, 0.16) 0%, transparent 55%),
     radial-gradient(80% 100% at 85% 90%, rgba(120, 113, 108, 0.22) 0%, transparent 55%),
-    linear-gradient(135deg, #292524 0%, #1c1917 50%, #141312 100%) !important;
+    linear-gradient(135deg, #292524 0%, #1c1917 50%, #141312 100%);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .perfil-banner-overlay {
-  background: linear-gradient(to bottom, rgba(17, 16, 16, 0.12) 0%, rgba(20, 19, 18, 0.92) 100%) !important;
+  background: linear-gradient(to bottom, rgba(17, 16, 16, 0.08) 0%, rgba(20, 19, 18, 0.25) 55%, rgba(20, 19, 18, 0.88) 100%) !important;
 }
 
 .btn-edit-banner-overlay {
@@ -1971,11 +1975,15 @@ body.theme-light .membership-panel {
 }
 
 body.theme-light .perfil-hero-banner {
-  background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%) !important;
+  background-color: #e2e8f0;
+  background-image: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 body.theme-light .perfil-banner-overlay {
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.92) 100%) !important;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.2) 55%, rgba(255, 255, 255, 0.88) 100%) !important;
 }
 
 body.theme-light .btn-edit-banner-overlay {

@@ -1023,7 +1023,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         ctx.restore();
 
         try {
-          const croppedDataUrl = outputCanvas.toDataURL('image/png');
+          const croppedDataUrl = isBanner
+            ? outputCanvas.toDataURL('image/jpeg', 0.86)
+            : outputCanvas.toDataURL('image/png');
 
           if (isBanner) {
             currentBannerData = croppedDataUrl;
