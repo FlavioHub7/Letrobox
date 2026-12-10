@@ -9,7 +9,8 @@ const ROUTES = {
   '/dashboard': () => import('./pages/dashboardPage.js'),
   '/blogfilm': () => import('./pages/blogfilmPage.js'),
   '/perfil': () => import('./pages/perfilPage.js'),
-  '/terminal': () => import('./pages/terminalPage.js')
+  '/terminal': () => import('./pages/terminalPage.js'),
+  '/pagar': () => import('./pages/payPage.js')
 };
 
 function getCurrentRoutePath() {

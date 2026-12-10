@@ -36,6 +36,7 @@ import {
 } from './db.js';
 import sounds from './sound-effects.js';
 import { RECOMMENDER_MOVIES } from './recommender-movies.js';
+import QRCode from 'qrcode';
 
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -6924,6 +6925,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (method.includes('Pix')) {
       if (checkoutViewPix) checkoutViewPix.classList.remove('hidden');
+      renderRealPixQrCode(amount);
       startPixTimer(600); // 10 minutos
     } else if (method.includes('Crédito')) {
       if (checkoutViewCredit) checkoutViewCredit.classList.remove('hidden');
@@ -6947,6 +6949,35 @@ document.addEventListener('DOMContentLoaded', () => {
         const cleanName = (currentUser.username || 'usuario').replace('@', '').toLowerCase();
         paypalEmail.value = `${cleanName}@lexcine.com`;
       }
+    }
+  }
+
+  function renderRealPixQrCode(amount) {
+    const qrCanvas = document.getElementById('pix-qr-canvas');
+    const txId = `DEV-${Date.now().toString().slice(-6)}`;
+    const userHandle = (currentUser?.username || 'cinefilo').replace(/^@/, '');
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const basePayUrl = isLocal
+      ? 'https://flaviohub7.github.io/Letrobox/'
+      : `${window.location.origin}${window.location.pathname}`;
+    const payUrl = `${basePayUrl}#/pagar?valor=${amount.toFixed(2)}&user=${encodeURIComponent(userHandle)}&tx=${encodeURIComponent(txId)}`;
+
+    if (qrCanvas) {
+      QRCode.toCanvas(qrCanvas, payUrl, {
+        width: 180,
+        margin: 2,
+        errorCorrectionLevel: 'M',
+        color: {
+          dark: '#0b0f17',
+          light: '#ffffff'
+        }
+      }).catch((err) => {
+        console.error('Erro ao gerar QR Code:', err);
+      });
+    }
+
+    if (pixCodeText) {
+      pixCodeText.value = payUrl;
     }
   }
 
