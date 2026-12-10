@@ -706,7 +706,7 @@ label.opt-label {
 
 .photo-adjust-modal-card {
   width: 100%;
-  max-width: 480px;
+  max-width: 620px;
   background: rgba(15, 23, 42, 0.95);
   border: 1px solid rgba(168, 162, 158, 0.35);
   border-radius: var(--radius-xl, 20px);
@@ -779,8 +779,8 @@ label.opt-label {
 
 .cropper-viewport-wrapper.mode-banner {
   width: 100%;
-  max-width: 520px;
-  aspect-ratio: 16 / 4.5;
+  max-width: 560px;
+  aspect-ratio: 2.35 / 1;
   height: auto;
   border-radius: var(--radius-md, 12px);
 }
@@ -1691,7 +1691,7 @@ label.opt-label {
 }
 
 .perfil-hero-banner {
-  height: clamp(220px, 26vw, 310px) !important;
+  height: clamp(320px, 40vw, 480px) !important;
   background-color: #1c1917;
   background-image:
     radial-gradient(90% 120% at 15% 15%, rgba(214, 211, 209, 0.16) 0%, transparent 55%),
