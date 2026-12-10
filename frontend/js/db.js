@@ -1571,10 +1571,10 @@ export const SUBSCRIPTION_PLANS = {
     canDownloadOffline: true,
     resolution: '4K Dolby Vision & Atmos',
     screens: 4,
-    rentalDurationHours: 336,
+    rentalDurationHours: 720,
     maxActiveRentals: null,
     features: [
-      'Locações ilimitadas grátis • Prazo VIP de 14 dias',
+      'Locações ilimitadas grátis • Prazo VIP de 1 mês',
       '100% Sem anúncios em todos os aparelhos',
       'Baixar offline ilimitado em até 4 telas',
       'Qualidade 4K Dolby Vision & Atmos',
@@ -1593,6 +1593,7 @@ export function getRentalPlanBenefits(username) {
     const plan = SUBSCRIPTION_PLANS[sub.planId] || SUBSCRIPTION_PLANS.padrao;
     const durationHours = plan.rentalDurationHours || DEFAULT_RENTAL_DURATION_HOURS;
     const durationDays = Math.round(durationHours / 24);
+    const durationLabel = durationDays >= 30 ? '1 mês' : `${durationDays} dias`;
     const shortPlanName = (plan.name || 'Pass')
       .replace(' Família', '')
       .replace(' Retrô', '')
@@ -1606,6 +1607,7 @@ export function getRentalPlanBenefits(username) {
       price: 0,
       durationHours,
       durationDays,
+      durationLabel,
       maxActiveRentals: plan.maxActiveRentals ?? null
     };
   }
@@ -1619,6 +1621,7 @@ export function getRentalPlanBenefits(username) {
     price: DEFAULT_RENTAL_PRICE,
     durationHours: DEFAULT_RENTAL_DURATION_HOURS,
     durationDays: Math.round(DEFAULT_RENTAL_DURATION_HOURS / 24),
+    durationLabel: `${Math.round(DEFAULT_RENTAL_DURATION_HOURS / 24)} dias`,
     maxActiveRentals: null
   };
 }

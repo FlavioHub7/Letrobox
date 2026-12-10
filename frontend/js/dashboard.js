@@ -3348,7 +3348,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       const benefits = getRentalPlanBenefits(currentUser.username);
       if (benefits.isSubscriber) {
-        if (modalRentText) modalRentText.textContent = `Alugar Grátis • ${benefits.shortPlanName} (${benefits.durationDays} dias)`;
+        if (modalRentText) modalRentText.textContent = `Alugar Grátis • ${benefits.shortPlanName} (${benefits.durationLabel})`;
         modalBtnRent.classList.add('sub-free-rent');
       } else {
         if (modalRentText) modalRentText.textContent = `Alugar por R$ ${DEFAULT_RENTAL_PRICE.toFixed(2).replace('.', ',')} (3 dias)`;
@@ -6723,7 +6723,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ? ` • ${activeRentals.length}/${benefits.maxActiveRentals} simultâneas`
         : ' • Ilimitado';
       if (rcRentalPrice) {
-        rcRentalPrice.innerHTML = `<span style="color: #34d399; font-weight: 800;">GRÁTIS</span> <small style="color: #fbbf24;">(${benefits.planName} • ${benefits.durationDays} dias${slotInfo})</small>`;
+        rcRentalPrice.innerHTML = `<span style="color: #34d399; font-weight: 800;">GRÁTIS</span> <small style="color: #fbbf24;">(${benefits.planName} • ${benefits.durationLabel}${slotInfo})</small>`;
       }
       if (rcWalletRemaining) {
         rcWalletRemaining.textContent = limitReached
@@ -6736,7 +6736,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btnConfirmRentalSubmit.disabled = Boolean(limitReached);
         btnConfirmRentalSubmit.textContent = limitReached
           ? `Limite de ${benefits.maxActiveRentals} locações atingido`
-          : `Alugar Grátis (${benefits.durationDays} dias)`;
+          : `Alugar Grátis (${benefits.durationLabel})`;
       }
 
       if (limitReached && btnConfirmRentalSubmit?.parentElement) {
@@ -6746,7 +6746,7 @@ document.addEventListener('DOMContentLoaded', () => {
         upgradeBanner.innerHTML = `
           <div>
             <strong>Limite do plano ${benefits.planName} atingido</strong>
-            <span>Devolva um filme na estante ou faça upgrade para locações ilimitadas com até 14 dias.</span>
+            <span>Devolva um filme na estante ou faça upgrade para locações ilimitadas com até 1 mês de prazo.</span>
           </div>
           <button type="button" class="rc-sub-upsell-btn" id="rc-btn-open-plans">Fazer Upgrade</button>
         `;
@@ -6782,7 +6782,7 @@ document.addEventListener('DOMContentLoaded', () => {
         upsellBanner.innerHTML = `
           <div>
             <strong>Alugue grátis com o DevCine Pass</strong>
-            <span>Planos a partir de R$ 19,90/mês com locações grátis e até 14 dias de prazo.</span>
+            <span>Planos a partir de R$ 19,90/mês com locações grátis e até 1 mês de prazo.</span>
           </div>
           <button type="button" class="rc-sub-upsell-btn" id="rc-btn-open-plans">Ver Planos</button>
         `;
