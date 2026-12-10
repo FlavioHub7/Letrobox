@@ -1197,13 +1197,26 @@ export function rentMovie(username, movie, price = DEFAULT_RENTAL_PRICE, hours =
     };
   }
 
-  // Verifica se o usuário tem assinatura ativa estilo Netflix (aluguel grátis)
-  const sub = getUserSubscription(username);
-  const isSubActive = sub && sub.status === 'active';
+  // Verifica benefícios da assinatura ativa (prazo estendido, limite simultâneo e aluguel grátis)
+  const benefits = getRentalPlanBenefits(username);
+  const isSubActive = benefits.isSubscriber;
+
+  if (isSubActive && benefits.maxActiveRentals) {
+    const activeRentals = getActiveUserRentals(username);
+    if (activeRentals.length >= benefits.maxActiveRentals) {
+      return {
+        success: false,
+        reason: 'plan_limit_reached',
+        message: `Limite de ${benefits.maxActiveRentals} locações simultâneas do plano ${benefits.planName} atingido! Devolva um filme ou faça upgrade para locações ilimitadas.`
+      };
+    }
+  }
 
   let effectivePrice = price;
+  let effectiveHours = hours;
   if (isSubActive) {
     effectivePrice = 0;
+    effectiveHours = benefits.durationHours || hours;
   } else {
     // Tenta debitar da carteira
     const debitRes = deductWalletBalance(username, price, `Aluguel (3 Dias): ${movie.Title || movie.title}`);
@@ -1219,7 +1232,7 @@ export function rentMovie(username, movie, price = DEFAULT_RENTAL_PRICE, hours =
   }
 
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + hours * 3600 * 1000);
+  const expiresAt = new Date(now.getTime() + effectiveHours * 3600 * 1000);
 
   const rentalRecord = {
     id: 'rent_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
@@ -1236,7 +1249,7 @@ export function rentMovie(username, movie, price = DEFAULT_RENTAL_PRICE, hours =
     price: Number(effectivePrice),
     rented_at: now.toISOString(),
     expires_at: expiresAt.toISOString(),
-    duration_hours: hours,
+    duration_hours: effectiveHours,
     status: 'active',
     isSubscriptionRental: isSubActive
   };
@@ -1516,8 +1529,10 @@ export const SUBSCRIPTION_PLANS = {
     canDownloadOffline: false,
     resolution: '1080p Full HD',
     screens: 1,
+    rentalDurationHours: 72,
+    maxActiveRentals: 3,
     features: [
-      'Filmes e locações ilimitadas',
+      'Até 3 locações simultâneas grátis (3 dias cada)',
       'Com anúncios durante a exibição',
       'Apenas streaming online (sem download)',
       'Qualidade Full HD 1080p • 1 tela',
@@ -1535,10 +1550,12 @@ export const SUBSCRIPTION_PLANS = {
     canDownloadOffline: true,
     resolution: '4K Ultra HD + HDR',
     screens: 2,
+    rentalDurationHours: 168,
+    maxActiveRentals: null,
     features: [
+      'Locações ilimitadas grátis • Prazo estendido de 7 dias',
       '100% Sem anúncios',
       'Baixar filmes para assistir offline',
-      'Filmes ilimitados + Estreias',
       'Qualidade 4K Ultra HD + HDR • 2 telas',
       'Modo Nostalgia VHS Retrô & Som Hi-Fi',
       'Carteirinha de Sócio Ouro'
@@ -1554,16 +1571,57 @@ export const SUBSCRIPTION_PLANS = {
     canDownloadOffline: true,
     resolution: '4K Dolby Vision & Atmos',
     screens: 4,
+    rentalDurationHours: 336,
+    maxActiveRentals: null,
     features: [
+      'Locações ilimitadas grátis • Prazo VIP de 14 dias',
       '100% Sem anúncios em todos os aparelhos',
       'Baixar offline ilimitado em até 4 telas',
-      'Tudo do Padrão + Lançamentos VIP',
       'Qualidade 4K Dolby Vision & Atmos',
       'Badge Diamante Exclusiva no Chat',
       'Carteirinha de Sócio VIP Diamante'
     ]
   }
 };
+
+/**
+ * Retorna os benefícios de locadora conforme a assinatura ativa do usuário
+ */
+export function getRentalPlanBenefits(username) {
+  const sub = getUserSubscription(username);
+  if (sub && sub.status === 'active') {
+    const plan = SUBSCRIPTION_PLANS[sub.planId] || SUBSCRIPTION_PLANS.padrao;
+    const durationHours = plan.rentalDurationHours || DEFAULT_RENTAL_DURATION_HOURS;
+    const durationDays = Math.round(durationHours / 24);
+    const shortPlanName = (plan.name || 'Pass')
+      .replace(' Família', '')
+      .replace(' Retrô', '')
+      .replace(' Cinephile', '');
+    return {
+      isSubscriber: true,
+      planId: plan.id,
+      planName: plan.name,
+      shortPlanName,
+      badge: plan.badge,
+      price: 0,
+      durationHours,
+      durationDays,
+      maxActiveRentals: plan.maxActiveRentals ?? null
+    };
+  }
+
+  return {
+    isSubscriber: false,
+    planId: null,
+    planName: 'Avulso',
+    shortPlanName: 'Avulso',
+    badge: null,
+    price: DEFAULT_RENTAL_PRICE,
+    durationHours: DEFAULT_RENTAL_DURATION_HOURS,
+    durationDays: Math.round(DEFAULT_RENTAL_DURATION_HOURS / 24),
+    maxActiveRentals: null
+  };
+}
 
 /**
  * Retorna a assinatura ativa do usuário

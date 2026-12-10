@@ -31,6 +31,7 @@ import {
   DEFAULT_RENTAL_DURATION_HOURS,
   SUBSCRIPTION_PLANS,
   getUserSubscription,
+  getRentalPlanBenefits,
   subscribeUserPlan,
   cancelUserSubscription
 } from './db.js';
@@ -3345,7 +3346,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
     } else {
-      if (modalRentText) modalRentText.textContent = `Alugar por R$ ${DEFAULT_RENTAL_PRICE.toFixed(2).replace('.', ',')} (3 dias)`;
+      const benefits = getRentalPlanBenefits(currentUser.username);
+      if (benefits.isSubscriber) {
+        if (modalRentText) modalRentText.textContent = `Alugar Grátis • ${benefits.shortPlanName} (${benefits.durationDays} dias)`;
+        modalBtnRent.classList.add('sub-free-rent');
+      } else {
+        if (modalRentText) modalRentText.textContent = `Alugar por R$ ${DEFAULT_RENTAL_PRICE.toFixed(2).replace('.', ',')} (3 dias)`;
+        modalBtnRent.classList.remove('sub-free-rent');
+      }
       modalBtnRent.classList.remove('already-rented');
       modalBtnRent.onclick = () => {
         openRentConfirmModal(currentModalMovie);
@@ -6694,8 +6702,10 @@ document.addEventListener('DOMContentLoaded', () => {
     movieToRent = movie;
 
     const wallet = getUserWallet(currentUser.username);
-    const sub = getUserSubscription(currentUser.username);
-    const isSubActive = sub && sub.status === 'active';
+    const benefits = getRentalPlanBenefits(currentUser.username);
+    const isSubActive = benefits.isSubscriber;
+    const activeRentals = getActiveUserRentals(currentUser.username);
+    const limitReached = isSubActive && benefits.maxActiveRentals && activeRentals.length >= benefits.maxActiveRentals;
     const price = DEFAULT_RENTAL_PRICE;
     const remaining = wallet.balance - price;
 
@@ -6704,19 +6714,50 @@ document.addEventListener('DOMContentLoaded', () => {
     if (rcMovieYear) rcMovieYear.textContent = `${movie.Year || ''} • ${movie.Genre || 'Cinema'}`;
     if (rcWalletBalance) rcWalletBalance.textContent = `R$ ${wallet.balance.toFixed(2)}`;
 
+    // Remove banner de plano anterior se houver
+    const oldBanner = document.getElementById('rc-sub-upsell-banner');
+    if (oldBanner) oldBanner.remove();
+
     if (isSubActive) {
-      if (rcRentalPrice) rcRentalPrice.innerHTML = `<span style="color: #34d399; font-weight: 800;">GRÁTIS</span> <small style="color: #fbbf24;">(Plano ${sub.planName})</small>`;
+      const slotInfo = benefits.maxActiveRentals
+        ? ` • ${activeRentals.length}/${benefits.maxActiveRentals} simultâneas`
+        : ' • Ilimitado';
+      if (rcRentalPrice) {
+        rcRentalPrice.innerHTML = `<span style="color: #34d399; font-weight: 800;">GRÁTIS</span> <small style="color: #fbbf24;">(${benefits.planName} • ${benefits.durationDays} dias${slotInfo})</small>`;
+      }
       if (rcWalletRemaining) {
-        rcWalletRemaining.textContent = `R$ ${wallet.balance.toFixed(2)} (Sem débito)`;
-        rcWalletRemaining.style.color = '#34d399';
+        rcWalletRemaining.textContent = limitReached
+          ? `Limite de ${benefits.maxActiveRentals} filmes ativos atingido`
+          : `R$ ${wallet.balance.toFixed(2)} (Sem débito)`;
+        rcWalletRemaining.style.color = limitReached ? '#fbbf24' : '#34d399';
       }
       if (rcInsufficientAlert) rcInsufficientAlert.classList.add('hidden');
       if (btnConfirmRentalSubmit) {
-        btnConfirmRentalSubmit.disabled = false;
-        btnConfirmRentalSubmit.textContent = '👑 Alugar Grátis com Assinatura';
+        btnConfirmRentalSubmit.disabled = Boolean(limitReached);
+        btnConfirmRentalSubmit.textContent = limitReached
+          ? `Limite de ${benefits.maxActiveRentals} locações atingido`
+          : `Alugar Grátis (${benefits.durationDays} dias)`;
+      }
+
+      if (limitReached && btnConfirmRentalSubmit?.parentElement) {
+        const upgradeBanner = document.createElement('div');
+        upgradeBanner.id = 'rc-sub-upsell-banner';
+        upgradeBanner.className = 'rc-sub-upsell-banner is-limit';
+        upgradeBanner.innerHTML = `
+          <div>
+            <strong>Limite do plano ${benefits.planName} atingido</strong>
+            <span>Devolva um filme na estante ou faça upgrade para locações ilimitadas com até 14 dias.</span>
+          </div>
+          <button type="button" class="rc-sub-upsell-btn" id="rc-btn-open-plans">Fazer Upgrade</button>
+        `;
+        btnConfirmRentalSubmit.parentElement.insertAdjacentElement('beforebegin', upgradeBanner);
+        upgradeBanner.querySelector('#rc-btn-open-plans')?.addEventListener('click', () => {
+          closeRentConfirmModal();
+          openSubscriptionModal();
+        });
       }
     } else {
-      if (rcRentalPrice) rcRentalPrice.textContent = `R$ ${price.toFixed(2)}`;
+      if (rcRentalPrice) rcRentalPrice.textContent = `R$ ${price.toFixed(2)} (3 dias)`;
       if (btnConfirmRentalSubmit) btnConfirmRentalSubmit.textContent = 'Confirmar e Alugar';
       if (remaining < 0) {
         if (rcWalletRemaining) {
@@ -6732,6 +6773,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (rcInsufficientAlert) rcInsufficientAlert.classList.add('hidden');
         if (btnConfirmRentalSubmit) btnConfirmRentalSubmit.disabled = false;
+      }
+
+      if (btnConfirmRentalSubmit?.parentElement) {
+        const upsellBanner = document.createElement('div');
+        upsellBanner.id = 'rc-sub-upsell-banner';
+        upsellBanner.className = 'rc-sub-upsell-banner';
+        upsellBanner.innerHTML = `
+          <div>
+            <strong>Alugue grátis com o DevCine Pass</strong>
+            <span>Planos a partir de R$ 19,90/mês com locações grátis e até 14 dias de prazo.</span>
+          </div>
+          <button type="button" class="rc-sub-upsell-btn" id="rc-btn-open-plans">Ver Planos</button>
+        `;
+        btnConfirmRentalSubmit.parentElement.insertAdjacentElement('beforebegin', upsellBanner);
+        upsellBanner.querySelector('#rc-btn-open-plans')?.addEventListener('click', () => {
+          closeRentConfirmModal();
+          openSubscriptionModal();
+        });
       }
     }
 
