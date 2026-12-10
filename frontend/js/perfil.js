@@ -163,6 +163,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Estado Local de Foto/Capa
   let currentAvatarData = '';
   let currentBannerData = '';
+  let originalBannerData = '';
   let selectedGenres = [];
 
   // --------------------------------------------------------------------------
@@ -399,6 +400,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (inputUploadBanner) {
     handleImageFileUpload(inputUploadBanner, (dataUrl) => {
+      originalBannerData = dataUrl;
       currentBannerData = dataUrl;
       if (perfilBannerDisplay) perfilBannerDisplay.style.backgroundImage = `url('${dataUrl}')`;
       if (pvBanner) pvBanner.style.backgroundImage = `url('${dataUrl}')`;
@@ -408,6 +410,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (inputUploadBannerBtn) {
     handleImageFileUpload(inputUploadBannerBtn, (dataUrl, fileName) => {
+      originalBannerData = dataUrl;
       currentBannerData = dataUrl;
       if (bannerFilename) bannerFilename.textContent = fileName;
       if (perfilBannerDisplay) perfilBannerDisplay.style.backgroundImage = `url('${dataUrl}')`;
@@ -803,12 +806,35 @@ document.addEventListener('DOMContentLoaded', async () => {
     y: 0,
     zoom: 1,
     rotation: 0,
+    baseWidth: 0,
+    baseHeight: 0,
     isDragging: false,
     startX: 0,
     startY: 0,
     initialX: 0,
     initialY: 0
   };
+
+  function fitImageToCropperViewport() {
+    if (!cropperTargetImg || !cropperViewport) return;
+    const natW = cropperTargetImg.naturalWidth;
+    const natH = cropperTargetImg.naturalHeight;
+    if (!natW || !natH) return;
+
+    const vw = cropperViewport.clientWidth || (cropperTargetMode === 'banner' ? 520 : 260);
+    const vh = cropperViewport.clientHeight || (cropperTargetMode === 'banner' ? 146 : 260);
+
+    // No modo capa, ajusta para exibir a imagem inteira sem cortar nas bordas;
+    // no modo avatar, preenche o círculo perfeitamente.
+    const baseScale = cropperTargetMode === 'banner'
+      ? Math.min(vw / natW, vh / natH)
+      : Math.max(vw / natW, vh / natH);
+
+    cropperState.baseWidth = natW * baseScale;
+    cropperState.baseHeight = natH * baseScale;
+    cropperTargetImg.style.width = `${cropperState.baseWidth}px`;
+    cropperTargetImg.style.height = `${cropperState.baseHeight}px`;
+  }
 
   function updateCropperTransform() {
     if (!cropperCanvasBox) return;
@@ -822,6 +848,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     cropperState.y = 0;
     cropperState.zoom = 1;
     cropperState.rotation = 0;
+    fitImageToCropperViewport();
     updateCropperTransform();
   }
 
@@ -832,8 +859,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     cropperTargetMode = mode;
-    cropperTargetImg.src = imageSrc;
-    resetCropperState();
 
     const photoModalTitle = document.getElementById('photo-modal-title');
     const photoModalInstruction = document.getElementById('photo-modal-instruction');
@@ -841,7 +866,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (mode === 'banner') {
       if (photoModalTitle) photoModalTitle.textContent = '🖼️ Ajustar e Enquadrar Capa de Perfil';
-      if (photoModalInstruction) photoModalInstruction.textContent = '💡 Arraste a imagem para mover e use a barra de zoom para enquadrar no retângulo da capa:';
+      if (photoModalInstruction) photoModalInstruction.textContent = '💡 Arraste para posicionar e use o zoom para preencher ou exibir a foto inteira na capa:';
       if (cropperViewportWrapper) {
         cropperViewportWrapper.className = 'cropper-viewport-wrapper mode-banner';
       }
@@ -854,6 +879,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (photoAdjustModal) photoAdjustModal.classList.remove('hidden');
+
+    cropperTargetImg.onload = () => {
+      requestAnimationFrame(() => {
+        resetCropperState();
+      });
+    };
+    cropperTargetImg.src = imageSrc;
+    if (cropperTargetImg.complete && cropperTargetImg.naturalWidth) {
+      requestAnimationFrame(() => {
+        resetCropperState();
+      });
+    }
   }
 
   function closePhotoCropper() {
@@ -869,13 +906,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (btnOpenBannerAdjuster) {
     btnOpenBannerAdjuster.addEventListener('click', () => {
-      openPhotoCropper(currentBannerData, 'banner');
+      openPhotoCropper(originalBannerData || currentBannerData, 'banner');
     });
   }
 
   if (btnOpenBannerAdjusterForm) {
     btnOpenBannerAdjusterForm.addEventListener('click', () => {
-      openPhotoCropper(currentBannerData, 'banner');
+      openPhotoCropper(originalBannerData || currentBannerData, 'banner');
     });
   }
 
@@ -922,8 +959,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Mouse wheel zoom
     cropperViewport.addEventListener('wheel', (e) => {
       e.preventDefault();
-      let delta = e.deltaY < 0 ? 0.05 : -0.05;
-      let newZoom = Math.min(Math.max(0.5, cropperState.zoom + delta), 3.5);
+      let delta = e.deltaY < 0 ? 0.06 : -0.06;
+      let newZoom = Math.min(Math.max(0.3, cropperState.zoom + delta), 3.5);
       cropperState.zoom = parseFloat(newZoom.toFixed(2));
       updateCropperTransform();
     }, { passive: false });
@@ -939,7 +976,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (btnZoomOut) {
     btnZoomOut.addEventListener('click', () => {
-      cropperState.zoom = Math.max(0.5, parseFloat((cropperState.zoom - 0.1).toFixed(2)));
+      cropperState.zoom = Math.max(0.3, parseFloat((cropperState.zoom - 0.1).toFixed(2)));
       updateCropperTransform();
     });
   }
@@ -978,10 +1015,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       const outputCanvas = document.createElement('canvas');
       const isBanner = cropperTargetMode === 'banner';
 
-      const outputWidth = isBanner ? 1200 : 300;
-      const outputHeight = isBanner ? 429 : 300;
-      const viewportWidth = isBanner ? 420 : 260;
-      const viewportHeight = isBanner ? 150 : 260;
+      const viewportWidth = cropperViewport?.clientWidth || (isBanner ? 520 : 260);
+      const viewportHeight = cropperViewport?.clientHeight || (isBanner ? 146 : 260);
+      const outputWidth = isBanner ? 1440 : 360;
+      const outputHeight = isBanner ? Math.round((outputWidth * viewportHeight) / viewportWidth) : 360;
 
       outputCanvas.width = outputWidth;
       outputCanvas.height = outputHeight;
@@ -992,6 +1029,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       img.onload = () => {
         ctx.clearRect(0, 0, outputWidth, outputHeight);
 
+        const scaleX = outputWidth / viewportWidth;
+        const scaleY = outputHeight / viewportHeight;
+        const baseW = cropperState.baseWidth || (isBanner
+          ? img.width * Math.min(viewportWidth / img.width, viewportHeight / img.height)
+          : img.width * Math.max(viewportWidth / img.width, viewportHeight / img.height));
+        const baseH = cropperState.baseHeight || (isBanner
+          ? img.height * Math.min(viewportWidth / img.width, viewportHeight / img.height)
+          : img.height * Math.max(viewportWidth / img.width, viewportHeight / img.height));
+
         ctx.save();
         if (!isBanner) {
           // Circular clipping for Avatar
@@ -1000,26 +1046,32 @@ document.addEventListener('DOMContentLoaded', async () => {
           ctx.closePath();
           ctx.clip();
         } else {
-          // Rectangular clipping for Banner
+          // Rectangular clipping + preenchimento ambiente desfocado para evitar bordas pretas quando a foto aparece inteira
           ctx.beginPath();
           ctx.rect(0, 0, outputWidth, outputHeight);
           ctx.closePath();
           ctx.clip();
+
+          ctx.save();
+          const bgCoverScale = Math.max(outputWidth / img.width, outputHeight / img.height) * 1.12;
+          const bgW = img.width * bgCoverScale;
+          const bgH = img.height * bgCoverScale;
+          ctx.filter = 'blur(28px) brightness(0.55) saturate(1.15)';
+          ctx.drawImage(img, (outputWidth - bgW) / 2, (outputHeight - bgH) / 2, bgW, bgH);
+          ctx.restore();
         }
 
-        // Translate to center
-        ctx.translate(outputWidth / 2, outputHeight / 2);
-
-        // Scale factors relative to viewport dimensions
-        const scaleFactorX = outputWidth / viewportWidth;
-        const scaleFactorY = outputHeight / viewportHeight;
-
-        ctx.translate(cropperState.x * scaleFactorX, cropperState.y * scaleFactorY);
+        // Transformação 100% fiel ao que o usuário vê no cropper (WYSIWYG)
+        ctx.translate(
+          outputWidth / 2 + cropperState.x * scaleX,
+          outputHeight / 2 + cropperState.y * scaleY
+        );
         ctx.rotate((cropperState.rotation * Math.PI) / 180);
         ctx.scale(cropperState.zoom, cropperState.zoom);
 
-        // Draw image centered
-        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        const drawW = baseW * scaleX;
+        const drawH = baseH * scaleY;
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
         ctx.restore();
 
         try {
