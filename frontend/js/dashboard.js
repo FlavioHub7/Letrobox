@@ -4336,9 +4336,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    if (catalogHeading && (!currentCategory || currentCategory === 'all')) {
+    const activeCat = document.querySelector('.sidebar-item.active')?.getAttribute('data-category') || 'all';
+    if (catalogHeading && activeCat === 'all') {
       catalogHeading.textContent = tenant.slug === 'devcine'
-        ? 'Catálogo DevCine'
+        ? 'Filmes & Séries em Alta'
         : `${tenant.name} — ${tenant.subtitle}`;
     }
   }
