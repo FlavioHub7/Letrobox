@@ -11,7 +11,46 @@ dotenv.config();
 export const DEFAULT_TENANT_ID = '00000000-0000-4000-8000-000000000001';
 export const DEFAULT_TENANT_SLUG = 'devcine';
 
-function createPoolConfig() {
+export const SEEDED_TENANTS = [
+  {
+    id: DEFAULT_TENANT_ID,
+    nome: 'DevCine Matriz',
+    slug: 'devcine',
+    db_name: 'devcine',
+    email_contato: 'contato@devcine.com',
+    plano: 'enterprise',
+    generos_permitidos: null
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000002',
+    nome: 'DevCine Irajá',
+    slug: 'devcine-iraja',
+    db_name: 'devcine_iraja',
+    email_contato: 'iraja@devcine.com',
+    plano: 'pro',
+    generos_permitidos: ['action', 'horror']
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000003',
+    nome: 'DevCine Olaria',
+    slug: 'devcine-olaria',
+    db_name: 'devcine_olaria',
+    email_contato: 'olaria@devcine.com',
+    plano: 'pro',
+    generos_permitidos: ['comedy', 'drama']
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000004',
+    nome: 'DevCine Ramos',
+    slug: 'devcine-ramos',
+    db_name: 'devcine_ramos',
+    email_contato: 'ramos@devcine.com',
+    plano: 'pro',
+    generos_permitidos: ['thriller', 'superheroes']
+  }
+];
+
+function createPoolConfig(databaseOverride = null) {
   if (process.env.DATABASE_URL) {
     const parsed = new URL(process.env.DATABASE_URL);
     return {
@@ -19,7 +58,7 @@ function createPoolConfig() {
       port: Number(parsed.port || 3306),
       user: decodeURIComponent(parsed.username),
       password: decodeURIComponent(parsed.password),
-      database: parsed.pathname.replace(/^\//, ''),
+      database: databaseOverride || parsed.pathname.replace(/^\//, ''),
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0,
@@ -32,7 +71,7 @@ function createPoolConfig() {
     port: Number(process.env.DB_PORT || 3306),
     user: process.env.DB_USER || 'admin',
     password: process.env.DB_PASSWORD || '',
-    database: process.env.DB_NAME || 'devcine',
+    database: databaseOverride || process.env.DB_NAME || 'devcine',
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
@@ -42,6 +81,110 @@ function createPoolConfig() {
 }
 
 export const pool = mysql.createPool(createPoolConfig());
+
+// Cache de pools dinâmicos para Multi-Bases (Database-per-Tenant)
+const tenantPoolCache = new Map();
+tenantPoolCache.set('devcine', pool);
+
+/**
+ * Inicializa as tabelas operacionais dentro de uma base de tenant dedicada
+ */
+async function ensureTenantOperationalTables(targetPool, empresaId) {
+  const conn = await targetPool.getConnection();
+  try {
+    await conn.query(`
+      CREATE TABLE IF NOT EXISTS avaliacoes_usuario (
+        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+        empresa_id CHAR(36) NOT NULL DEFAULT '${empresaId}',
+        usuario VARCHAR(100) NOT NULL,
+        filme_id VARCHAR(64) NOT NULL,
+        titulo_filme VARCHAR(255),
+        poster_filme TEXT,
+        nota DECIMAL(3,1) NOT NULL,
+        texto_avaliacao TEXT,
+        curtidas INT DEFAULT 0,
+        criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        INDEX idx_avaliacoes_empresa (empresa_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    await conn.query(`
+      CREATE TABLE IF NOT EXISTS favoritos_usuario (
+        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+        empresa_id CHAR(36) NOT NULL DEFAULT '${empresaId}',
+        usuario VARCHAR(100) NOT NULL,
+        filme_id VARCHAR(64) NOT NULL,
+        titulo_filme VARCHAR(255),
+        poster_filme TEXT,
+        tipo_midia VARCHAR(30) DEFAULT 'movie',
+        criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        UNIQUE KEY uniq_empresa_usuario_filme (empresa_id, usuario, filme_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    await conn.query(`
+      CREATE TABLE IF NOT EXISTS locacoes_usuario (
+        id VARCHAR(100) PRIMARY KEY,
+        empresa_id CHAR(36) NOT NULL DEFAULT '${empresaId}',
+        usuario VARCHAR(100) NOT NULL,
+        imdb_id VARCHAR(64) NOT NULL,
+        titulo VARCHAR(255) NOT NULL,
+        poster TEXT,
+        preco DECIMAL(10,2) DEFAULT 6.90,
+        alugado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        expira_em TIMESTAMP NOT NULL,
+        status ENUM('active', 'returned', 'refunded') DEFAULT 'active',
+        INDEX idx_locacoes_empresa (empresa_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    await conn.query(`
+      CREATE TABLE IF NOT EXISTS carteiras_usuario (
+        usuario VARCHAR(100) NOT NULL,
+        empresa_id CHAR(36) NOT NULL DEFAULT '${empresaId}',
+        saldo DECIMAL(10,2) DEFAULT 50.00,
+        transacoes JSON,
+        atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL,
+        PRIMARY KEY (empresa_id, usuario)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    await conn.query(`
+      CREATE TABLE IF NOT EXISTS assinaturas_usuario (
+        usuario VARCHAR(100) NOT NULL,
+        empresa_id CHAR(36) NOT NULL DEFAULT '${empresaId}',
+        plano_id VARCHAR(40) NOT NULL,
+        plano_nome VARCHAR(120) NOT NULL,
+        preco DECIMAL(10,2) DEFAULT 0.00,
+        metodo_pagamento VARCHAR(60) DEFAULT 'Carteira',
+        status VARCHAR(30) DEFAULT 'active',
+        assinado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
+        expira_em TIMESTAMP NOT NULL,
+        PRIMARY KEY (empresa_id, usuario)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+  } finally {
+    conn.release();
+  }
+}
+
+/**
+ * Retorna o pool MySQL dedicado do tenant (Multi-Bases).
+ * Se o banco físico dedicado ainda não existir ou sem permissão, usa o pool master isolado por empresa_id.
+ */
+export async function getTenantPool(empresa) {
+  const dbName = String(empresa?.db_name || 'devcine').replace(/[^a-zA-Z0-9_]/g, '');
+  if (!dbName || dbName === 'devcine') return pool;
+  if (tenantPoolCache.has(dbName)) return tenantPoolCache.get(dbName);
+
+  try {
+    const dedicatedPool = mysql.createPool(createPoolConfig(dbName));
+    await dedicatedPool.query('SELECT 1');
+    await ensureTenantOperationalTables(dedicatedPool, empresa.id || DEFAULT_TENANT_ID);
+    tenantPoolCache.set(dbName, dedicatedPool);
+    console.log(`[DevCine Multi-Bases] Conectado à base dedicada: ${dbName}`);
+    return dedicatedPool;
+  } catch (_) {
+    // Fallback seguro: usa o pool master com isolamento lógico por empresa_id
+    return pool;
+  }
+}
 
 async function ensureTenantColumn(conn, tableName) {
   const [cols] = await conn.query(
@@ -78,26 +221,56 @@ async function ensureTenantColumn(conn, tableName) {
 export async function initDatabase() {
   const conn = await pool.getConnection();
   try {
-    // 1. Empresa (Tenant)
+    // 1. Empresa (Tenant / Multi-Bases)
     await conn.query(`
       CREATE TABLE IF NOT EXISTS empresa (
         id CHAR(36) PRIMARY KEY,
         nome VARCHAR(150) NOT NULL,
         slug VARCHAR(100) UNIQUE NOT NULL,
+        db_name VARCHAR(100) NOT NULL DEFAULT 'devcine',
+        generos_permitidos JSON DEFAULT NULL,
         cnpj VARCHAR(18) DEFAULT NULL,
         email_contato VARCHAR(255) DEFAULT NULL,
         plano ENUM('starter', 'pro', 'enterprise') NOT NULL DEFAULT 'enterprise',
-        ativo TINYINT(1) NOT NULL DEFAULT 1,
+        ativo TINYINT NOT NULL DEFAULT 1,
         criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
         atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP NOT NULL
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
-    await conn.query(
-      `INSERT IGNORE INTO empresa (id, nome, slug, email_contato, plano, ativo)
-       VALUES (?, 'DevCine', ?, 'contato@devcine.com', 'enterprise', 1)`,
-      [DEFAULT_TENANT_ID, DEFAULT_TENANT_SLUG]
+    // Garante colunas db_name e generos_permitidos caso a tabela empresa já existisse
+    const [empCols] = await conn.query(
+      `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'empresa'`
     );
+    const empColNames = new Set(empCols.map((c) => c.COLUMN_NAME));
+    if (!empColNames.has('db_name')) {
+      await conn.query(`ALTER TABLE empresa ADD COLUMN db_name VARCHAR(100) NOT NULL DEFAULT 'devcine' AFTER slug`);
+    }
+    if (!empColNames.has('generos_permitidos')) {
+      await conn.query(`ALTER TABLE empresa ADD COLUMN generos_permitidos JSON DEFAULT NULL AFTER db_name`);
+    }
+
+    // Seed das 4 unidades (DevCine Matriz, Irajá, Olaria, Ramos)
+    for (const t of SEEDED_TENANTS) {
+      await conn.query(
+        `INSERT INTO empresa (id, nome, slug, db_name, generos_permitidos, email_contato, plano, ativo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+         ON DUPLICATE KEY UPDATE
+           nome = VALUES(nome),
+           db_name = VALUES(db_name),
+           generos_permitidos = VALUES(generos_permitidos)`,
+        [
+          t.id,
+          t.nome,
+          t.slug,
+          t.db_name,
+          t.generos_permitidos ? JSON.stringify(t.generos_permitidos) : null,
+          t.email_contato,
+          t.plano
+        ]
+      );
+    }
 
     // 2. Usuário (Identidade Global)
     await conn.query(`
@@ -166,26 +339,28 @@ export async function initDatabase() {
       );
     }
 
-    // Garante o criador @flaviohub7 como super_admin no tenant padrão
+    // Garante o criador @flaviohub7 como super_admin em TODAS as unidades da rede
     await conn.query(`
       INSERT IGNORE INTO usuario (id, usuario, nome_exibicao, email, biografia)
       VALUES (UUID(), '@flaviohub7', 'Flávio (Super Admin)', 'flaviohub7@gmail.com', 'Criador e Administrador Principal do DevCine')
     `);
-    await conn.query(
-      `INSERT IGNORE INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
-       SELECT UUID(), id, ?, 'super_admin', 1
-         FROM usuario
-        WHERE usuario = '@flaviohub7'`,
-      [DEFAULT_TENANT_ID]
-    );
-    await conn.query(
-      `UPDATE usuario_empresa ue
-       INNER JOIN usuario u ON u.id = ue.usuario_id
-          SET ue.funcao = 'super_admin'
-        WHERE u.usuario IN ('@flaviohub7', 'flaviohub7')
-          AND ue.empresa_id = ?`,
-      [DEFAULT_TENANT_ID]
-    );
+    for (const t of SEEDED_TENANTS) {
+      await conn.query(
+        `INSERT IGNORE INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
+         SELECT UUID(), id, ?, 'super_admin', 1
+           FROM usuario
+          WHERE usuario = '@flaviohub7'`,
+        [t.id]
+      );
+      await conn.query(
+        `UPDATE usuario_empresa ue
+         INNER JOIN usuario u ON u.id = ue.usuario_id
+            SET ue.funcao = 'super_admin'
+          WHERE u.usuario IN ('@flaviohub7', 'flaviohub7')
+            AND ue.empresa_id = ?`,
+        [t.id]
+      );
+    }
 
     // 4. Avaliações e Críticas (Multi-Tenant)
     await conn.query(`

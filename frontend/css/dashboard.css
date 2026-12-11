@@ -5397,6 +5397,55 @@ body.theme-light .emoji-trigger-btn:hover {
 }
 
 
+/* Seletor de Unidade / Multi-Bases no Header */
+.tenant-switcher-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.tenant-unit-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  color: #f8fafc;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.42rem 1.8rem 0.42rem 0.85rem;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  transition: all 0.2s ease;
+  max-width: 230px;
+}
+
+.tenant-unit-select:hover,
+.tenant-unit-select:focus {
+  outline: none;
+  background-color: rgba(255, 255, 255, 0.11);
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.tenant-unit-select option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+body.theme-light .tenant-unit-select {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+body.theme-light .tenant-unit-select option {
+  background: #ffffff;
+  color: #0f172a;
+}
+
 /* Botão de Alugar no Modal do Filme */
 .btn-rent-action {
   background: linear-gradient(135deg, #fbbf24, #d97706);

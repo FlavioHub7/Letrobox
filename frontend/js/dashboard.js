@@ -34,7 +34,10 @@ import {
   getUserSubscription,
   getRentalPlanBenefits,
   subscribeUserPlan,
-  cancelUserSubscription
+  cancelUserSubscription,
+  TENANT_UNITS,
+  getActiveTenant,
+  setActiveTenant
 } from './db.js';
 import sounds from './sound-effects.js';
 import { RECOMMENDER_MOVIES } from './recommender-movies.js';
@@ -4301,16 +4304,69 @@ document.addEventListener('DOMContentLoaded', () => {
     return cols * rows;
   }
 
+  // Filtro Multi-Bases por Unidade (Matriz, Irajá, Olaria, Ramos)
+  function movieMatchesActiveTenant(movie) {
+    const tenant = getActiveTenant();
+    if (!tenant || !Array.isArray(tenant.genreKeywords) || tenant.genreKeywords.length === 0) {
+      return true;
+    }
+    const haystack = [
+      movie?.Genre || '',
+      movie?.Title || '',
+      movie?.ptTitle || '',
+      movie?.Plot || ''
+    ].join(' ').toLowerCase();
+    return tenant.genreKeywords.some((kw) => haystack.includes(kw));
+  }
+
+  function applyActiveTenantUI() {
+    const tenant = getActiveTenant();
+    const tenantSelector = document.getElementById('tenant-unit-selector');
+    if (tenantSelector && tenantSelector.value !== tenant.slug) {
+      tenantSelector.value = tenant.slug;
+    }
+
+    // Filtra categorias da barra lateral conforme os gêneros da unidade
+    document.querySelectorAll('.sidebar-item[data-category]').forEach((btn) => {
+      const cat = btn.getAttribute('data-category');
+      if (!tenant.allowedCategories) {
+        btn.style.display = '';
+      } else {
+        btn.style.display = tenant.allowedCategories.includes(cat) ? '' : 'none';
+      }
+    });
+
+    if (catalogHeading && (!currentCategory || currentCategory === 'all')) {
+      catalogHeading.textContent = tenant.slug === 'devcine'
+        ? 'Catálogo DevCine'
+        : `${tenant.name} — ${tenant.subtitle}`;
+    }
+  }
+
+  const tenantUnitSelector = document.getElementById('tenant-unit-selector');
+  if (tenantUnitSelector) {
+    tenantUnitSelector.value = getActiveTenant().slug;
+    tenantUnitSelector.addEventListener('change', (e) => {
+      const nextTenant = setActiveTenant(e.target.value);
+      applyActiveTenantUI();
+      renderPage(1, false);
+      showToast(`Base alterada: ${nextTenant.name} (${nextTenant.dbName}) • ${nextTenant.subtitle}`, 'info');
+    });
+  }
+  applyActiveTenantUI();
+
   // Renderiza filmes da página atual
   function renderPage(page, shouldScroll = true) {
     const itemsPerPage = getItemsPerPage();
     lastGridCols = getGridColumnCount();
-    const totalPages = Math.max(1, Math.ceil(fullMovieList.length / itemsPerPage));
+    const filteredList = fullMovieList.filter(movieMatchesActiveTenant);
+    const activeList = filteredList.length > 0 ? filteredList : fullMovieList;
+    const totalPages = Math.max(1, Math.ceil(activeList.length / itemsPerPage));
     currentPage = Math.min(Math.max(1, page), totalPages);
 
     const start = (currentPage - 1) * itemsPerPage;
     const end = start + itemsPerPage;
-    const pageMovies = fullMovieList.slice(start, end);
+    const pageMovies = activeList.slice(start, end);
     renderMovies(pageMovies);
     renderPagination();
 

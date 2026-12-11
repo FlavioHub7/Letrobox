@@ -4,10 +4,76 @@
 // ==========================================================================
 const API_URL = (import.meta.env.VITE_API_URL || 'https://devhub-devcine-api.k6fcpj.easypanel.host').replace(/\/+$/, '');
 
+// ==========================================================================
+// Configuração Multi-Bases / Unidades DevCine
+// ==========================================================================
+export const TENANT_UNITS = {
+  devcine: {
+    slug: 'devcine',
+    name: 'DevCine Matriz',
+    dbName: 'devcine',
+    subtitle: 'Todos os Gêneros',
+    allowedCategories: null,
+    genreKeywords: null
+  },
+  'devcine-iraja': {
+    slug: 'devcine-iraja',
+    name: 'DevCine Irajá',
+    dbName: 'devcine_iraja',
+    subtitle: 'Ação & Terror',
+    allowedCategories: ['all', 'rented', 'high', 'low', 'action', 'horror', 'friends'],
+    genreKeywords: ['action', 'ação', 'acao', 'horror', 'terror']
+  },
+  'devcine-olaria': {
+    slug: 'devcine-olaria',
+    name: 'DevCine Olaria',
+    dbName: 'devcine_olaria',
+    subtitle: 'Comédia & Drama',
+    allowedCategories: ['all', 'rented', 'high', 'low', 'comedy', 'drama', 'friends'],
+    genreKeywords: ['comedy', 'comédia', 'comedia', 'drama']
+  },
+  'devcine-ramos': {
+    slug: 'devcine-ramos',
+    name: 'DevCine Ramos',
+    dbName: 'devcine_ramos',
+    subtitle: 'Suspense & Super-Heróis',
+    allowedCategories: ['all', 'rented', 'high', 'low', 'superheroes', 'friends'],
+    genreKeywords: [
+      'thriller', 'suspense', 'mystery', 'mistério', 'misterio',
+      'batman', 'spider', 'avengers', 'iron man', 'superman', 'thor',
+      'joker', 'coring', 'deadpool', 'logan', 'x-men', 'guardians',
+      'wonder woman', 'aquaman', 'black panther', 'homem-aranha',
+      'vingadores', 'cavaleiro das trevas', 'homem de ferro', 'super-her'
+    ]
+  }
+};
+
+export function getActiveTenant() {
+  try {
+    const saved = localStorage.getItem('devcine_active_tenant') || 'devcine';
+    return TENANT_UNITS[saved] || TENANT_UNITS.devcine;
+  } catch (_) {
+    return TENANT_UNITS.devcine;
+  }
+}
+
+export function setActiveTenant(slug) {
+  const target = TENANT_UNITS[slug] || TENANT_UNITS.devcine;
+  try {
+    localStorage.setItem('devcine_active_tenant', target.slug);
+  } catch (_) {}
+  return target;
+}
+
 async function apiRequest(path, options = {}) {
   if (!API_URL) throw new Error('VITE_API_URL não configurada');
+  const activeTenant = getActiveTenant();
   const res = await fetch(`${API_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Tenant-ID': activeTenant.slug,
+      ...(options.headers || {})
+    },
     ...options
   });
   if (!res.ok) {

@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { randomUUID } from 'crypto';
-import { pool, initDatabase, DEFAULT_TENANT_ID } from './db.js';
+import { pool, initDatabase, DEFAULT_TENANT_ID, getTenantPool } from './db.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -104,7 +104,7 @@ app.get('/health', async (_req, res) => {
   }
 });
 
-// ── MIDDLEWARE MULTI-TENANT (Resolve empresa_id por header ou query) ─────────
+// ── MIDDLEWARE MULTI-BASES / MULTI-TENANT (Resolve empresa + pool dedicado) ──
 async function resolveTenant(req, _res, next) {
   try {
     const rawTenant = String(
@@ -115,19 +115,28 @@ async function resolveTenant(req, _res, next) {
       ''
     ).trim();
 
-    if (!rawTenant) {
-      req.empresaId = DEFAULT_TENANT_ID;
-      return next();
+    let empresa = null;
+    if (rawTenant) {
+      const [rows] = await pool.query(
+        'SELECT * FROM empresa WHERE (id = ? OR LOWER(slug) = LOWER(?) OR LOWER(db_name) = LOWER(?)) AND ativo = 1 LIMIT 1',
+        [rawTenant, rawTenant, rawTenant]
+      );
+      empresa = rows[0] || null;
     }
 
-    const [rows] = await pool.query(
-      'SELECT id FROM empresa WHERE (id = ? OR LOWER(slug) = LOWER(?)) AND ativo = 1 LIMIT 1',
-      [rawTenant, rawTenant]
-    );
-    req.empresaId = rows[0]?.id || DEFAULT_TENANT_ID;
+    if (!empresa) {
+      const [rows] = await pool.query('SELECT * FROM empresa WHERE id = ? LIMIT 1', [DEFAULT_TENANT_ID]);
+      empresa = rows[0] || { id: DEFAULT_TENANT_ID, nome: 'DevCine Matriz', slug: 'devcine', db_name: 'devcine' };
+    }
+
+    req.empresa = empresa;
+    req.empresaId = empresa.id;
+    req.tenantPool = await getTenantPool(empresa);
     next();
   } catch (_) {
+    req.empresa = { id: DEFAULT_TENANT_ID, nome: 'DevCine Matriz', slug: 'devcine', db_name: 'devcine' };
     req.empresaId = DEFAULT_TENANT_ID;
+    req.tenantPool = pool;
     next();
   }
 }
@@ -146,13 +155,25 @@ app.get('/api/empresas', async (_req, res) => {
 
 app.post('/api/empresas', async (req, res) => {
   try {
-    const { nome, slug, cnpj = null, email_contato = null, plano = 'enterprise' } = req.body || {};
+    const { nome, slug, db_name = null, generos_permitidos = null, cnpj = null, email_contato = null, plano = 'pro' } = req.body || {};
     if (!nome || !slug) return res.status(400).json({ error: 'nome e slug são obrigatórios' });
     const id = randomUUID();
     const cleanSlug = String(slug).toLowerCase().replace(/[^a-z0-9-]/g, '-');
+    const cleanDbName = db_name
+      ? String(db_name).replace(/[^a-zA-Z0-9_]/g, '')
+      : `devcine_${cleanSlug.replace(/^devcine-/, '').replace(/-/g, '_')}`;
     await pool.query(
-      'INSERT INTO empresa (id, nome, slug, cnpj, email_contato, plano, ativo) VALUES (?, ?, ?, ?, ?, ?, 1)',
-      [id, String(nome).trim(), cleanSlug, cnpj, email_contato, plano]
+      'INSERT INTO empresa (id, nome, slug, db_name, generos_permitidos, cnpj, email_contato, plano, ativo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)',
+      [
+        id,
+        String(nome).trim(),
+        cleanSlug,
+        cleanDbName,
+        Array.isArray(generos_permitidos) ? JSON.stringify(generos_permitidos) : null,
+        cnpj,
+        email_contato,
+        plano
+      ]
     );
     const [rows] = await pool.query('SELECT * FROM empresa WHERE id = ? LIMIT 1', [id]);
     res.status(201).json(rows[0]);
@@ -612,15 +633,15 @@ app.get('/api/admin/stats', async (req, res) => {
         ORDER BY u.criado_em DESC`,
       [req.empresaId]
     );
-    const [rentalRows] = await pool.query(
+    const [rentalRows] = await req.tenantPool.query(
       'SELECT * FROM locacoes_usuario WHERE empresa_id = ? ORDER BY alugado_em DESC',
       [req.empresaId]
     );
-    const [subRows] = await pool.query(
+    const [subRows] = await req.tenantPool.query(
       'SELECT * FROM assinaturas_usuario WHERE empresa_id = ? ORDER BY assinado_em DESC',
       [req.empresaId]
     );
-    const [walletRows] = await pool.query(
+    const [walletRows] = await req.tenantPool.query(
       'SELECT * FROM carteiras_usuario WHERE empresa_id = ?',
       [req.empresaId]
     );
