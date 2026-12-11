@@ -4321,10 +4321,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function applyActiveTenantUI() {
     const tenant = getActiveTenant();
-    const tenantSelector = document.getElementById('tenant-unit-selector');
-    if (tenantSelector && tenantSelector.value !== tenant.slug) {
-      tenantSelector.value = tenant.slug;
-    }
+    const dbPill = document.getElementById('dropdown-tenant-db-pill');
+    if (dbPill) dbPill.textContent = tenant.dbName || tenant.slug;
+
+    document.querySelectorAll('.dropdown-tenant-btn[data-tenant]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-tenant') === tenant.slug);
+    });
 
     // Filtra categorias da barra lateral conforme os gêneros da unidade
     document.querySelectorAll('.sidebar-item[data-category]').forEach((btn) => {
@@ -4344,16 +4346,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  const tenantUnitSelector = document.getElementById('tenant-unit-selector');
-  if (tenantUnitSelector) {
-    tenantUnitSelector.value = getActiveTenant().slug;
-    tenantUnitSelector.addEventListener('change', (e) => {
-      const nextTenant = setActiveTenant(e.target.value);
+  document.querySelectorAll('.dropdown-tenant-btn[data-tenant]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const slug = btn.getAttribute('data-tenant');
+      const nextTenant = setActiveTenant(slug);
       applyActiveTenantUI();
       renderPage(1, false);
-      showToast(`Base alterada: ${nextTenant.name} (${nextTenant.dbName}) • ${nextTenant.subtitle}`, 'info');
+      if (profileDropdown) profileDropdown.classList.add('hidden');
+      showToast(`Unidade alterada: ${nextTenant.name} (${nextTenant.dbName}) • ${nextTenant.subtitle}`, 'info');
     });
-  }
+  });
   applyActiveTenantUI();
 
   // Renderiza filmes da página atual

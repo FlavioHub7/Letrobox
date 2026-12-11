@@ -5397,53 +5397,137 @@ body.theme-light .emoji-trigger-btn:hover {
 }
 
 
-/* Seletor de Unidade / Multi-Bases no Header */
-.tenant-switcher-wrap {
+/* Seletor Moderno de Unidade / Multi-Bases dentro do Menu do Perfil */
+.dropdown-tenant-card {
+  margin: 0.65rem 0 0.55rem;
+  padding: 0.7rem;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dropdown-tenant-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.dropdown-tenant-label {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
 }
 
-.tenant-unit-select {
-  appearance: none;
-  -webkit-appearance: none;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+.dropdown-tenant-db-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  padding: 2px 7px;
   border-radius: 999px;
-  color: #f8fafc;
-  font-family: var(--font-body);
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 0.42rem 1.8rem 0.42rem 0.85rem;
+}
+
+.dropdown-tenant-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.42rem;
+}
+
+.dropdown-tenant-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0.5rem 0.6rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
   cursor: pointer;
-  backdrop-filter: blur(12px);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.65rem center;
-  transition: all 0.2s ease;
-  max-width: 230px;
+  text-align: left;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.tenant-unit-select:hover,
-.tenant-unit-select:focus {
-  outline: none;
-  background-color: rgba(255, 255, 255, 0.11);
+.dropdown-tenant-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  transform: translateY(-1px);
+}
+
+.dropdown-tenant-btn.active {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(56, 189, 248, 0.1));
   border-color: rgba(52, 211, 153, 0.55);
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.16);
 }
 
-.tenant-unit-select option {
-  background: #0f172a;
-  color: #f8fafc;
+.dropdown-tenant-btn .dt-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
 }
 
-body.theme-light .tenant-unit-select {
-  background-color: #f8fafc;
-  border-color: #cbd5e1;
-  color: #0f172a;
+.dropdown-tenant-btn strong {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #ffffff;
 }
 
-body.theme-light .tenant-unit-select option {
+.dropdown-tenant-btn .dt-sub {
+  font-size: 0.66rem;
+  color: #94a3b8;
+  line-height: 1.2;
+}
+
+.dropdown-tenant-btn.active .dt-sub {
+  color: #a7f3d0;
+}
+
+.dropdown-tenant-btn .dt-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  flex-shrink: 0;
+}
+
+.dropdown-tenant-btn.active .dt-dot {
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.85);
+}
+
+body.theme-light .dropdown-tenant-card {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+body.theme-light .dropdown-tenant-btn {
   background: #ffffff;
+  border-color: #e2e8f0;
   color: #0f172a;
+}
+
+body.theme-light .dropdown-tenant-btn strong {
+  color: #0f172a;
+}
+
+body.theme-light .dropdown-tenant-btn.active {
+  background: #ecfdf5;
+  border-color: #10b981;
+}
+
+body.theme-light .dropdown-tenant-btn.active .dt-sub {
+  color: #047857;
 }
 
 /* Botão de Alugar no Modal do Filme */
