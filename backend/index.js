@@ -278,12 +278,30 @@ app.get('/api/empresas/:empresaId/usuarios', async (req, res) => {
 async function resolveUserAndEmpresaIds({ usuario_id, username, empresa_id, slug }) {
   let targetUserId = usuario_id || null;
   if (!targetUserId && username) {
-    const cleanNoAt = String(username).trim().toLowerCase().replace(/^@/, '');
+    const rawTrim = String(username).trim();
+    const cleanNoAt = rawTrim.toLowerCase().replace(/^@/, '');
     const [uRows] = await pool.query(
       "SELECT id FROM usuario WHERE LOWER(REPLACE(usuario, '@', '')) = ? OR LOWER(email) = ? LIMIT 1",
-      [cleanNoAt, String(username).trim().toLowerCase()]
+      [cleanNoAt, rawTrim.toLowerCase()]
     );
     targetUserId = uRows[0]?.id || null;
+
+    // Fallback caso o usuário tenha acabado de ser criado na tabela legada `perfis_usuario`
+    if (!targetUserId) {
+      const [legacyRows] = await pool.query(
+        "SELECT id, usuario, nome_exibicao, email, senha_hash, idade, avatar_url, banner_url, biografia, filmes_favoritos FROM perfis_usuario WHERE LOWER(REPLACE(usuario, '@', '')) = ? OR LOWER(email) = ? LIMIT 1",
+        [cleanNoAt, rawTrim.toLowerCase()]
+      ).catch(() => [[]]);
+      const lp = legacyRows[0];
+      if (lp) {
+        await pool.query(
+          `INSERT IGNORE INTO usuario (id, usuario, nome_exibicao, email, senha_hash, idade, avatar_url, banner_url, biografia, filmes_favoritos)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [lp.id, lp.usuario, lp.nome_exibicao, lp.email, lp.senha_hash, lp.idade, lp.avatar_url, lp.banner_url, lp.biografia, lp.filmes_favoritos]
+        );
+        targetUserId = lp.id;
+      }
+    }
   }
 
   let targetEmpresaId = empresa_id || null;

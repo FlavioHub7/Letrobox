@@ -942,6 +942,18 @@ export async function mount() {
     refreshAccessibleState();
   }).catch(() => {});
 
+  let lastBasesSyncAt = Date.now();
+  const handleTabFocusRefresh = () => {
+    if (document.hidden || window.location.hash !== '#/bases') return;
+    if (Date.now() - lastBasesSyncAt < 3500) return;
+    lastBasesSyncAt = Date.now();
+    fetchUserAllowedTenants(sessionUser).then(() => {
+      refreshAccessibleState();
+    }).catch(() => {});
+  };
+  window.addEventListener('focus', handleTabFocusRefresh);
+  document.addEventListener('visibilitychange', handleTabFocusRefresh);
+
   const userPill = document.getElementById('bases-user-pill');
   const userMenu = document.getElementById('bases-user-menu');
   const btnMenuPerfil = document.getElementById('bases-menu-perfil');

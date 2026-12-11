@@ -8206,6 +8206,66 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   let cachedAdminProfiles = [];
+  let activeAdminBaseFilter = 'all';
+
+  function renderAdminBasesOverview() {
+    const overviewEl = document.getElementById('admin-bases-overview');
+    if (!overviewEl) return;
+
+    const allUnits = Object.values(TENANT_UNITS);
+    const noBaseCount = cachedAdminProfiles.filter(
+      (p) => p.role !== 'super_admin' && (!Array.isArray(p.linkedTenants) || p.linkedTenants.length === 0)
+    ).length;
+
+    const cards = [
+      {
+        key: 'all',
+        name: 'Todos os Perfis',
+        meta: `${cachedAdminProfiles.length} conta(s)`,
+        count: cachedAdminProfiles.length,
+        isMatriz: false
+      },
+      ...allUnits.map((u) => {
+        const count = cachedAdminProfiles.filter((p) =>
+          u.isMatriz
+            ? p.role === 'super_admin'
+            : (p.role === 'super_admin' || (Array.isArray(p.linkedTenants) && p.linkedTenants.includes(u.slug)))
+        ).length;
+        return {
+          key: u.slug,
+          name: u.name,
+          meta: u.dbName,
+          count,
+          isMatriz: Boolean(u.isMatriz)
+        };
+      }),
+      {
+        key: 'none',
+        name: 'Sem Vínculo',
+        meta: 'aguardando',
+        count: noBaseCount,
+        isMatriz: false
+      }
+    ];
+
+    overviewEl.innerHTML = cards.map((c) => `
+      <button type="button" class="admin-base-stat-card ${activeAdminBaseFilter === c.key ? 'active' : ''} ${c.isMatriz ? 'is-matriz' : ''}" data-admin-base-filter="${c.key}">
+        <div class="admin-base-stat-top">
+          <span class="admin-base-stat-name">${c.name}</span>
+          <span class="admin-base-stat-count">${c.count}</span>
+        </div>
+        <span class="admin-base-stat-meta">${c.meta}</span>
+      </button>
+    `).join('');
+
+    overviewEl.querySelectorAll('[data-admin-base-filter]').forEach((cardBtn) => {
+      cardBtn.addEventListener('click', () => {
+        activeAdminBaseFilter = cardBtn.getAttribute('data-admin-base-filter') || 'all';
+        renderAdminBasesOverview();
+        renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+      });
+    });
+  }
 
   function renderAdminProfilesList(query = '') {
     const listEl = document.getElementById('admin-profiles-list');
@@ -8213,32 +8273,42 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const q = query.trim().toLowerCase();
     const filtered = cachedAdminProfiles.filter((p) => {
-      if (!q) return true;
-      return (
+      const matchesSearch = !q || (
         (p.displayName || '').toLowerCase().includes(q) ||
         (p.username || '').toLowerCase().includes(q) ||
         (p.email || '').toLowerCase().includes(q)
       );
+      if (!matchesSearch) return false;
+      if (activeAdminBaseFilter === 'all') return true;
+      if (activeAdminBaseFilter === 'none') {
+        return p.role !== 'super_admin' && (!Array.isArray(p.linkedTenants) || p.linkedTenants.length === 0);
+      }
+      if (activeAdminBaseFilter === 'devcine') {
+        return p.role === 'super_admin';
+      }
+      return p.role === 'super_admin' || (Array.isArray(p.linkedTenants) && p.linkedTenants.includes(activeAdminBaseFilter));
     });
 
     if (filtered.length === 0) {
-      listEl.innerHTML = `<div style="color: var(--text-muted); font-size: 0.85rem; padding: 8px 0;">Nenhum perfil encontrado.</div>`;
+      listEl.innerHTML = `<div style="color: #a8a29e; font-size: 0.84rem; padding: 12px 4px;">Nenhum perfil encontrado para este filtro.</div>`;
       return;
     }
+
+    const regionalUnits = Object.values(TENANT_UNITS).filter((u) => !u.requiresSuperAdmin);
 
     listEl.innerHTML = filtered.map((p) => {
       const initial = (p.displayName || p.username || 'U').replace(/^@/, '').charAt(0).toUpperCase();
       const avatarHtml = p.avatarUrl && (p.avatarUrl.startsWith('http') || p.avatarUrl.startsWith('data:image'))
         ? `<img src="${p.avatarUrl}" alt="${p.displayName}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.16); flex-shrink: 0;">`
-        : `<div style="width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #334155, #1e293b); color: #f8fafc; font-weight: 800; font-size: 0.92rem; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.14); flex-shrink: 0;">${initial}</div>`;
+        : `<div style="width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #292524, #1c1917); color: #f5f5f4; font-weight: 800; font-size: 0.92rem; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.14); flex-shrink: 0;">${initial}</div>`;
 
       const roleBadge = p.role === 'super_admin'
-        ? `<span style="font-size: 0.66rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(251,191,36,0.18); color: #fbbf24; border: 1px solid rgba(251,191,36,0.35);">SUPER ADMIN</span>`
-        : `<span style="font-size: 0.66rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.07); color: #94a3b8;">USUÁRIO</span>`;
+        ? `<span style="font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(251,191,36,0.15); color: #fbbf24; border: 1px solid rgba(251,191,36,0.34);">SUPER ADMIN</span>`
+        : `<span style="font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); color: #a8a29e;">USUÁRIO</span>`;
 
       const planBadge = p.planName
         ? `<span style="font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(52,211,153,0.3);">${p.planName}</span>`
-        : `<span style="font-size: 0.68rem; color: var(--text-muted);">Avulso</span>`;
+        : `<span style="font-size: 0.68rem; color: #78716c;">Avulso</span>`;
 
       const createdStr = p.createdAt
         ? new Date(p.createdAt).toLocaleDateString('pt-BR')
@@ -8247,43 +8317,44 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `Carteira: R$ ${Number(p.walletBalance).toFixed(2).replace('.', ',')}`
         : '';
 
-      const regionalUnits = Object.values(TENANT_UNITS).filter((u) => !u.requiresSuperAdmin);
       const linkedList = Array.isArray(p.linkedTenants) ? p.linkedTenants : [];
       const baseControlsHtml = p.role === 'super_admin'
-        ? `<div style="width: 100%; display: flex; align-items: center; gap: 6px; padding-top: 0.5rem; margin-top: 0.25rem; border-top: 1px dashed rgba(255,255,255,0.08); font-size: 0.72rem; color: #fbbf24;">
-             <span>👑 Acesso total irrestrito (Matriz + Todas as Unidades)</span>
+        ? `<div class="admin-profile-bases-bar">
+             <span style="font-size: 0.72rem; color: #fbbf24; font-weight: 700;">👑 Acesso irrestrito (DevCine Matriz + todas as regionais)</span>
            </div>`
-        : `<div style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding-top: 0.55rem; margin-top: 0.25rem; border-top: 1px dashed rgba(255,255,255,0.08);">
-             <span style="font-size: 0.71rem; color: ${linkedList.length > 0 ? '#a8a29e' : '#f87171'}; font-weight: 600;">
-               ${linkedList.length === 0 ? '🔒 Sem bases vinculadas:' : `🔗 Bases liberadas (${linkedList.length}):`}
+        : `<div class="admin-profile-bases-bar">
+             <span style="font-size: 0.72rem; color: ${linkedList.length > 0 ? '#a8a29e' : '#fca5a5'}; font-weight: 600;">
+               ${linkedList.length === 0 ? '🔒 Sem bases vinculadas' : `🔗 ${linkedList.length} base(s) liberada(s)`}
              </span>
-             <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+             <div class="admin-base-toggles">
                ${regionalUnits.map((u) => {
                  const isLinked = linkedList.includes(u.slug);
-                 return `<button type="button" class="admin-tenant-link-btn" data-user="${p.username}" data-slug="${u.slug}" data-linked="${isLinked ? '1' : '0'}" style="cursor: pointer; font-size: 0.71rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid ${isLinked ? 'rgba(52,211,153,0.45)' : 'rgba(255,255,255,0.12)'}; background: ${isLinked ? 'rgba(16,185,129,0.16)' : 'rgba(255,255,255,0.03)'}; color: ${isLinked ? '#34d399' : '#94a3b8'}; transition: all 0.15s ease;">${isLinked ? '✓ ' : '+ '}${u.name.replace('DevCine ', '')}</button>`;
+                 return `<button type="button" class="admin-tenant-link-btn ${isLinked ? 'is-linked' : ''}" data-user="${p.username}" data-slug="${u.slug}" data-linked="${isLinked ? '1' : '0'}">${isLinked ? '✓ ' : '+ '}${u.name.replace('DevCine ', '')}</button>`;
                }).join('')}
              </div>
            </div>`;
 
       return `
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.6rem 0.85rem; padding: 0.75rem 0.9rem; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; flex-wrap: wrap;">
-          <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 210px; flex: 1;">
-            ${avatarHtml}
-            <div style="min-width: 0;">
-              <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <strong style="color: #fff; font-size: 0.88rem;">${p.displayName || p.username}</strong>
-                <span style="color: #94a3b8; font-size: 0.76rem;">${p.username}</span>
-                ${roleBadge}
-              </div>
-              <div style="color: var(--text-muted); font-size: 0.74rem; margin-top: 2px;">
-                ${p.email || 'Sem e-mail'}${createdStr ? ` • Criado em ${createdStr}` : ''}
+        <div class="admin-profile-card">
+          <div class="admin-profile-main">
+            <div class="admin-profile-ident">
+              ${avatarHtml}
+              <div style="min-width: 0;">
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <strong style="color: #fafaf9; font-size: 0.88rem;">${p.displayName || p.username}</strong>
+                  <span style="color: #a8a29e; font-size: 0.76rem;">${p.username}</span>
+                  ${roleBadge}
+                </div>
+                <div style="color: #78716c; font-size: 0.74rem; margin-top: 2px;">
+                  ${p.email || 'Sem e-mail'}${createdStr ? ` • Criado em ${createdStr}` : ''}
+                </div>
               </div>
             </div>
-          </div>
-          <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; font-size: 0.76rem;">
-            ${planBadge}
-            <span style="color: #cbd5e1; font-weight: 600;">${p.rentalsCount || 0} locação(ões)</span>
-            ${walletStr ? `<span style="color: #34d399; font-weight: 700;">${walletStr}</span>` : ''}
+            <div class="admin-profile-metrics">
+              ${planBadge}
+              <span style="color: #d6d3d1; font-weight: 600;">${p.rentalsCount || 0} locação(ões)</span>
+              ${walletStr ? `<span style="color: #34d399; font-weight: 700;">${walletStr}</span>` : ''}
+            </div>
           </div>
           ${baseControlsHtml}
         </div>
@@ -8311,15 +8382,39 @@ document.addEventListener('DOMContentLoaded', () => {
         if (profileObj) {
           profileObj.linkedTenants = res.linkedTenants;
         }
+        renderAdminBasesOverview();
         renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+
+        const syncBanner = document.getElementById('admin-api-sync-banner');
+        if (syncBanner) {
+          syncBanner.classList.toggle('hidden', Boolean(res.cloudSynced));
+        }
+
         const unitLabel = TENANT_UNITS[targetSlug]?.name || targetSlug;
-        showToast(
-          nextLinked
-            ? `${targetUser} vinculada à ${unitLabel}!`
-            : `${targetUser} desvinculada de ${unitLabel}.`,
-          nextLinked ? 'success' : 'info'
-        );
+        if (!res.cloudSynced) {
+          showToast(`Salvo só localmente! Faça Redeploy da API no Easypanel para ${targetUser} ver ${unitLabel}.`, 'error');
+        } else {
+          showToast(
+            nextLinked
+              ? `${targetUser} vinculada à ${unitLabel} no MySQL!`
+              : `${targetUser} desvinculada de ${unitLabel}.`,
+            nextLinked ? 'success' : 'info'
+          );
+        }
       });
+    });
+  }
+
+  const adminRefreshStatsBtn = document.getElementById('btn-admin-refresh-stats');
+  if (adminRefreshStatsBtn) {
+    adminRefreshStatsBtn.addEventListener('click', async () => {
+      adminRefreshStatsBtn.disabled = true;
+      adminRefreshStatsBtn.style.opacity = '0.6';
+      const liveStats = await getLocadoraAdminStatsAsync();
+      renderLocadoraAdminStatsUI(liveStats);
+      adminRefreshStatsBtn.disabled = false;
+      adminRefreshStatsBtn.style.opacity = '1';
+      showToast('Perfis e vínculos atualizados!', 'info');
     });
   }
 
@@ -8340,8 +8435,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const fmtBRL = (val) => `R$ ${(Number(val) || 0).toFixed(2).replace('.', ',')}`;
 
     if (adminStatTotalProfiles) adminStatTotalProfiles.textContent = stats.totalProfiles || 0;
+    const syncBanner = document.getElementById('admin-api-sync-banner');
+    if (syncBanner && typeof stats.cloudApiSynced === 'boolean') {
+      syncBanner.classList.toggle('hidden', stats.cloudApiSynced);
+    }
     if (Array.isArray(stats.profiles)) {
       cachedAdminProfiles = stats.profiles;
+      renderAdminBasesOverview();
       renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
     }
     if (adminStatTotalRentals) adminStatTotalRentals.textContent = stats.totalRentals || 0;

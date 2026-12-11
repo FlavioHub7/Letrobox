@@ -298,6 +298,7 @@ async function apiRequest(path, options = {}) {
   const sessionUser = getCurrentSessionUser();
   const activeTenant = getActiveTenant(sessionUser);
   const res = await fetch(`${API_URL}${path}`, {
+    cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
       'X-Tenant-ID': activeTenant?.slug || DEFAULT_PUBLIC_TENANT_SLUG,
@@ -1934,6 +1935,7 @@ export async function getLocadoraAdminStatsAsync() {
       return {
         ...localStats,
         ...cloudStats,
+        cloudApiSynced: true,
         totalProfiles: Math.max(cloudStats.totalProfiles, localStats.totalProfiles)
       };
     }
@@ -2051,6 +2053,7 @@ export async function getLocadoraAdminStatsAsync() {
       .map(([title, count]) => ({ title, count }));
 
     return {
+      cloudApiSynced: false,
       totalProfiles: enrichedProfiles.length,
       profiles: enrichedProfiles,
       totalRentals: allRentals.length,
@@ -2065,7 +2068,7 @@ export async function getLocadoraAdminStatsAsync() {
       recentRentals: allRentals.slice(0, 25)
     };
   } catch (_) {
-    return localStats;
+    return { ...localStats, cloudApiSynced: false };
   }
 }
 
