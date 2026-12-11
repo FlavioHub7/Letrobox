@@ -16,11 +16,12 @@ export const template = `
     body.bases-body {
       margin: 0;
       min-height: 100vh;
-      background-color: #111010;
+      background-color: #141312;
       background-image:
-        radial-gradient(60% 45% at 50% 0%, rgba(225, 29, 72, 0.14) 0%, transparent 65%),
-        radial-gradient(45% 40% at 15% 85%, rgba(214, 211, 209, 0.06) 0%, transparent 60%),
-        radial-gradient(45% 40% at 85% 80%, rgba(251, 191, 36, 0.06) 0%, transparent 60%);
+        radial-gradient(70% 50% at 50% 0%, rgba(168, 162, 158, 0.11) 0%, transparent 65%),
+        radial-gradient(50% 45% at 12% 90%, rgba(120, 113, 108, 0.08) 0%, transparent 60%),
+        radial-gradient(50% 45% at 88% 85%, rgba(87, 83, 78, 0.09) 0%, transparent 60%),
+        linear-gradient(180deg, #161514 0%, #111010 100%);
       color: #f5f5f4;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       display: flex;
@@ -33,16 +34,15 @@ export const template = `
     body.bases-body.theme-light {
       background-color: #f8fafc;
       background-image:
-        radial-gradient(60% 45% at 50% 0%, rgba(225, 29, 72, 0.06) 0%, transparent 65%),
-        radial-gradient(45% 40% at 85% 80%, rgba(15, 23, 42, 0.04) 0%, transparent 60%);
+        radial-gradient(60% 45% at 50% 0%, rgba(15, 23, 42, 0.04) 0%, transparent 65%);
       color: #0f172a;
     }
 
     .bases-topbar {
       width: 100%;
-      max-width: 1200px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 1.25rem 1.75rem;
+      padding: 1.35rem 1.75rem;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -58,7 +58,7 @@ export const template = `
       color: #fafaf9;
       font-family: 'Outfit', sans-serif;
       font-weight: 900;
-      font-size: 1.22rem;
+      font-size: 1.2rem;
       letter-spacing: -0.02em;
     }
 
@@ -70,16 +70,24 @@ export const template = `
       width: 36px;
       height: 36px;
       border-radius: 11px;
-      background: linear-gradient(135deg, #e11d48, #9f1239);
+      background: linear-gradient(145deg, #3f3b38, #1c1917);
+      border: 1px solid rgba(214, 211, 209, 0.24);
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      color: #e7e5e4;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    body.theme-light .bases-brand-icon {
+      background: #0f172a;
+      border-color: #0f172a;
       color: #ffffff;
-      box-shadow: 0 8px 22px rgba(225, 29, 72, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
 
     .bases-brand .highlight {
       color: #a8a29e;
+      font-weight: 700;
     }
 
     .bases-user-wrap {
@@ -92,20 +100,20 @@ export const template = `
       gap: 0.6rem;
       padding: 0.36rem 0.9rem 0.36rem 0.4rem;
       border-radius: 999px;
-      background: rgba(32, 30, 28, 0.85);
-      border: 1px solid rgba(214, 211, 209, 0.16);
+      background: rgba(34, 32, 30, 0.85);
+      border: 1px solid rgba(214, 211, 209, 0.15);
       color: #f5f5f4;
       font-family: inherit;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 600;
       cursor: pointer;
-      backdrop-filter: blur(14px);
+      backdrop-filter: blur(16px);
       transition: all 0.2s ease;
     }
 
     .bases-user-pill:hover {
       background: rgba(46, 43, 40, 0.95);
-      border-color: rgba(214, 211, 209, 0.32);
+      border-color: rgba(214, 211, 209, 0.3);
     }
 
     body.theme-light .bases-user-pill {
@@ -118,8 +126,8 @@ export const template = `
       width: 28px;
       height: 28px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #3f3b38, #1c1917);
-      border: 1px solid rgba(214, 211, 209, 0.28);
+      background: linear-gradient(135deg, #44403c, #1c1917);
+      border: 1px solid rgba(214, 211, 209, 0.25);
       color: #fafaf9;
       font-size: 0.78rem;
       font-weight: 800;
@@ -139,12 +147,12 @@ export const template = `
       position: absolute;
       top: calc(100% + 8px);
       right: 0;
-      width: 215px;
-      background: rgba(24, 23, 22, 0.96);
+      width: 210px;
+      background: rgba(28, 25, 23, 0.97);
       border: 1px solid rgba(214, 211, 209, 0.16);
       border-radius: 16px;
       padding: 0.45rem;
-      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.78);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.8);
       backdrop-filter: blur(20px);
       z-index: 40;
     }
@@ -190,10 +198,10 @@ export const template = `
     }
 
     .bases-user-menu-btn.danger {
-      color: #fb7185;
+      color: #fca5a5;
     }
 
-    /* Notificação sutil DevCine */
+    /* Notificação sutil cinza queimado */
     .bases-toast-pill {
       position: fixed;
       bottom: 22px;
@@ -202,16 +210,16 @@ export const template = `
       display: inline-flex;
       align-items: center;
       gap: 0.55rem;
-      padding: 0.65rem 1rem;
+      padding: 0.62rem 1rem;
       border-radius: 999px;
-      background: rgba(24, 23, 22, 0.94);
-      border: 1px solid rgba(52, 211, 153, 0.38);
-      color: #f5f5f4;
-      font-size: 0.8rem;
+      background: rgba(28, 25, 23, 0.94);
+      border: 1px solid rgba(214, 211, 209, 0.22);
+      color: #e7e5e4;
+      font-size: 0.79rem;
       font-weight: 600;
       box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
       backdrop-filter: blur(16px);
-      animation: basesFadeIn 0.28s ease;
+      animation: basesFadeIn 0.25s ease;
     }
 
     .bases-toast-pill.hidden {
@@ -230,7 +238,7 @@ export const template = `
 
     .bases-main {
       width: 100%;
-      max-width: 1080px;
+      max-width: 1040px;
       margin: 0.75rem auto 3.5rem;
       padding: 0 1.5rem;
       box-sizing: border-box;
@@ -245,33 +253,33 @@ export const template = `
       gap: 0.5rem;
       padding: 0.34rem 0.9rem;
       border-radius: 999px;
-      background: rgba(225, 29, 72, 0.12);
-      border: 1px solid rgba(244, 63, 94, 0.3);
-      color: #fda4af;
-      font-size: 0.7rem;
-      font-weight: 800;
-      letter-spacing: 0.14em;
+      background: rgba(168, 162, 158, 0.1);
+      border: 1px solid rgba(214, 211, 209, 0.18);
+      color: #d6d3d1;
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
       text-transform: uppercase;
-      margin-bottom: 0.8rem;
+      margin-bottom: 0.85rem;
     }
 
     .bases-hero-dot {
-      width: 7px;
-      height: 7px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
-      background: #f43f5e;
-      box-shadow: 0 0 10px rgba(244, 63, 94, 0.85);
+      background: #a8a29e;
     }
 
     body.theme-light .bases-hero-pill {
-      background: rgba(225, 29, 72, 0.08);
-      color: #be123c;
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #475569;
     }
 
     .bases-heading {
       font-family: 'Outfit', sans-serif;
-      font-size: clamp(1.95rem, 3.8vw, 2.65rem);
-      font-weight: 900;
+      font-size: clamp(1.95rem, 3.6vw, 2.55rem);
+      font-weight: 800;
       letter-spacing: -0.03em;
       color: #fafaf9;
       margin: 0 0 0.45rem;
@@ -283,19 +291,19 @@ export const template = `
     }
 
     .bases-subtitle {
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       color: #a8a29e;
-      margin: 0 0 1.6rem;
+      margin: 0 0 1.75rem;
       text-align: center;
-      max-width: 540px;
-      line-height: 1.5;
+      max-width: 520px;
+      line-height: 1.55;
     }
 
     body.theme-light .bases-subtitle {
       color: #475569;
     }
 
-    /* Barra de Controles (Abas em Cápsula + Busca lado a lado) */
+    /* Barra de Controles */
     .bases-controls-bar {
       width: 100%;
       display: flex;
@@ -303,7 +311,7 @@ export const template = `
       justify-content: space-between;
       gap: 0.9rem;
       flex-wrap: wrap;
-      margin-bottom: 1.5rem;
+      margin-bottom: 1.4rem;
     }
 
     .bases-tabs-bar {
@@ -326,13 +334,13 @@ export const template = `
       display: inline-flex;
       align-items: center;
       gap: 0.45rem;
-      padding: 0.5rem 1.05rem;
+      padding: 0.48rem 1rem;
       border: none;
       border-radius: 999px;
       background: transparent;
       color: #a8a29e;
       font-family: inherit;
-      font-size: 0.83rem;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -343,10 +351,11 @@ export const template = `
     }
 
     .bases-tab-btn.active {
-      background: linear-gradient(135deg, #f5f5f4, #d6d3d1);
-      color: #141312;
+      background: linear-gradient(135deg, rgba(168, 162, 158, 0.26), rgba(120, 113, 108, 0.2));
+      border: 1px solid rgba(214, 211, 209, 0.34);
+      color: #fafaf9;
       font-weight: 700;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
 
     body.theme-light .bases-tab-btn {
@@ -355,30 +364,23 @@ export const template = `
 
     body.theme-light .bases-tab-btn.active {
       background: #0f172a;
+      border-color: #0f172a;
       color: #ffffff;
     }
 
     .bases-tab-count {
-      font-size: 0.7rem;
-      font-weight: 800;
+      font-size: 0.69rem;
+      font-weight: 700;
       padding: 1px 7px;
       border-radius: 999px;
-      background: rgba(120, 113, 108, 0.25);
+      background: rgba(214, 211, 209, 0.12);
       color: inherit;
-    }
-
-    .bases-tab-btn.active .bases-tab-count {
-      background: rgba(20, 19, 18, 0.14);
-    }
-
-    body.theme-light .bases-tab-btn.active .bases-tab-count {
-      background: rgba(255, 255, 255, 0.2);
     }
 
     .bases-search-wrap {
       position: relative;
       flex: 1 1 240px;
-      max-width: 320px;
+      max-width: 310px;
     }
 
     .bases-search-icon {
@@ -393,13 +395,13 @@ export const template = `
     .bases-search-input {
       width: 100%;
       box-sizing: border-box;
-      padding: 0.62rem 0.95rem 0.62rem 2.45rem;
+      padding: 0.6rem 0.95rem 0.6rem 2.4rem;
       border-radius: 999px;
       background: rgba(24, 23, 22, 0.85);
       border: 1px solid rgba(214, 211, 209, 0.14);
       color: #fafaf9;
       font-family: inherit;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       outline: none;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
@@ -409,7 +411,7 @@ export const template = `
     }
 
     .bases-search-input:focus {
-      border-color: rgba(214, 211, 209, 0.45);
+      border-color: rgba(214, 211, 209, 0.42);
       box-shadow: 0 0 0 3px rgba(168, 162, 158, 0.14);
     }
 
@@ -419,73 +421,127 @@ export const template = `
       color: #0f172a;
     }
 
-    /* Grid de Cards Cimento Queimado Glass */
+    /* Container das Seções */
+    .bases-sections-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .bases-sections-stack.hidden {
+      display: none !important;
+    }
+
+    .bases-section-label {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #78716c;
+      margin-bottom: 0.55rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Card em Cinza Queimado Glass (Estilo Unificado) */
+    .base-card {
+      background:
+        radial-gradient(100% 90% at 100% 0%, rgba(214, 211, 209, 0.05) 0%, transparent 55%),
+        linear-gradient(165deg, rgba(38, 35, 33, 0.86) 0%, rgba(21, 20, 19, 0.94) 100%);
+      border: 1px solid rgba(214, 211, 209, 0.13);
+      border-radius: 20px;
+      padding: 1.25rem 1.25rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.1rem;
+      box-shadow:
+        0 20px 45px -18px rgba(0, 0, 0, 0.82),
+        inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .base-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(214, 211, 209, 0.3);
+      box-shadow:
+        0 26px 54px -16px rgba(0, 0, 0, 0.9),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    /* Card Exclusivo da Matriz (Horizontal em destaque acima das 3 filiais) */
+    .base-card.is-matriz {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem 1.5rem;
+      padding: 1.35rem 1.5rem;
+      background:
+        radial-gradient(85% 120% at 0% 0%, rgba(214, 211, 209, 0.11) 0%, transparent 60%),
+        linear-gradient(165deg, rgba(46, 42, 39, 0.9) 0%, rgba(22, 20, 19, 0.96) 100%);
+      border-color: rgba(214, 211, 209, 0.24);
+    }
+
+    .base-card.is-matriz .base-matriz-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex: 1 1 280px;
+      min-width: 0;
+    }
+
+    .base-card.is-matriz .base-matriz-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    body.theme-light .base-card {
+      background: #ffffff;
+      border-color: #e2e8f0;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.06);
+    }
+
+    body.theme-light .base-card.is-matriz {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      border-color: #cbd5e1;
+    }
+
+    /* Grid simétrico de 3 colunas para as Unidades Regionais */
     .bases-grid {
       width: 100%;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 1.15rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.05rem;
+    }
+
+    @media (max-width: 880px) {
+      .bases-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .bases-grid {
+        grid-template-columns: 1fr;
+      }
     }
 
     .bases-grid.hidden {
       display: none !important;
     }
 
-    .base-card {
-      position: relative;
-      overflow: hidden;
-      background: linear-gradient(165deg, rgba(34, 32, 30, 0.88) 0%, rgba(19, 18, 17, 0.95) 100%);
-      border: 1px solid rgba(214, 211, 209, 0.13);
-      border-radius: 22px;
-      padding: 1.3rem 1.25rem 1.15rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 1.15rem;
-      box-shadow: 0 22px 48px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(22px);
-      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.24s ease, box-shadow 0.24s ease;
-    }
-
-    .base-card::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 3px;
-      background: var(--unit-accent, linear-gradient(90deg, #e11d48, #fb7185));
-      opacity: 0.85;
-    }
-
-    .base-card:hover {
-      transform: translateY(-4px);
-      border-color: rgba(214, 211, 209, 0.32);
-      box-shadow: 0 28px 56px -16px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    }
-
-    .base-card.is-matriz {
-      border-color: rgba(251, 191, 36, 0.35);
-      background:
-        radial-gradient(110% 90% at 100% 0%, rgba(251, 191, 36, 0.09), transparent 60%),
-        linear-gradient(165deg, rgba(36, 33, 30, 0.92) 0%, rgba(19, 18, 17, 0.97) 100%);
-    }
-
-    .base-card.is-matriz:hover {
-      border-color: rgba(251, 191, 36, 0.65);
-    }
-
-    body.theme-light .base-card {
-      background: #ffffff;
-      border-color: #e2e8f0;
-      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.07);
-    }
-
     .base-card-top {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 0.85rem;
+      gap: 0.75rem;
     }
 
     .base-card-ident {
@@ -496,15 +552,33 @@ export const template = `
     }
 
     .base-icon-box {
-      width: 46px;
-      height: 46px;
-      border-radius: 14px;
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #3f3b38, #1c1917);
+      border: 1px solid rgba(214, 211, 209, 0.2);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #ffffff;
+      color: #e7e5e4;
       flex-shrink: 0;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .base-card.is-matriz .base-icon-box {
+      width: 50px;
+      height: 50px;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #57534e, #292524);
+      border-color: rgba(231, 229, 228, 0.34);
+      color: #fafaf9;
+    }
+
+    body.theme-light .base-icon-box {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #0f172a;
+      box-shadow: none;
     }
 
     .base-title-wrap {
@@ -513,11 +587,11 @@ export const template = `
 
     .base-title {
       font-family: 'Outfit', sans-serif;
-      font-size: 1.08rem;
+      font-size: 1.05rem;
       font-weight: 800;
       letter-spacing: -0.015em;
       color: #fafaf9;
-      margin: 0 0 0.32rem;
+      margin: 0 0 0.28rem;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -530,21 +604,17 @@ export const template = `
     .base-meta-row {
       display: flex;
       align-items: center;
-      gap: 0.42rem;
+      gap: 0.45rem;
       flex-wrap: wrap;
     }
 
-    .base-status-pill {
+    .base-status-inline {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      font-size: 0.68rem;
-      font-weight: 700;
-      color: #34d399;
-      background: rgba(16, 185, 129, 0.13);
-      border: 1px solid rgba(16, 185, 129, 0.28);
-      border-radius: 999px;
-      padding: 2px 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #a8a29e;
     }
 
     .base-status-dot {
@@ -552,22 +622,24 @@ export const template = `
       height: 6px;
       border-radius: 50%;
       background: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.6);
     }
 
     .base-admin-pill {
-      font-size: 0.63rem;
+      font-size: 0.62rem;
       font-weight: 800;
-      color: #fde68a;
-      background: rgba(251, 191, 36, 0.16);
-      border: 1px solid rgba(251, 191, 36, 0.38);
+      color: #f5f5f4;
+      background: rgba(214, 211, 209, 0.14);
+      border: 1px solid rgba(214, 211, 209, 0.32);
       border-radius: 999px;
-      padding: 2px 7px;
-      letter-spacing: 0.05em;
+      padding: 2px 8px;
+      letter-spacing: 0.06em;
     }
 
     body.theme-light .base-admin-pill {
-      color: #92400e;
-      background: rgba(245, 158, 11, 0.15);
+      color: #0f172a;
+      background: #e2e8f0;
+      border-color: #cbd5e1;
     }
 
     .base-genres-pills {
@@ -578,10 +650,10 @@ export const template = `
     }
 
     .base-genre-chip {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       font-weight: 600;
       color: #d6d3d1;
-      background: rgba(214, 211, 209, 0.08);
+      background: rgba(214, 211, 209, 0.07);
       border: 1px solid rgba(214, 211, 209, 0.13);
       padding: 0.24rem 0.68rem;
       border-radius: 999px;
@@ -616,7 +688,7 @@ export const template = `
     }
 
     .base-db-tag.is-current {
-      color: #34d399;
+      color: #d6d3d1;
       font-weight: 700;
     }
 
@@ -624,8 +696,8 @@ export const template = `
       height: 36px;
       padding: 0 1.05rem;
       border-radius: 999px;
-      background: linear-gradient(135deg, #f5f5f4, #d6d3d1);
-      border: none;
+      background: linear-gradient(135deg, #d6d3d1, #a8a29e);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       color: #141312;
       font-family: inherit;
       font-size: 0.8rem;
@@ -634,30 +706,32 @@ export const template = `
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.35rem;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      gap: 0.32rem;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.45);
       transition: all 0.2s ease;
     }
 
     .base-btn-enter:hover {
-      background: linear-gradient(135deg, #ffffff, #e7e5e4);
+      background: linear-gradient(135deg, #f5f5f4, #d6d3d1);
       transform: translateX(2px);
     }
 
     .base-card.is-matriz .base-btn-enter {
-      background: linear-gradient(135deg, #fbbf24, #d97706);
-      color: #141312;
-      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.28);
+      height: 40px;
+      padding: 0 1.3rem;
+      background: linear-gradient(135deg, #e7e5e4, #a8a29e);
     }
 
     body.theme-light .base-btn-enter {
       background: #0f172a;
+      border-color: #0f172a;
       color: #ffffff;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
     }
 
     .bases-footer-note {
-      margin-top: 1.65rem;
-      font-size: 0.78rem;
+      margin-top: 1.75rem;
+      font-size: 0.76rem;
       color: #78716c;
       text-align: center;
     }
@@ -667,8 +741,8 @@ export const template = `
       text-align: center;
       padding: 2.5rem 1rem;
       color: #a8a29e;
-      background: rgba(24, 23, 22, 0.65);
-      border: 1px dashed rgba(214, 211, 209, 0.15);
+      background: rgba(28, 25, 23, 0.65);
+      border: 1px dashed rgba(214, 211, 209, 0.16);
       border-radius: 20px;
     }
 
@@ -682,7 +756,7 @@ export const template = `
   <header class="bases-topbar">
     <a href="#/bases" class="bases-brand">
       <span class="bases-brand-icon">
-        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="2" y="2" width="20" height="20" rx="4"></rect>
           <path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"></path>
         </svg>
@@ -712,8 +786,8 @@ export const template = `
 
   <!-- Notificação discreta -->
   <div class="bases-toast-pill hidden" id="bases-toast-pill">
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#34d399" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="9 12 11 14 15 10"></polyline></svg>
-    <span id="bases-toast-text">3 base(s) disponível(is)</span>
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#a8a29e" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="9 12 11 14 15 10"></polyline></svg>
+    <span id="bases-toast-text">3 unidade(s) disponível(is)</span>
     <button type="button" class="bases-toast-close" id="bases-toast-close" aria-label="Fechar aviso">&times;</button>
   </div>
 
@@ -750,8 +824,14 @@ export const template = `
       </div>
     </div>
 
-    <!-- Grid de Unidades / Bases -->
-    <section class="bases-grid" id="bases-cards-grid"></section>
+    <!-- Stack de Unidades (Matriz separada no topo para Super Admin + Grid 3x1 simétrico) -->
+    <div class="bases-sections-stack" id="bases-sections-stack">
+      <div id="bases-matriz-container"></div>
+      <div id="bases-branches-container">
+        <div class="bases-section-label" id="bases-branches-heading">Unidades Regionais</div>
+        <section class="bases-grid" id="bases-cards-grid"></section>
+      </div>
+    </div>
 
     <!-- Grid de Acesso Rápido -->
     <section class="bases-grid hidden" id="atalhos-cards-grid"></section>
@@ -762,28 +842,20 @@ export const template = `
 
 const UNIT_VISUALS = {
   devcine: {
-    accent: 'linear-gradient(90deg, #fbbf24, #d97706)',
-    iconBg: 'linear-gradient(135deg, #fbbf24, #d97706)',
     pills: ['Todos os Gêneros', 'Gestão Global'],
-    icon: `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#141312" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20v2H2zM3 15l2-9 5 4 2-6 2 6 5-4 2 9z"/></svg>`
+    icon: `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18h20v2H2zM3 15l2-9 5 4 2-6 2 6 5-4 2 9z"/></svg>`
   },
   'devcine-iraja': {
-    accent: 'linear-gradient(90deg, #e11d48, #fb7185)',
-    iconBg: 'linear-gradient(135deg, #e11d48, #9f1239)',
     pills: ['Ação', 'Terror'],
-    icon: `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`
+    icon: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`
   },
   'devcine-olaria': {
-    accent: 'linear-gradient(90deg, #10b981, #34d399)',
-    iconBg: 'linear-gradient(135deg, #10b981, #047857)',
     pills: ['Comédia', 'Drama'],
-    icon: `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>`
+    icon: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>`
   },
   'devcine-ramos': {
-    accent: 'linear-gradient(90deg, #8b5cf6, #a78bfa)',
-    iconBg: 'linear-gradient(135deg, #7c3aed, #4c1d95)',
     pills: ['Suspense', 'Super-Heróis'],
-    icon: `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`
+    icon: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`
   }
 };
 
@@ -803,10 +875,9 @@ export async function mount() {
 
   const subtitleEl = document.getElementById('bases-subtitle');
   if (subtitleEl && isSuper) {
-    subtitleEl.textContent = 'Você tem acesso exclusivo à DevCine Matriz (Super Admin) e a todas as unidades regionais.';
+    subtitleEl.textContent = 'Você tem acesso exclusivo à DevCine Matriz (Super Admin) e às unidades regionais.';
   }
 
-  // Preenche topo com nome e avatar do usuário
   const userAvatarEl = document.getElementById('bases-user-avatar');
   const userNameEl = document.getElementById('bases-user-name');
   const cleanHandle = String(sessionUser.username || '').replace(/^@/, '');
@@ -826,7 +897,6 @@ export async function mount() {
     }
   }).catch(() => {});
 
-  // Menu do usuário no topo
   const userPill = document.getElementById('bases-user-pill');
   const userMenu = document.getElementById('bases-user-menu');
   const btnMenuPerfil = document.getElementById('bases-menu-perfil');
@@ -861,6 +931,9 @@ export async function mount() {
 
   const accessibleUnits = Object.values(TENANT_UNITS).filter((u) => canAccessTenant(u.slug, sessionUser));
 
+  const sectionsStack = document.getElementById('bases-sections-stack');
+  const matrizContainer = document.getElementById('bases-matriz-container');
+  const branchesHeading = document.getElementById('bases-branches-heading');
   const basesGrid = document.getElementById('bases-cards-grid');
   const atalhosGrid = document.getElementById('atalhos-cards-grid');
   const searchInput = document.getElementById('bases-search-input');
@@ -885,8 +958,20 @@ export async function mount() {
     }
   }
 
+  function bindAccessClicks(container) {
+    if (!container) return;
+    container.querySelectorAll('[data-access-slug]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slug = btn.getAttribute('data-access-slug');
+        const res = setActiveTenant(slug, sessionUser);
+        if (res.accessDenied) return;
+        window.location.hash = '#/dashboard';
+      });
+    });
+  }
+
   function renderBases(query = '') {
-    if (!basesGrid) return;
+    if (!basesGrid || !matrizContainer) return;
     const q = query.trim().toLowerCase();
     const list = accessibleUnits.filter((u) => {
       if (!q) return true;
@@ -898,8 +983,48 @@ export async function mount() {
       );
     });
 
+    const matrizUnit = list.find((u) => u.isMatriz);
+    const branchUnits = list.filter((u) => !u.isMatriz);
+
     if (footerNote) {
       footerNote.textContent = `${list.length} unidade${list.length === 1 ? '' : 's'} disponível${list.length === 1 ? '' : 'is'} • Rede DevCine`;
+    }
+
+    if (matrizUnit) {
+      const vis = UNIT_VISUALS[matrizUnit.slug];
+      const isCurrent = currentActive.slug === matrizUnit.slug;
+      matrizContainer.innerHTML = `
+        <div class="bases-section-label">Sede Administrativa (Exclusivo Super Admin)</div>
+        <article class="base-card is-matriz" data-slug="${matrizUnit.slug}">
+          <div class="base-matriz-left">
+            <div class="base-icon-box">${vis.icon}</div>
+            <div class="base-title-wrap">
+              <h2 class="base-title">${matrizUnit.name}</h2>
+              <div class="base-meta-row">
+                <span class="base-status-inline"><span class="base-status-dot"></span>Online</span>
+                <span class="base-admin-pill">SUPER ADMIN</span>
+                <span class="base-db-tag ${isCurrent ? 'is-current' : ''}">• ${matrizUnit.dbName}${isCurrent ? ' (atual)' : ''}</span>
+              </div>
+            </div>
+          </div>
+          <div class="base-matriz-right">
+            <div class="base-genres-pills">
+              ${vis.pills.map((p) => `<span class="base-genre-chip">${p}</span>`).join('')}
+            </div>
+            <button type="button" class="base-btn-enter" data-access-slug="${matrizUnit.slug}">
+              <span>Entrar</span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+        </article>
+      `;
+      bindAccessClicks(matrizContainer);
+    } else {
+      matrizContainer.innerHTML = '';
+    }
+
+    if (branchesHeading) {
+      branchesHeading.style.display = branchUnits.length > 0 && (isSuper || matrizUnit) ? 'flex' : 'none';
     }
 
     if (list.length === 0) {
@@ -907,22 +1032,21 @@ export async function mount() {
       return;
     }
 
-    basesGrid.innerHTML = list.map((u) => {
+    basesGrid.innerHTML = branchUnits.map((u) => {
       const vis = UNIT_VISUALS[u.slug] || UNIT_VISUALS['devcine-iraja'];
       const isCurrent = currentActive.slug === u.slug;
       return `
-        <article class="base-card ${u.isMatriz ? 'is-matriz' : ''}" style="--unit-accent: ${vis.accent};" data-slug="${u.slug}">
+        <article class="base-card" data-slug="${u.slug}">
           <div class="base-card-top">
             <div class="base-card-ident">
-              <div class="base-icon-box" style="background: ${vis.iconBg};">${vis.icon}</div>
+              <div class="base-icon-box">${vis.icon}</div>
               <div class="base-title-wrap">
                 <h2 class="base-title">${u.name}</h2>
                 <div class="base-meta-row">
-                  <span class="base-status-pill">
+                  <span class="base-status-inline">
                     <span class="base-status-dot"></span>
                     Online
                   </span>
-                  ${u.isMatriz ? '<span class="base-admin-pill">SUPER ADMIN</span>' : ''}
                 </div>
               </div>
             </div>
@@ -946,14 +1070,7 @@ export async function mount() {
       `;
     }).join('');
 
-    basesGrid.querySelectorAll('[data-access-slug]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const slug = btn.getAttribute('data-access-slug');
-        const res = setActiveTenant(slug, sessionUser);
-        if (res.accessDenied) return;
-        window.location.hash = '#/dashboard';
-      });
-    });
+    bindAccessClicks(basesGrid);
   }
 
   function renderShortcuts() {
@@ -963,8 +1080,6 @@ export async function mount() {
         title: 'Meu Perfil',
         tag: 'Personalização',
         desc: 'Avatar, cor da capa e carteirinha 3D',
-        accent: 'linear-gradient(90deg, #a8a29e, #d6d3d1)',
-        iconBg: 'linear-gradient(135deg, #57534e, #292524)',
         icon: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
         route: '#/perfil'
       },
@@ -972,8 +1087,6 @@ export async function mount() {
         title: 'BlogFilm',
         tag: 'Comunidade',
         desc: 'Críticas, debates e notícias de cinema',
-        accent: 'linear-gradient(90deg, #e11d48, #fb7185)',
-        iconBg: 'linear-gradient(135deg, #e11d48, #9f1239)',
         icon: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
         route: '#/blogfilm'
       },
@@ -981,8 +1094,6 @@ export async function mount() {
         title: 'Terminal SISLOC',
         tag: 'Modo Retrô',
         desc: 'Locadora clássica MS-DOS dos anos 90',
-        accent: 'linear-gradient(90deg, #10b981, #34d399)',
-        iconBg: 'linear-gradient(135deg, #059669, #065f46)',
         icon: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`,
         route: '#/terminal'
       },
@@ -990,18 +1101,16 @@ export async function mount() {
         title: 'Catálogo Atual',
         tag: currentActive.name,
         desc: `Voltar direto para ${currentActive.subtitle}`,
-        accent: 'linear-gradient(90deg, #fbbf24, #d97706)',
-        iconBg: 'linear-gradient(135deg, #d97706, #92400e)',
         icon: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
         route: '#/dashboard'
       }
     ];
 
     atalhosGrid.innerHTML = shortcuts.map((s) => `
-      <article class="base-card" style="--unit-accent: ${s.accent};">
+      <article class="base-card">
         <div class="base-card-top">
           <div class="base-card-ident">
-            <div class="base-icon-box" style="background: ${s.iconBg};">${s.icon}</div>
+            <div class="base-icon-box">${s.icon}</div>
             <div class="base-title-wrap">
               <h2 class="base-title">${s.title}</h2>
               <div class="base-meta-row">
@@ -1037,7 +1146,7 @@ export async function mount() {
     tabBases.addEventListener('click', () => {
       tabBases.classList.add('active');
       tabAtalhos.classList.remove('active');
-      basesGrid?.classList.remove('hidden');
+      sectionsStack?.classList.remove('hidden');
       atalhosGrid?.classList.add('hidden');
       searchWrap?.classList.remove('hidden');
       renderBases(searchInput ? searchInput.value : '');
@@ -1047,7 +1156,7 @@ export async function mount() {
       tabAtalhos.classList.add('active');
       tabBases.classList.remove('active');
       atalhosGrid?.classList.remove('hidden');
-      basesGrid?.classList.add('hidden');
+      sectionsStack?.classList.add('hidden');
       searchWrap?.classList.add('hidden');
       if (footerNote) footerNote.textContent = '4 atalhos disponíveis';
     });
