@@ -152,8 +152,8 @@ async function resolveTenant(req, res, next) {
       empresa = rows[0] || null;
 
       // Separação Matriz: apenas Super Admin pode acessar unidade com somente_super_admin = 1
-      if (empresa && Number(empresa.somente_super_admin) === 1 && rawUser) {
-        const allowed = await isHandleSuperAdmin(rawUser, empresa.id);
+      if (empresa && Number(empresa.somente_super_admin) === 1) {
+        const allowed = rawUser ? await isHandleSuperAdmin(rawUser, empresa.id) : false;
         if (!allowed) {
           return res.status(403).json({
             error: 'Acesso à DevCine Matriz restrito a usuários Super Admin.'
@@ -196,7 +196,7 @@ app.use('/api', resolveTenant);
 app.get('/api/empresas', async (req, res) => {
   try {
     const rawUser = String(req.headers['x-user-handle'] || req.query.username || '').trim();
-    const isSuper = rawUser ? await isHandleSuperAdmin(rawUser, DEFAULT_TENANT_ID) : true;
+    const isSuper = rawUser ? await isHandleSuperAdmin(rawUser, DEFAULT_TENANT_ID) : false;
     const query = isSuper
       ? 'SELECT * FROM empresa WHERE ativo = 1 ORDER BY somente_super_admin DESC, criado_em ASC'
       : 'SELECT * FROM empresa WHERE ativo = 1 AND somente_super_admin = 0 ORDER BY criado_em ASC';
@@ -209,6 +209,11 @@ app.get('/api/empresas', async (req, res) => {
 
 app.post('/api/empresas', async (req, res) => {
   try {
+    const rawUser = String(req.headers['x-user-handle'] || req.query.username || '').trim();
+    const allowed = rawUser ? await isHandleSuperAdmin(rawUser, DEFAULT_TENANT_ID) : false;
+    if (!allowed) {
+      return res.status(403).json({ error: 'Apenas Super Admin pode cadastrar novas bases.' });
+    }
     const { nome, slug, db_name = null, generos_permitidos = null, cnpj = null, email_contato = null, plano = 'pro' } = req.body || {};
     if (!nome || !slug) return res.status(400).json({ error: 'nome e slug são obrigatórios' });
     const id = randomUUID();
@@ -705,6 +710,11 @@ app.post('/api/subscriptions', async (req, res) => {
 // ── 9. ESTATÍSTICAS GLOBAIS DO SUPER ADMIN (MATRIZ CONSOLIDA TODAS AS UNIDADES)
 app.get('/api/admin/stats', async (req, res) => {
   try {
+    const rawUser = String(req.headers['x-user-handle'] || req.query.username || '').trim();
+    const allowed = rawUser ? await isHandleSuperAdmin(rawUser, req.empresaId) : false;
+    if (!allowed) {
+      return res.status(403).json({ error: 'Painel Admin restrito a usuários Super Admin.' });
+    }
     const isMatriz = Number(req.empresa?.somente_super_admin) === 1;
     const [profileRows] = isMatriz
       ? await pool.query(

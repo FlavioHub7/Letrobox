@@ -8334,7 +8334,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function openLocadoraAdminModal() {
-    if (!currentUser || (!currentUser.isSuperAdmin && !isSuperAdmin(currentUser.username))) {
+    if (!hasSuperAdminAccess(currentUser)) {
       showToast('Acesso restrito ao Super Administrador!', 'error');
       return;
     }

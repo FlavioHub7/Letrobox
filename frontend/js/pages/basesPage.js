@@ -870,13 +870,17 @@ export async function mount() {
     return;
   }
 
-  const isSuper = hasSuperAdminAccess(sessionUser);
-  const currentActive = getActiveTenant(sessionUser);
+  let isSuper = hasSuperAdminAccess(sessionUser);
+  let currentActive = getActiveTenant(sessionUser);
 
   const subtitleEl = document.getElementById('bases-subtitle');
-  if (subtitleEl && isSuper) {
-    subtitleEl.textContent = 'Você tem acesso exclusivo à DevCine Matriz (Super Admin) e às unidades regionais.';
+  function syncSubtitle() {
+    if (!subtitleEl) return;
+    subtitleEl.textContent = isSuper
+      ? 'Você tem acesso exclusivo à DevCine Matriz (Super Admin) e às unidades regionais.'
+      : 'Selecione uma unidade regional da rede DevCine para acessar o catálogo e sua locadora.';
   }
+  syncSubtitle();
 
   const userAvatarEl = document.getElementById('bases-user-avatar');
   const userNameEl = document.getElementById('bases-user-name');
@@ -886,6 +890,8 @@ export async function mount() {
     userAvatarEl.textContent = (cleanHandle.charAt(0) || 'U').toUpperCase();
   }
 
+  let accessibleUnits = Object.values(TENANT_UNITS).filter((u) => canAccessTenant(u.slug, sessionUser));
+
   getUserProfile(sessionUser.username).then((profile) => {
     if (!profile) return;
     if (userNameEl && (profile.displayName || profile.name)) {
@@ -894,6 +900,29 @@ export async function mount() {
     const avatar = profile.avatarUrl || profile.avatar || '';
     if (userAvatarEl && (avatar.startsWith('http') || avatar.startsWith('data:image'))) {
       userAvatarEl.innerHTML = `<img src="${avatar}" alt="${cleanHandle}">`;
+    }
+
+    const backendRole = profile.role === 'super_admin' ? 'super_admin' : 'user';
+    const nextIsSuperFlag = backendRole === 'super_admin';
+    if (sessionUser.role !== backendRole || Boolean(sessionUser.isSuperAdmin) !== nextIsSuperFlag) {
+      sessionUser.role = backendRole;
+      sessionUser.isSuperAdmin = nextIsSuperFlag;
+      try {
+        const serialized = JSON.stringify(sessionUser);
+        if (localStorage.getItem('devcine_user')) localStorage.setItem('devcine_user', serialized);
+        if (sessionStorage.getItem('devcine_user')) sessionStorage.setItem('devcine_user', serialized);
+        if (localStorage.getItem('lexcine_user')) localStorage.setItem('lexcine_user', serialized);
+        if (sessionStorage.getItem('lexcine_user')) sessionStorage.setItem('lexcine_user', serialized);
+      } catch (_) {}
+
+      isSuper = hasSuperAdminAccess(sessionUser);
+      currentActive = getActiveTenant(sessionUser);
+      accessibleUnits = Object.values(TENANT_UNITS).filter((u) => canAccessTenant(u.slug, sessionUser));
+      syncSubtitle();
+      if (countBadge) countBadge.textContent = accessibleUnits.length;
+      if (toastText) toastText.textContent = `${accessibleUnits.length} unidade(s) liberada(s) para @${cleanHandle}`;
+      renderBases(searchInput ? searchInput.value : '');
+      renderShortcuts();
     }
   }).catch(() => {});
 
@@ -929,8 +958,6 @@ export async function mount() {
     });
   }
 
-  const accessibleUnits = Object.values(TENANT_UNITS).filter((u) => canAccessTenant(u.slug, sessionUser));
-
   const sectionsStack = document.getElementById('bases-sections-stack');
   const matrizContainer = document.getElementById('bases-matriz-container');
   const branchesHeading = document.getElementById('bases-branches-heading');
@@ -963,6 +990,13 @@ export async function mount() {
     container.querySelectorAll('[data-access-slug]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const slug = btn.getAttribute('data-access-slug');
+        if (!canAccessTenant(slug, sessionUser)) {
+          if (toastPill && toastText) {
+            toastText.textContent = 'Acesso restrito: apenas Super Admin pode acessar a DevCine Matriz.';
+            toastPill.classList.remove('hidden');
+          }
+          return;
+        }
         const res = setActiveTenant(slug, sessionUser);
         if (res.accessDenied) return;
         window.location.hash = '#/dashboard';

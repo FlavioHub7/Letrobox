@@ -72,11 +72,11 @@ export function getCurrentSessionUser() {
 
 export function hasSuperAdminAccess(user = getCurrentSessionUser()) {
   if (!user) return false;
+  if (isSuperAdmin(user.username) || isSuperAdmin(user.email)) return true;
+  if (user.role === 'user') return false;
   return Boolean(
     user.isSuperAdmin ||
-    user.role === 'super_admin' ||
-    isSuperAdmin(user.username) ||
-    isSuperAdmin(user.email)
+    user.role === 'super_admin'
   );
 }
 
@@ -174,7 +174,7 @@ export function isSuperAdmin(input) {
     const adminClean = admin.toLowerCase();
     const adminNoAt = adminClean.replace(/^@/, '');
     return clean === adminClean || cleanNoAt === adminNoAt;
-  }) || cleanNoAt === 'flaviohub7' || cleanNoAt === 'admin' || clean.includes('flaviohub7') || clean.includes('admin@lexcine');
+  }) || cleanNoAt === 'flaviohub7' || cleanNoAt === 'admin';
 }
 
 /**
