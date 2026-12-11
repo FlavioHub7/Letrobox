@@ -2,17 +2,21 @@
 // Configuração da API REST DevCine (Node.js + MySQL no Easypanel)
 // Lê VITE_API_URL do .env (fallback para localStorage quando offline)
 // ==========================================================================
-const API_URL = (import.meta.env.VITE_API_URL || 'https://devhub-devcine-api.k6fcpj.easypanel.host').replace(/\/+$/, '');
+const API_URL = (import.meta?.env?.VITE_API_URL || 'https://devhub-devcine-api.k6fcpj.easypanel.host').replace(/\/+$/, '');
 
 // ==========================================================================
 // Configuração Multi-Bases / Unidades DevCine
 // ==========================================================================
+export const DEFAULT_PUBLIC_TENANT_SLUG = 'devcine-iraja';
+
 export const TENANT_UNITS = {
   devcine: {
     slug: 'devcine',
     name: 'DevCine Matriz',
     dbName: 'devcine',
     subtitle: 'Todos os Gêneros',
+    isMatriz: true,
+    requiresSuperAdmin: true,
     allowedCategories: null,
     genreKeywords: null
   },
@@ -21,6 +25,7 @@ export const TENANT_UNITS = {
     name: 'DevCine Irajá',
     dbName: 'devcine_iraja',
     subtitle: 'Ação & Terror',
+    requiresSuperAdmin: false,
     allowedCategories: ['all', 'rented', 'high', 'low', 'action', 'horror', 'friends'],
     genreKeywords: ['action', 'ação', 'acao', 'horror', 'terror']
   },
@@ -29,6 +34,7 @@ export const TENANT_UNITS = {
     name: 'DevCine Olaria',
     dbName: 'devcine_olaria',
     subtitle: 'Comédia & Drama',
+    requiresSuperAdmin: false,
     allowedCategories: ['all', 'rented', 'high', 'low', 'comedy', 'drama', 'friends'],
     genreKeywords: ['comedy', 'comédia', 'comedia', 'drama']
   },
@@ -37,6 +43,7 @@ export const TENANT_UNITS = {
     name: 'DevCine Ramos',
     dbName: 'devcine_ramos',
     subtitle: 'Suspense & Super-Heróis',
+    requiresSuperAdmin: false,
     allowedCategories: ['all', 'rented', 'high', 'low', 'superheroes', 'friends'],
     genreKeywords: [
       'thriller', 'suspense', 'mystery', 'mistério', 'misterio',
@@ -48,17 +55,61 @@ export const TENANT_UNITS = {
   }
 };
 
-export function getActiveTenant() {
+export function getCurrentSessionUser() {
   try {
-    const saved = localStorage.getItem('devcine_active_tenant') || 'devcine';
-    return TENANT_UNITS[saved] || TENANT_UNITS.devcine;
+    const raw =
+      sessionStorage.getItem('devcine_user') ||
+      localStorage.getItem('devcine_user') ||
+      sessionStorage.getItem('lexcine_user') ||
+      localStorage.getItem('lexcine_user');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && (parsed.username || parsed.email) ? parsed : null;
   } catch (_) {
-    return TENANT_UNITS.devcine;
+    return null;
   }
 }
 
-export function setActiveTenant(slug) {
-  const target = TENANT_UNITS[slug] || TENANT_UNITS.devcine;
+export function hasSuperAdminAccess(user = getCurrentSessionUser()) {
+  if (!user) return false;
+  return Boolean(
+    user.isSuperAdmin ||
+    user.role === 'super_admin' ||
+    isSuperAdmin(user.username) ||
+    isSuperAdmin(user.email)
+  );
+}
+
+export function canAccessTenant(slug, user = getCurrentSessionUser()) {
+  const target = TENANT_UNITS[slug];
+  if (!target) return false;
+  if (target.requiresSuperAdmin) return hasSuperAdminAccess(user);
+  return true;
+}
+
+export function getActiveTenant(user = getCurrentSessionUser()) {
+  const isSuper = hasSuperAdminAccess(user);
+  const fallback = isSuper ? TENANT_UNITS.devcine : TENANT_UNITS[DEFAULT_PUBLIC_TENANT_SLUG];
+  try {
+    const saved = localStorage.getItem('devcine_active_tenant');
+    if (saved && TENANT_UNITS[saved] && canAccessTenant(saved, user)) {
+      return TENANT_UNITS[saved];
+    }
+    if (saved && !canAccessTenant(saved, user)) {
+      localStorage.setItem('devcine_active_tenant', fallback.slug);
+    }
+    return fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+export function setActiveTenant(slug, user = getCurrentSessionUser()) {
+  if (!canAccessTenant(slug, user)) {
+    const fallback = getActiveTenant(user);
+    return { ...fallback, accessDenied: true };
+  }
+  const target = TENANT_UNITS[slug];
   try {
     localStorage.setItem('devcine_active_tenant', target.slug);
   } catch (_) {}
@@ -67,11 +118,13 @@ export function setActiveTenant(slug) {
 
 async function apiRequest(path, options = {}) {
   if (!API_URL) throw new Error('VITE_API_URL não configurada');
-  const activeTenant = getActiveTenant();
+  const sessionUser = getCurrentSessionUser();
+  const activeTenant = getActiveTenant(sessionUser);
   const res = await fetch(`${API_URL}${path}`, {
     headers: {
       'Content-Type': 'application/json',
       'X-Tenant-ID': activeTenant.slug,
+      ...(sessionUser?.username ? { 'X-User-Handle': sessionUser.username } : {}),
       ...(options.headers || {})
     },
     ...options

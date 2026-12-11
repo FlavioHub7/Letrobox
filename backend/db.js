@@ -19,6 +19,7 @@ export const SEEDED_TENANTS = [
     db_name: 'devcine',
     email_contato: 'contato@devcine.com',
     plano: 'enterprise',
+    somente_super_admin: 1,
     generos_permitidos: null
   },
   {
@@ -28,6 +29,7 @@ export const SEEDED_TENANTS = [
     db_name: 'devcine_iraja',
     email_contato: 'iraja@devcine.com',
     plano: 'pro',
+    somente_super_admin: 0,
     generos_permitidos: ['action', 'horror']
   },
   {
@@ -37,6 +39,7 @@ export const SEEDED_TENANTS = [
     db_name: 'devcine_olaria',
     email_contato: 'olaria@devcine.com',
     plano: 'pro',
+    somente_super_admin: 0,
     generos_permitidos: ['comedy', 'drama']
   },
   {
@@ -46,6 +49,7 @@ export const SEEDED_TENANTS = [
     db_name: 'devcine_ramos',
     email_contato: 'ramos@devcine.com',
     plano: 'pro',
+    somente_super_admin: 0,
     generos_permitidos: ['thriller', 'superheroes']
   }
 ];
@@ -229,6 +233,7 @@ export async function initDatabase() {
         slug VARCHAR(100) UNIQUE NOT NULL,
         db_name VARCHAR(100) NOT NULL DEFAULT 'devcine',
         generos_permitidos JSON DEFAULT NULL,
+        somente_super_admin TINYINT NOT NULL DEFAULT 0,
         cnpj VARCHAR(18) DEFAULT NULL,
         email_contato VARCHAR(255) DEFAULT NULL,
         plano ENUM('starter', 'pro', 'enterprise') NOT NULL DEFAULT 'enterprise',
@@ -238,7 +243,7 @@ export async function initDatabase() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
-    // Garante colunas db_name e generos_permitidos caso a tabela empresa já existisse
+    // Garante colunas db_name, generos_permitidos e somente_super_admin caso a tabela empresa já existisse
     const [empCols] = await conn.query(
       `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'empresa'`
@@ -250,22 +255,27 @@ export async function initDatabase() {
     if (!empColNames.has('generos_permitidos')) {
       await conn.query(`ALTER TABLE empresa ADD COLUMN generos_permitidos JSON DEFAULT NULL AFTER db_name`);
     }
+    if (!empColNames.has('somente_super_admin')) {
+      await conn.query(`ALTER TABLE empresa ADD COLUMN somente_super_admin TINYINT NOT NULL DEFAULT 0 AFTER generos_permitidos`);
+    }
 
-    // Seed das 4 unidades (DevCine Matriz, Irajá, Olaria, Ramos)
+    // Seed das 4 unidades (DevCine Matriz exclusiva para Super Admin + Irajá, Olaria, Ramos)
     for (const t of SEEDED_TENANTS) {
       await conn.query(
-        `INSERT INTO empresa (id, nome, slug, db_name, generos_permitidos, email_contato, plano, ativo)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+        `INSERT INTO empresa (id, nome, slug, db_name, generos_permitidos, somente_super_admin, email_contato, plano, ativo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
          ON DUPLICATE KEY UPDATE
            nome = VALUES(nome),
            db_name = VALUES(db_name),
-           generos_permitidos = VALUES(generos_permitidos)`,
+           generos_permitidos = VALUES(generos_permitidos),
+           somente_super_admin = VALUES(somente_super_admin)`,
         [
           t.id,
           t.nome,
           t.slug,
           t.db_name,
           t.generos_permitidos ? JSON.stringify(t.generos_permitidos) : null,
+          t.somente_super_admin ? 1 : 0,
           t.email_contato,
           t.plano
         ]
@@ -359,6 +369,22 @@ export async function initDatabase() {
           WHERE u.usuario IN ('@flaviohub7', 'flaviohub7')
             AND ue.empresa_id = ?`,
         [t.id]
+      );
+    }
+
+    // Separa a Matriz: remove vínculos de usuários comuns da Matriz e vincula-os às unidades regionais
+    await conn.query(
+      `DELETE FROM usuario_empresa
+        WHERE empresa_id = ? AND funcao <> 'super_admin'`,
+      [DEFAULT_TENANT_ID]
+    );
+    for (const branch of SEEDED_TENANTS.filter((t) => !t.somente_super_admin)) {
+      await conn.query(
+        `INSERT IGNORE INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
+         SELECT UUID(), u.id, ?, 'user', 1
+           FROM usuario u
+          WHERE LOWER(u.usuario) NOT IN ('@flaviohub7', 'flaviohub7')`,
+        [branch.id]
       );
     }
 

@@ -37,7 +37,9 @@ import {
   cancelUserSubscription,
   TENANT_UNITS,
   getActiveTenant,
-  setActiveTenant
+  setActiveTenant,
+  canAccessTenant,
+  hasSuperAdminAccess
 } from './db.js';
 import sounds from './sound-effects.js';
 import { RECOMMENDER_MOVIES } from './recommender-movies.js';
@@ -203,6 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
       sessionStorage.removeItem('devcine_user');
       localStorage.removeItem('lexcine_user');
       sessionStorage.removeItem('lexcine_user');
+      localStorage.removeItem('devcine_active_tenant');
       showToast('Sessão encerrada. Voltando ao início...', 'info');
       setTimeout(() => {
         window.location.hash = '#/login';
@@ -4304,9 +4307,9 @@ document.addEventListener('DOMContentLoaded', () => {
     return cols * rows;
   }
 
-  // Filtro Multi-Bases por Unidade (Matriz, Irajá, Olaria, Ramos)
+  // Filtro Multi-Bases por Unidade (Matriz exclusiva Super Admin + Irajá, Olaria, Ramos)
   function movieMatchesActiveTenant(movie) {
-    const tenant = getActiveTenant();
+    const tenant = getActiveTenant(currentUser);
     if (!tenant || !Array.isArray(tenant.genreKeywords) || tenant.genreKeywords.length === 0) {
       return true;
     }
@@ -4320,7 +4323,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function applyActiveTenantUI() {
-    const tenant = getActiveTenant();
+    const isSuper = hasSuperAdminAccess(currentUser);
+    const matrizSection = document.getElementById('dropdown-matriz-section');
+    const branchesLabel = document.getElementById('dropdown-branches-label');
+    if (matrizSection) {
+      matrizSection.classList.toggle('hidden', !isSuper);
+    }
+    if (branchesLabel) {
+      branchesLabel.classList.toggle('hidden', !isSuper);
+    }
+
+    const tenant = getActiveTenant(currentUser);
     const dbPill = document.getElementById('dropdown-tenant-db-pill');
     if (dbPill) dbPill.textContent = tenant.dbName || tenant.slug;
 
@@ -4350,7 +4363,15 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const slug = btn.getAttribute('data-tenant');
-      const nextTenant = setActiveTenant(slug);
+      if (!canAccessTenant(slug, currentUser)) {
+        showToast('Acesso à DevCine Matriz é restrito ao Super Admin!', 'error');
+        return;
+      }
+      const nextTenant = setActiveTenant(slug, currentUser);
+      if (nextTenant.accessDenied) {
+        showToast('Acesso à DevCine Matriz é restrito ao Super Admin!', 'error');
+        return;
+      }
       applyActiveTenantUI();
       renderPage(1, false);
       if (profileDropdown) profileDropdown.classList.add('hidden');

@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { randomUUID } from 'crypto';
-import { pool, initDatabase, DEFAULT_TENANT_ID, getTenantPool } from './db.js';
+import { pool, initDatabase, DEFAULT_TENANT_ID, SEEDED_TENANTS, getTenantPool } from './db.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -104,14 +104,42 @@ app.get('/health', async (_req, res) => {
   }
 });
 
+async function isHandleSuperAdmin(rawHandle, empresaId = DEFAULT_TENANT_ID) {
+  if (!rawHandle) return false;
+  const clean = String(rawHandle).trim().toLowerCase().replace(/^@/, '');
+  if (clean === 'flaviohub7' || clean === 'admin') return true;
+  try {
+    const [rows] = await pool.query(
+      `SELECT ue.funcao
+         FROM usuario_empresa ue
+         INNER JOIN usuario u ON u.id = ue.usuario_id
+        WHERE LOWER(REPLACE(u.usuario, '@', '')) = ?
+          AND ue.empresa_id = ?
+          AND ue.ativo = 1
+          AND u.ativo = 1
+        LIMIT 1`,
+      [clean, empresaId]
+    );
+    return rows[0]?.funcao === 'super_admin';
+  } catch (_) {
+    return false;
+  }
+}
+
 // ── MIDDLEWARE MULTI-BASES / MULTI-TENANT (Resolve empresa + pool dedicado) ──
-async function resolveTenant(req, _res, next) {
+async function resolveTenant(req, res, next) {
   try {
     const rawTenant = String(
       req.headers['x-tenant-id'] ||
       req.headers['x-empresa-id'] ||
       req.query.empresa_id ||
       req.query.tenant ||
+      ''
+    ).trim();
+
+    const rawUser = String(
+      req.headers['x-user-handle'] ||
+      req.query.username ||
       ''
     ).trim();
 
@@ -122,11 +150,32 @@ async function resolveTenant(req, _res, next) {
         [rawTenant, rawTenant, rawTenant]
       );
       empresa = rows[0] || null;
+
+      // Separação Matriz: apenas Super Admin pode acessar unidade com somente_super_admin = 1
+      if (empresa && Number(empresa.somente_super_admin) === 1 && rawUser) {
+        const allowed = await isHandleSuperAdmin(rawUser, empresa.id);
+        if (!allowed) {
+          return res.status(403).json({
+            error: 'Acesso à DevCine Matriz restrito a usuários Super Admin.'
+          });
+        }
+      }
     }
 
     if (!empresa) {
-      const [rows] = await pool.query('SELECT * FROM empresa WHERE id = ? LIMIT 1', [DEFAULT_TENANT_ID]);
-      empresa = rows[0] || { id: DEFAULT_TENANT_ID, nome: 'DevCine Matriz', slug: 'devcine', db_name: 'devcine' };
+      const wantPublicDefault = rawUser && !(await isHandleSuperAdmin(rawUser, DEFAULT_TENANT_ID));
+      const fallbackSlug = wantPublicDefault ? 'devcine-iraja' : 'devcine';
+      const [rows] = await pool.query(
+        'SELECT * FROM empresa WHERE slug = ? AND ativo = 1 LIMIT 1',
+        [fallbackSlug]
+      );
+      empresa = rows[0] || {
+        id: DEFAULT_TENANT_ID,
+        nome: 'DevCine Matriz',
+        slug: 'devcine',
+        db_name: 'devcine',
+        somente_super_admin: 1
+      };
     }
 
     req.empresa = empresa;
@@ -134,7 +183,7 @@ async function resolveTenant(req, _res, next) {
     req.tenantPool = await getTenantPool(empresa);
     next();
   } catch (_) {
-    req.empresa = { id: DEFAULT_TENANT_ID, nome: 'DevCine Matriz', slug: 'devcine', db_name: 'devcine' };
+    req.empresa = { id: DEFAULT_TENANT_ID, nome: 'DevCine Matriz', slug: 'devcine', db_name: 'devcine', somente_super_admin: 1 };
     req.empresaId = DEFAULT_TENANT_ID;
     req.tenantPool = pool;
     next();
@@ -144,9 +193,14 @@ async function resolveTenant(req, _res, next) {
 app.use('/api', resolveTenant);
 
 // ── 0. EMPRESAS (TENANTS) & VÍNCULO USUÁRIO_EMPRESA ──────────────────────────
-app.get('/api/empresas', async (_req, res) => {
+app.get('/api/empresas', async (req, res) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM empresa WHERE ativo = 1 ORDER BY criado_em ASC');
+    const rawUser = String(req.headers['x-user-handle'] || req.query.username || '').trim();
+    const isSuper = rawUser ? await isHandleSuperAdmin(rawUser, DEFAULT_TENANT_ID) : true;
+    const query = isSuper
+      ? 'SELECT * FROM empresa WHERE ativo = 1 ORDER BY somente_super_admin DESC, criado_em ASC'
+      : 'SELECT * FROM empresa WHERE ativo = 1 AND somente_super_admin = 0 ORDER BY criado_em ASC';
+    const [rows] = await pool.query(query);
     res.json(rows);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -220,14 +274,31 @@ app.post('/api/usuario-empresa', async (req, res) => {
 // ── 1. USUÁRIOS / PERFIS (MULTI-TENANT: usuario + usuario_empresa) ───────────
 app.get('/api/profiles', async (req, res) => {
   try {
-    const [rows] = await pool.query(
-      `SELECT u.*, ue.empresa_id, ue.funcao
-         FROM usuario u
-         INNER JOIN usuario_empresa ue ON ue.usuario_id = u.id
-        WHERE ue.empresa_id = ? AND ue.ativo = 1 AND u.ativo = 1
-        ORDER BY u.criado_em DESC`,
-      [req.empresaId]
-    );
+    const isMatriz = Number(req.empresa?.somente_super_admin) === 1;
+    const [rows] = isMatriz
+      ? await pool.query(
+          `SELECT u.*,
+                  ? AS empresa_id,
+                  COALESCE(
+                    MAX(CASE WHEN ue.funcao = 'super_admin' THEN 'super_admin' END),
+                    MAX(ue.funcao),
+                    'user'
+                  ) AS funcao
+             FROM usuario u
+             LEFT JOIN usuario_empresa ue ON ue.usuario_id = u.id AND ue.ativo = 1
+            WHERE u.ativo = 1
+            GROUP BY u.id
+            ORDER BY u.criado_em DESC`,
+          [req.empresaId]
+        )
+      : await pool.query(
+          `SELECT u.*, ue.empresa_id, ue.funcao
+             FROM usuario u
+             INNER JOIN usuario_empresa ue ON ue.usuario_id = u.id
+            WHERE ue.empresa_id = ? AND ue.ativo = 1 AND u.ativo = 1
+            ORDER BY u.criado_em DESC`,
+          [req.empresaId]
+        );
     res.json(rows.map(mapProfile));
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -291,22 +362,31 @@ app.post('/api/profiles', async (req, res) => {
       ? 'super_admin'
       : (p.role ?? p.funcao ?? 'user');
 
-    await pool.query(
-      `INSERT INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
-       VALUES (?, ?, ?, ?, 1)
-       ON DUPLICATE KEY UPDATE
-         funcao = IF(funcao = 'super_admin', 'super_admin', VALUES(funcao)),
-         ativo = 1`,
-      [randomUUID(), userId, req.empresaId, resolvedRole]
-    );
+    // Matriz é exclusiva de Super Admin; usuários comuns são vinculados apenas às unidades regionais
+    const targetTenants = resolvedRole === 'super_admin'
+      ? [req.empresaId]
+      : (Number(req.empresa?.somente_super_admin) === 1
+        ? SEEDED_TENANTS.filter((t) => !t.somente_super_admin).map((t) => t.id)
+        : [req.empresaId]);
+
+    for (const targetEmpresaId of targetTenants) {
+      await pool.query(
+        `INSERT INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
+         VALUES (?, ?, ?, ?, 1)
+         ON DUPLICATE KEY UPDATE
+           funcao = IF(funcao = 'super_admin', 'super_admin', VALUES(funcao)),
+           ativo = 1`,
+        [randomUUID(), userId, targetEmpresaId, resolvedRole]
+      );
+    }
 
     const [rows] = await pool.query(
       `SELECT u.*, ue.empresa_id, ue.funcao
          FROM usuario u
-         INNER JOIN usuario_empresa ue ON ue.usuario_id = u.id AND ue.empresa_id = ?
+         LEFT JOIN usuario_empresa ue ON ue.usuario_id = u.id AND ue.empresa_id = ?
         WHERE u.id = ?
         LIMIT 1`,
-      [req.empresaId, userId]
+      [targetTenants[0], userId]
     );
     res.json(mapProfile(rows[0]) || null);
   } catch (err) {
@@ -622,29 +702,50 @@ app.post('/api/subscriptions', async (req, res) => {
   }
 });
 
-// ── 9. ESTATÍSTICAS GLOBAIS DO SUPER ADMIN (POR TENANT) ─────────────────────
+// ── 9. ESTATÍSTICAS GLOBAIS DO SUPER ADMIN (MATRIZ CONSOLIDA TODAS AS UNIDADES)
 app.get('/api/admin/stats', async (req, res) => {
   try {
-    const [profileRows] = await pool.query(
-      `SELECT u.*, ue.funcao
-         FROM usuario u
-         INNER JOIN usuario_empresa ue ON ue.usuario_id = u.id
-        WHERE ue.empresa_id = ? AND ue.ativo = 1 AND u.ativo = 1
-        ORDER BY u.criado_em DESC`,
-      [req.empresaId]
-    );
-    const [rentalRows] = await req.tenantPool.query(
-      'SELECT * FROM locacoes_usuario WHERE empresa_id = ? ORDER BY alugado_em DESC',
-      [req.empresaId]
-    );
-    const [subRows] = await req.tenantPool.query(
-      'SELECT * FROM assinaturas_usuario WHERE empresa_id = ? ORDER BY assinado_em DESC',
-      [req.empresaId]
-    );
-    const [walletRows] = await req.tenantPool.query(
-      'SELECT * FROM carteiras_usuario WHERE empresa_id = ?',
-      [req.empresaId]
-    );
+    const isMatriz = Number(req.empresa?.somente_super_admin) === 1;
+    const [profileRows] = isMatriz
+      ? await pool.query(
+          `SELECT u.*,
+                  COALESCE(
+                    MAX(CASE WHEN ue.funcao = 'super_admin' THEN 'super_admin' END),
+                    MAX(ue.funcao),
+                    'user'
+                  ) AS funcao
+             FROM usuario u
+             LEFT JOIN usuario_empresa ue ON ue.usuario_id = u.id AND ue.ativo = 1
+            WHERE u.ativo = 1
+            GROUP BY u.id
+            ORDER BY u.criado_em DESC`
+        )
+      : await pool.query(
+          `SELECT u.*, ue.funcao
+             FROM usuario u
+             INNER JOIN usuario_empresa ue ON ue.usuario_id = u.id
+            WHERE ue.empresa_id = ? AND ue.ativo = 1 AND u.ativo = 1
+            ORDER BY u.criado_em DESC`,
+          [req.empresaId]
+        );
+    const [rentalRows] = isMatriz
+      ? await pool.query('SELECT * FROM locacoes_usuario ORDER BY alugado_em DESC')
+      : await req.tenantPool.query(
+          'SELECT * FROM locacoes_usuario WHERE empresa_id = ? ORDER BY alugado_em DESC',
+          [req.empresaId]
+        );
+    const [subRows] = isMatriz
+      ? await pool.query('SELECT * FROM assinaturas_usuario ORDER BY assinado_em DESC')
+      : await req.tenantPool.query(
+          'SELECT * FROM assinaturas_usuario WHERE empresa_id = ? ORDER BY assinado_em DESC',
+          [req.empresaId]
+        );
+    const [walletRows] = isMatriz
+      ? await pool.query('SELECT * FROM carteiras_usuario')
+      : await req.tenantPool.query(
+          'SELECT * FROM carteiras_usuario WHERE empresa_id = ?',
+          [req.empresaId]
+        );
 
     const rentals = rentalRows.map(mapRental);
     const rentalRevenue = rentals
