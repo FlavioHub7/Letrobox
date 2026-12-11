@@ -6,6 +6,7 @@
 const ROUTES = {
   '/': () => import('./pages/loginPage.js'),
   '/login': () => import('./pages/loginPage.js'),
+  '/bases': () => import('./pages/basesPage.js'),
   '/dashboard': () => import('./pages/dashboardPage.js'),
   '/blogfilm': () => import('./pages/blogfilmPage.js'),
   '/perfil': () => import('./pages/perfilPage.js'),

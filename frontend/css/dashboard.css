@@ -5436,6 +5436,23 @@ body.theme-light .emoji-trigger-btn:hover {
   border-radius: 999px;
 }
 
+.dropdown-bases-link {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #60a5fa;
+  text-decoration: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  transition: all 0.2s ease;
+}
+
+.dropdown-bases-link:hover {
+  background: rgba(59, 130, 246, 0.24);
+  color: #ffffff;
+}
+
 .dropdown-matriz-section {
   padding-bottom: 0.6rem;
   margin-bottom: 0.55rem;

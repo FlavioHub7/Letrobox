@@ -1047,10 +1047,10 @@ document.addEventListener('DOMContentLoaded', () => {
           localStorage.removeItem('lexcine_user');
         }
 
-        showToast(`🎉 Bem-vindo(a), ${cleanName}! Abrindo catálogo de filmes...`, 'success');
+        showToast(`🎉 Bem-vindo(a), ${cleanName}! Escolha sua base...`, 'success');
 
         setTimeout(() => {
-          window.location.hash = '#/dashboard';
+          window.location.hash = '#/bases';
         }, 850);
       }, 650);
     });
@@ -1204,7 +1204,7 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast(`🎉 Conta criada com sucesso! Bem-vindo(a), ${cleanUser}!`, 'success');
 
         setTimeout(() => {
-          window.location.hash = '#/dashboard';
+          window.location.hash = '#/bases';
         }, 800);
       }, 650);
     });
@@ -1304,7 +1304,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showToast(`🎉 Celular confirmado! Entrando no DevCine...`, 'success');
 
       setTimeout(() => {
-        window.location.hash = '#/dashboard';
+        window.location.hash = '#/bases';
       }, 850);
     }, 600);
   }
