@@ -196,11 +196,28 @@ app.use('/api', resolveTenant);
 app.get('/api/empresas', async (req, res) => {
   try {
     const rawUser = String(req.headers['x-user-handle'] || req.query.username || '').trim();
-    const isSuper = rawUser ? await isHandleSuperAdmin(rawUser, DEFAULT_TENANT_ID) : false;
-    const query = isSuper
-      ? 'SELECT * FROM empresa WHERE ativo = 1 ORDER BY somente_super_admin DESC, criado_em ASC'
-      : 'SELECT * FROM empresa WHERE ativo = 1 AND somente_super_admin = 0 ORDER BY criado_em ASC';
-    const [rows] = await pool.query(query);
+    if (!rawUser) {
+      return res.json([]);
+    }
+    const isSuper = await isHandleSuperAdmin(rawUser, DEFAULT_TENANT_ID);
+    if (isSuper) {
+      const [rows] = await pool.query(
+        'SELECT * FROM empresa WHERE ativo = 1 ORDER BY somente_super_admin DESC, criado_em ASC'
+      );
+      return res.json(rows);
+    }
+    const cleanNoAt = rawUser.toLowerCase().replace(/^@/, '');
+    const [rows] = await pool.query(
+      `SELECT e.*
+         FROM empresa e
+         INNER JOIN usuario_empresa ue ON ue.empresa_id = e.id AND ue.ativo = 1
+         INNER JOIN usuario u ON u.id = ue.usuario_id AND u.ativo = 1
+        WHERE e.ativo = 1
+          AND e.somente_super_admin = 0
+          AND (LOWER(REPLACE(u.usuario, '@', '')) = ? OR LOWER(u.email) = ?)
+        ORDER BY e.criado_em ASC`,
+      [cleanNoAt, rawUser.toLowerCase()]
+    );
     res.json(rows);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -258,29 +275,108 @@ app.get('/api/empresas/:empresaId/usuarios', async (req, res) => {
   }
 });
 
+async function resolveUserAndEmpresaIds({ usuario_id, username, empresa_id, slug }) {
+  let targetUserId = usuario_id || null;
+  if (!targetUserId && username) {
+    const cleanNoAt = String(username).trim().toLowerCase().replace(/^@/, '');
+    const [uRows] = await pool.query(
+      "SELECT id FROM usuario WHERE LOWER(REPLACE(usuario, '@', '')) = ? OR LOWER(email) = ? LIMIT 1",
+      [cleanNoAt, String(username).trim().toLowerCase()]
+    );
+    targetUserId = uRows[0]?.id || null;
+  }
+
+  let targetEmpresaId = empresa_id || null;
+  let targetEmpresa = null;
+  if (targetEmpresaId) {
+    const [eRows] = await pool.query('SELECT * FROM empresa WHERE id = ? LIMIT 1', [targetEmpresaId]);
+    targetEmpresa = eRows[0] || null;
+  } else if (slug) {
+    const [eRows] = await pool.query('SELECT * FROM empresa WHERE slug = ? LIMIT 1', [String(slug).trim()]);
+    targetEmpresa = eRows[0] || null;
+    targetEmpresaId = targetEmpresa?.id || null;
+  }
+
+  return { targetUserId, targetEmpresaId, targetEmpresa };
+}
+
 app.post('/api/usuario-empresa', async (req, res) => {
   try {
-    const { usuario_id, empresa_id, funcao = 'user' } = req.body || {};
-    if (!usuario_id || !empresa_id) {
-      return res.status(400).json({ error: 'usuario_id e empresa_id são obrigatórios' });
+    const rawAdmin = String(req.headers['x-user-handle'] || req.query.username || '').trim();
+    const allowed = rawAdmin ? await isHandleSuperAdmin(rawAdmin, DEFAULT_TENANT_ID) : false;
+    if (!allowed) {
+      return res.status(403).json({ error: 'Apenas Super Admin pode vincular usuários às bases.' });
     }
+
+    const { usuario_id, username, empresa_id, slug, funcao = 'user' } = req.body || {};
+    const { targetUserId, targetEmpresaId, targetEmpresa } = await resolveUserAndEmpresaIds({
+      usuario_id,
+      username,
+      empresa_id,
+      slug
+    });
+
+    if (!targetUserId || !targetEmpresaId) {
+      return res.status(400).json({ error: 'Usuário e base válidos são obrigatórios.' });
+    }
+
+    if (Number(targetEmpresa?.somente_super_admin) === 1 && funcao !== 'super_admin') {
+      return res.status(403).json({ error: 'A DevCine Matriz aceita apenas vínculo Super Admin.' });
+    }
+
     await pool.query(
       `INSERT INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
        VALUES (?, ?, ?, ?, 1)
        ON DUPLICATE KEY UPDATE funcao = VALUES(funcao), ativo = 1`,
-      [randomUUID(), usuario_id, empresa_id, funcao]
+      [randomUUID(), targetUserId, targetEmpresaId, funcao]
     );
-    res.json({ success: true });
+    res.json({ success: true, usuario_id: targetUserId, empresa_id: targetEmpresaId, slug: targetEmpresa?.slug });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
+async function handleUnlinkUserEmpresa(req, res) {
+  try {
+    const rawAdmin = String(req.headers['x-user-handle'] || req.query.username || '').trim();
+    const allowed = rawAdmin ? await isHandleSuperAdmin(rawAdmin, DEFAULT_TENANT_ID) : false;
+    if (!allowed) {
+      return res.status(403).json({ error: 'Apenas Super Admin pode desvincular bases.' });
+    }
+
+    const source = { ...(req.query || {}), ...(req.body || {}) };
+    const { targetUserId, targetEmpresaId, targetEmpresa } = await resolveUserAndEmpresaIds(source);
+    if (!targetUserId || !targetEmpresaId) {
+      return res.status(400).json({ error: 'Usuário e base válidos são obrigatórios.' });
+    }
+
+    if (Number(targetEmpresa?.somente_super_admin) === 1) {
+      const [uRows] = await pool.query('SELECT usuario FROM usuario WHERE id = ? LIMIT 1', [targetUserId]);
+      if (String(uRows[0]?.usuario || '').toLowerCase() === '@flaviohub7') {
+        return res.status(400).json({ error: 'O criador @flaviohub7 não pode ser desvinculado da Matriz.' });
+      }
+    }
+
+    await pool.query(
+      'DELETE FROM usuario_empresa WHERE usuario_id = ? AND empresa_id = ?',
+      [targetUserId, targetEmpresaId]
+    );
+    res.json({ success: true, usuario_id: targetUserId, empresa_id: targetEmpresaId, slug: targetEmpresa?.slug });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+}
+
+app.delete('/api/usuario-empresa', handleUnlinkUserEmpresa);
+app.post('/api/usuario-empresa/unlink', handleUnlinkUserEmpresa);
+
 // ── 1. USUÁRIOS / PERFIS (MULTI-TENANT: usuario + usuario_empresa) ───────────
 app.get('/api/profiles', async (req, res) => {
   try {
+    const rawUser = String(req.headers['x-user-handle'] || req.query.username || '').trim();
+    const isSuper = rawUser ? await isHandleSuperAdmin(rawUser, DEFAULT_TENANT_ID) : false;
     const isMatriz = Number(req.empresa?.somente_super_admin) === 1;
-    const [rows] = isMatriz
+    const [rows] = (isMatriz || isSuper)
       ? await pool.query(
           `SELECT u.*,
                   ? AS empresa_id,
@@ -367,31 +463,29 @@ app.post('/api/profiles', async (req, res) => {
       ? 'super_admin'
       : (p.role ?? p.funcao ?? 'user');
 
-    // Matriz é exclusiva de Super Admin; usuários comuns são vinculados apenas às unidades regionais
-    const targetTenants = resolvedRole === 'super_admin'
-      ? [req.empresaId]
-      : (Number(req.empresa?.somente_super_admin) === 1
-        ? SEEDED_TENANTS.filter((t) => !t.somente_super_admin).map((t) => t.id)
-        : [req.empresaId]);
-
-    for (const targetEmpresaId of targetTenants) {
-      await pool.query(
-        `INSERT INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
-         VALUES (?, ?, ?, ?, 1)
-         ON DUPLICATE KEY UPDATE
-           funcao = IF(funcao = 'super_admin', 'super_admin', VALUES(funcao)),
-           ativo = 1`,
-        [randomUUID(), userId, targetEmpresaId, resolvedRole]
-      );
+    // Contas novas de usuários comuns NÃO são vinculadas a nenhuma base automaticamente;
+    // aparecem sem bases até que o Super Admin realize o vínculo manualmente.
+    if (resolvedRole === 'super_admin') {
+      for (const t of SEEDED_TENANTS) {
+        await pool.query(
+          `INSERT INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
+           VALUES (?, ?, ?, 'super_admin', 1)
+           ON DUPLICATE KEY UPDATE funcao = 'super_admin', ativo = 1`,
+          [randomUUID(), userId, t.id]
+        );
+      }
     }
 
     const [rows] = await pool.query(
-      `SELECT u.*, ue.empresa_id, ue.funcao
+      `SELECT u.*,
+              ue.empresa_id,
+              COALESCE(ue.funcao, ?) AS funcao
          FROM usuario u
-         LEFT JOIN usuario_empresa ue ON ue.usuario_id = u.id AND ue.empresa_id = ?
+         LEFT JOIN usuario_empresa ue ON ue.usuario_id = u.id AND ue.ativo = 1
         WHERE u.id = ?
+        ORDER BY (ue.funcao = 'super_admin') DESC
         LIMIT 1`,
-      [targetTenants[0], userId]
+      [resolvedRole, userId]
     );
     res.json(mapProfile(rows[0]) || null);
   } catch (err) {
@@ -716,28 +810,30 @@ app.get('/api/admin/stats', async (req, res) => {
       return res.status(403).json({ error: 'Painel Admin restrito a usuários Super Admin.' });
     }
     const isMatriz = Number(req.empresa?.somente_super_admin) === 1;
-    const [profileRows] = isMatriz
-      ? await pool.query(
-          `SELECT u.*,
-                  COALESCE(
-                    MAX(CASE WHEN ue.funcao = 'super_admin' THEN 'super_admin' END),
-                    MAX(ue.funcao),
-                    'user'
-                  ) AS funcao
-             FROM usuario u
-             LEFT JOIN usuario_empresa ue ON ue.usuario_id = u.id AND ue.ativo = 1
-            WHERE u.ativo = 1
-            GROUP BY u.id
-            ORDER BY u.criado_em DESC`
-        )
-      : await pool.query(
-          `SELECT u.*, ue.funcao
-             FROM usuario u
-             INNER JOIN usuario_empresa ue ON ue.usuario_id = u.id
-            WHERE ue.empresa_id = ? AND ue.ativo = 1 AND u.ativo = 1
-            ORDER BY u.criado_em DESC`,
-          [req.empresaId]
-        );
+    const [profileRows] = await pool.query(
+      `SELECT u.*,
+              COALESCE(
+                MAX(CASE WHEN ue.funcao = 'super_admin' THEN 'super_admin' END),
+                MAX(ue.funcao),
+                'user'
+              ) AS funcao
+         FROM usuario u
+         LEFT JOIN usuario_empresa ue ON ue.usuario_id = u.id AND ue.ativo = 1
+        WHERE u.ativo = 1
+        GROUP BY u.id
+        ORDER BY u.criado_em DESC`
+    );
+    const [linkRows] = await pool.query(
+      `SELECT ue.usuario_id, e.slug
+         FROM usuario_empresa ue
+         INNER JOIN empresa e ON e.id = ue.empresa_id
+        WHERE ue.ativo = 1 AND e.ativo = 1`
+    );
+    const linksByUserId = new Map();
+    linkRows.forEach((lr) => {
+      if (!linksByUserId.has(lr.usuario_id)) linksByUserId.set(lr.usuario_id, []);
+      linksByUserId.get(lr.usuario_id).push(lr.slug);
+    });
     const [rentalRows] = isMatriz
       ? await pool.query('SELECT * FROM locacoes_usuario ORDER BY alugado_em DESC')
       : await req.tenantPool.query(
@@ -791,12 +887,17 @@ app.get('/api/admin/stats', async (req, res) => {
     const profiles = profileRows.map((p) => {
       const clean = String(p.usuario || '').replace(/^@/, '').toLowerCase();
       const sub = subByUser.get(clean);
+      const linkedTenants = p.funcao === 'super_admin'
+        ? SEEDED_TENANTS.map((t) => t.slug)
+        : (linksByUserId.get(p.id) || []);
       return {
+        id: p.id,
         username: `@${clean}`,
         displayName: p.nome_exibicao || clean,
         email: p.email || '',
         avatarUrl: p.avatar_url || '',
         role: p.funcao || 'user',
+        linkedTenants,
         createdAt: p.criado_em,
         rentalsCount: rentalsCountByUser[clean] || 0,
         walletBalance: walletByUser.has(clean) ? walletByUser.get(clean) : null,

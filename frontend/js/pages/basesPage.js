@@ -5,7 +5,8 @@ import {
   canAccessTenant,
   getActiveTenant,
   setActiveTenant,
-  getUserProfile
+  getUserProfile,
+  fetchUserAllowedTenants
 } from '../db.js';
 
 export const title = 'DevCine — Escolha sua Base';
@@ -876,9 +877,13 @@ export async function mount() {
   const subtitleEl = document.getElementById('bases-subtitle');
   function syncSubtitle() {
     if (!subtitleEl) return;
-    subtitleEl.textContent = isSuper
-      ? 'Você tem acesso exclusivo à DevCine Matriz (Super Admin) e às unidades regionais.'
-      : 'Selecione uma unidade regional da rede DevCine para acessar o catálogo e sua locadora.';
+    if (isSuper) {
+      subtitleEl.textContent = 'Você tem acesso exclusivo à DevCine Matriz (Super Admin) e às unidades regionais.';
+    } else if (accessibleUnits.length === 0) {
+      subtitleEl.textContent = 'Sua conta ainda não possui nenhuma base vinculada. Solicite ao Super Admin a liberação de uma unidade.';
+    } else {
+      subtitleEl.textContent = 'Selecione uma unidade regional vinculada ao seu perfil para acessar o catálogo.';
+    }
   }
   syncSubtitle();
 
@@ -891,6 +896,21 @@ export async function mount() {
   }
 
   let accessibleUnits = Object.values(TENANT_UNITS).filter((u) => canAccessTenant(u.slug, sessionUser));
+
+  function refreshAccessibleState() {
+    isSuper = hasSuperAdminAccess(sessionUser);
+    currentActive = getActiveTenant(sessionUser);
+    accessibleUnits = Object.values(TENANT_UNITS).filter((u) => canAccessTenant(u.slug, sessionUser));
+    syncSubtitle();
+    if (countBadge) countBadge.textContent = accessibleUnits.length;
+    if (toastText) {
+      toastText.textContent = accessibleUnits.length === 0
+        ? `Nenhuma unidade vinculada para @${cleanHandle} • Aguardando Super Admin`
+        : `${accessibleUnits.length} unidade(s) liberada(s) para @${cleanHandle}`;
+    }
+    renderBases(searchInput ? searchInput.value : '');
+    renderShortcuts();
+  }
 
   getUserProfile(sessionUser.username).then((profile) => {
     if (!profile) return;
@@ -914,16 +934,12 @@ export async function mount() {
         if (localStorage.getItem('lexcine_user')) localStorage.setItem('lexcine_user', serialized);
         if (sessionStorage.getItem('lexcine_user')) sessionStorage.setItem('lexcine_user', serialized);
       } catch (_) {}
-
-      isSuper = hasSuperAdminAccess(sessionUser);
-      currentActive = getActiveTenant(sessionUser);
-      accessibleUnits = Object.values(TENANT_UNITS).filter((u) => canAccessTenant(u.slug, sessionUser));
-      syncSubtitle();
-      if (countBadge) countBadge.textContent = accessibleUnits.length;
-      if (toastText) toastText.textContent = `${accessibleUnits.length} unidade(s) liberada(s) para @${cleanHandle}`;
-      renderBases(searchInput ? searchInput.value : '');
-      renderShortcuts();
+      refreshAccessibleState();
     }
+  }).catch(() => {});
+
+  fetchUserAllowedTenants(sessionUser).then(() => {
+    refreshAccessibleState();
   }).catch(() => {});
 
   const userPill = document.getElementById('bases-user-pill');
@@ -974,7 +990,9 @@ export async function mount() {
 
   if (countBadge) countBadge.textContent = accessibleUnits.length;
   if (toastPill && toastText) {
-    toastText.textContent = `${accessibleUnits.length} unidade(s) liberada(s) para @${cleanHandle}`;
+    toastText.textContent = accessibleUnits.length === 0
+      ? `Nenhuma unidade vinculada para @${cleanHandle} • Aguardando Super Admin`
+      : `${accessibleUnits.length} unidade(s) liberada(s) para @${cleanHandle}`;
     toastPill.classList.remove('hidden');
     const hideTimer = setTimeout(() => toastPill.classList.add('hidden'), 4200);
     if (toastClose) {
@@ -1061,6 +1079,19 @@ export async function mount() {
       branchesHeading.style.display = branchUnits.length > 0 && (isSuper || matrizUnit) ? 'flex' : 'none';
     }
 
+    if (accessibleUnits.length === 0) {
+      basesGrid.innerHTML = `
+        <div class="bases-empty" style="grid-column: 1 / -1; text-align: center; padding: 3rem 1.5rem;">
+          <div style="font-size: 2rem; margin-bottom: 0.75rem;">🔒</div>
+          <strong style="display: block; color: #f5f5f4; font-size: 1.05rem; margin-bottom: 0.45rem;">Nenhuma base vinculada ao seu perfil</strong>
+          <span style="color: #a8a29e; font-size: 0.88rem; display: inline-block; max-width: 480px;">
+            Contas recém-criadas não possuem unidades ativas. Peça ao Super Admin para vincular <strong>@${cleanHandle}</strong> a uma unidade no Painel Admin.
+          </span>
+        </div>
+      `;
+      return;
+    }
+
     if (list.length === 0) {
       basesGrid.innerHTML = `<div class="bases-empty">Nenhuma unidade encontrada para "${query}".</div>`;
       return;
@@ -1131,13 +1162,13 @@ export async function mount() {
         icon: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`,
         route: '#/terminal'
       },
-      {
+      ...(currentActive && !currentActive.noAccess && accessibleUnits.length > 0 ? [{
         title: 'Catálogo Atual',
         tag: currentActive.name,
         desc: `Voltar direto para ${currentActive.subtitle}`,
         icon: `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
         route: '#/dashboard'
-      }
+      }] : [])
     ];
 
     atalhosGrid.innerHTML = shortcuts.map((s) => `

@@ -39,7 +39,10 @@ import {
   getActiveTenant,
   setActiveTenant,
   canAccessTenant,
-  hasSuperAdminAccess
+  hasSuperAdminAccess,
+  fetchUserAllowedTenants,
+  getUserAllowedTenants,
+  setUserTenantLink
 } from './db.js';
 import sounds from './sound-effects.js';
 import { RECOMMENDER_MOVIES } from './recommender-movies.js';
@@ -4334,11 +4337,21 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const tenant = getActiveTenant(currentUser);
+    if (!isSuper && (!tenant || tenant.noAccess || getUserAllowedTenants(currentUser).length === 0)) {
+      if (window.location.hash !== '#/bases') {
+        window.location.hash = '#/bases';
+      }
+      return;
+    }
+
     const dbPill = document.getElementById('dropdown-tenant-db-pill');
     if (dbPill) dbPill.textContent = tenant.dbName || tenant.slug;
 
     document.querySelectorAll('.dropdown-tenant-btn[data-tenant]').forEach((btn) => {
-      btn.classList.toggle('active', btn.getAttribute('data-tenant') === tenant.slug);
+      const btnSlug = btn.getAttribute('data-tenant');
+      const allowed = canAccessTenant(btnSlug, currentUser);
+      btn.classList.toggle('hidden', !allowed);
+      btn.classList.toggle('active', allowed && btnSlug === tenant.slug);
     });
 
     // Filtra categorias da barra lateral conforme os gêneros da unidade
@@ -4364,12 +4377,12 @@ document.addEventListener('DOMContentLoaded', () => {
       e.stopPropagation();
       const slug = btn.getAttribute('data-tenant');
       if (!canAccessTenant(slug, currentUser)) {
-        showToast('Acesso à DevCine Matriz é restrito ao Super Admin!', 'error');
+        showToast('Acesso restrito a esta unidade!', 'error');
         return;
       }
       const nextTenant = setActiveTenant(slug, currentUser);
       if (nextTenant.accessDenied) {
-        showToast('Acesso à DevCine Matriz é restrito ao Super Admin!', 'error');
+        showToast('Acesso restrito a esta unidade!', 'error');
         return;
       }
       applyActiveTenantUI();
@@ -4379,6 +4392,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
   applyActiveTenantUI();
+  fetchUserAllowedTenants(currentUser).then(() => {
+    applyActiveTenantUI();
+  }).catch(() => {});
 
   // Renderiza filmes da página atual
   function renderPage(page, shouldScroll = true) {
@@ -8231,8 +8247,26 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `Carteira: R$ ${Number(p.walletBalance).toFixed(2).replace('.', ',')}`
         : '';
 
+      const regionalUnits = Object.values(TENANT_UNITS).filter((u) => !u.requiresSuperAdmin);
+      const linkedList = Array.isArray(p.linkedTenants) ? p.linkedTenants : [];
+      const baseControlsHtml = p.role === 'super_admin'
+        ? `<div style="width: 100%; display: flex; align-items: center; gap: 6px; padding-top: 0.5rem; margin-top: 0.25rem; border-top: 1px dashed rgba(255,255,255,0.08); font-size: 0.72rem; color: #fbbf24;">
+             <span>👑 Acesso total irrestrito (Matriz + Todas as Unidades)</span>
+           </div>`
+        : `<div style="width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding-top: 0.55rem; margin-top: 0.25rem; border-top: 1px dashed rgba(255,255,255,0.08);">
+             <span style="font-size: 0.71rem; color: ${linkedList.length > 0 ? '#a8a29e' : '#f87171'}; font-weight: 600;">
+               ${linkedList.length === 0 ? '🔒 Sem bases vinculadas:' : `🔗 Bases liberadas (${linkedList.length}):`}
+             </span>
+             <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+               ${regionalUnits.map((u) => {
+                 const isLinked = linkedList.includes(u.slug);
+                 return `<button type="button" class="admin-tenant-link-btn" data-user="${p.username}" data-slug="${u.slug}" data-linked="${isLinked ? '1' : '0'}" style="cursor: pointer; font-size: 0.71rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid ${isLinked ? 'rgba(52,211,153,0.45)' : 'rgba(255,255,255,0.12)'}; background: ${isLinked ? 'rgba(16,185,129,0.16)' : 'rgba(255,255,255,0.03)'}; color: ${isLinked ? '#34d399' : '#94a3b8'}; transition: all 0.15s ease;">${isLinked ? '✓ ' : '+ '}${u.name.replace('DevCine ', '')}</button>`;
+               }).join('')}
+             </div>
+           </div>`;
+
       return `
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.85rem; padding: 0.7rem 0.9rem; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.6rem 0.85rem; padding: 0.75rem 0.9rem; background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; flex-wrap: wrap;">
           <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 210px; flex: 1;">
             ${avatarHtml}
             <div style="min-width: 0;">
@@ -8251,9 +8285,42 @@ document.addEventListener('DOMContentLoaded', () => {
             <span style="color: #cbd5e1; font-weight: 600;">${p.rentalsCount || 0} locação(ões)</span>
             ${walletStr ? `<span style="color: #34d399; font-weight: 700;">${walletStr}</span>` : ''}
           </div>
+          ${baseControlsHtml}
         </div>
       `;
     }).join('');
+
+    listEl.querySelectorAll('.admin-tenant-link-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const targetUser = btn.getAttribute('data-user');
+        const targetSlug = btn.getAttribute('data-slug');
+        const currentlyLinked = btn.getAttribute('data-linked') === '1';
+        const nextLinked = !currentlyLinked;
+        btn.disabled = true;
+        btn.style.opacity = '0.6';
+
+        const res = await setUserTenantLink(targetUser, targetSlug, nextLinked);
+        if (!res.success) {
+          btn.disabled = false;
+          btn.style.opacity = '1';
+          showToast(res.message || 'Não foi possível atualizar vínculo.', 'error');
+          return;
+        }
+
+        const profileObj = cachedAdminProfiles.find((item) => item.username.toLowerCase() === targetUser.toLowerCase());
+        if (profileObj) {
+          profileObj.linkedTenants = res.linkedTenants;
+        }
+        renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+        const unitLabel = TENANT_UNITS[targetSlug]?.name || targetSlug;
+        showToast(
+          nextLinked
+            ? `${targetUser} vinculada à ${unitLabel}!`
+            : `${targetUser} desvinculada de ${unitLabel}.`,
+          nextLinked ? 'success' : 'info'
+        );
+      });
+    });
   }
 
   const adminProfilesSearchInput = document.getElementById('admin-profiles-search');

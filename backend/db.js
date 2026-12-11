@@ -342,9 +342,10 @@ export async function initDatabase() {
 
       await conn.query(
         `INSERT IGNORE INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
-         SELECT UUID(), u.id, ?, COALESCE(p.funcao, 'user'), 1
+         SELECT UUID(), u.id, ?, 'super_admin', 1
            FROM usuario u
-           LEFT JOIN perfis_usuario p ON p.id = u.id`,
+           INNER JOIN perfis_usuario p ON p.id = u.id
+          WHERE p.funcao = 'super_admin' OR LOWER(u.usuario) IN ('@flaviohub7', 'flaviohub7')`,
         [DEFAULT_TENANT_ID]
       );
     }
@@ -372,21 +373,12 @@ export async function initDatabase() {
       );
     }
 
-    // Separa a Matriz: remove vínculos de usuários comuns da Matriz e vincula-os às unidades regionais
+    // Separa a Matriz: remove vínculos de usuários comuns da Matriz (usuários novos começam sem bases até o Super Admin vincular)
     await conn.query(
       `DELETE FROM usuario_empresa
         WHERE empresa_id = ? AND funcao <> 'super_admin'`,
       [DEFAULT_TENANT_ID]
     );
-    for (const branch of SEEDED_TENANTS.filter((t) => !t.somente_super_admin)) {
-      await conn.query(
-        `INSERT IGNORE INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
-         SELECT UUID(), u.id, ?, 'user', 1
-           FROM usuario u
-          WHERE LOWER(u.usuario) NOT IN ('@flaviohub7', 'flaviohub7')`,
-        [branch.id]
-      );
-    }
 
     // 4. Avaliações e Críticas (Multi-Tenant)
     await conn.query(`
