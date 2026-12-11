@@ -86,6 +86,22 @@ function getCleanHandleLocal(input) {
   return String(input || '').trim().toLowerCase().replace(/^@/, '');
 }
 
+function parseAclWalletSlugs(walletData) {
+  if (!walletData) return null;
+  let txs = walletData.transactions ?? walletData.transacoes ?? [];
+  if (typeof txs === 'string') {
+    try { txs = JSON.parse(txs); } catch (_) { txs = []; }
+  }
+  if (!Array.isArray(txs)) return null;
+  const entry = txs.find((t) => t && t.type === 'tenant_acl' && Array.isArray(t.slugs));
+  if (!entry) return null;
+  return Array.from(
+    new Set(
+      entry.slugs.filter((s) => Boolean(TENANT_UNITS[s]) && !TENANT_UNITS[s].requiresSuperAdmin)
+    )
+  );
+}
+
 export function getLocalUserTenantsMap() {
   try {
     const raw = JSON.parse(localStorage.getItem(USER_TENANTS_MAP_KEY) || '{}');
@@ -213,6 +229,16 @@ export async function fetchUserAllowedTenants(user = getCurrentSessionUser()) {
     return allSlugs;
   }
   const handle = getCleanHandleLocal(user.username || user.email || '');
+  const applyRemoteSlugs = (slugs) => {
+    const map = getLocalUserTenantsMap();
+    if (handle) {
+      map[handle] = slugs;
+      saveLocalUserTenantsMap(map);
+    }
+    syncSessionUserAllowedTenants(user, slugs);
+    return slugs;
+  };
+
   try {
     const queryUser = encodeURIComponent(user.username || user.email || '');
     const rows = await apiRequest(`/api/empresas?username=${queryUser}`);
@@ -224,17 +250,25 @@ export async function fetchUserAllowedTenants(user = getCurrentSessionUser()) {
             .filter((s) => Boolean(TENANT_UNITS[s]) && !TENANT_UNITS[s].requiresSuperAdmin)
         )
       );
-      const map = getLocalUserTenantsMap();
-      if (handle) {
-        map[handle] = slugs;
-        saveLocalUserTenantsMap(map);
-      }
-      syncSessionUserAllowedTenants(user, slugs);
-      return slugs;
+      return applyRemoteSlugs(slugs);
     }
   } catch (_) {
-    // Fallback para cache local quando a rota ainda não está no servidor remoto
+    // Fallback automático via MySQL cloud bridge caso a API remota ainda não tenha /api/empresas
   }
+
+  if (handle) {
+    try {
+      const aclWallet = await apiRequest(`/api/wallets/${encodeURIComponent(`__acl_${handle}`)}`);
+      const cloudSlugs = parseAclWalletSlugs(aclWallet);
+      if (cloudSlugs !== null) {
+        return applyRemoteSlugs(cloudSlugs);
+      }
+      if (aclWallet === null) {
+        return applyRemoteSlugs([]);
+      }
+    } catch (_) {}
+  }
+
   const map = getLocalUserTenantsMap();
   const localSlugs = handle && Array.isArray(map[handle])
     ? map[handle].filter((s) => Boolean(TENANT_UNITS[s]) && !TENANT_UNITS[s].requiresSuperAdmin)
@@ -286,8 +320,27 @@ export async function setUserTenantLink(username, slug, linked) {
       });
     }
     cloudSynced = true;
-  } catch (err) {
-    console.warn('[API MySQL fallback] Vínculo salvo localmente:', err.message);
+  } catch (_) {
+    // Fallback MySQL cloud bridge: persiste o vínculo em carteiras_usuario (__acl_<user>)
+    try {
+      await apiRequest('/api/wallets', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: `__acl_${cleanHandle}`,
+          balance: 0,
+          transactions: [
+            {
+              type: 'tenant_acl',
+              slugs: nextList,
+              updatedAt: new Date().toISOString()
+            }
+          ]
+        })
+      });
+      cloudSynced = true;
+    } catch (err2) {
+      console.warn('[API MySQL fallback] Vínculo salvo localmente:', err2.message);
+    }
   }
 
   return { success: true, cloudSynced, linkedTenants: nextList };
@@ -1965,6 +2018,7 @@ export async function getLocadoraAdminStatsAsync() {
     const rentalsCountByUser = {};
     const walletByUser = {};
     const planByUser = {};
+    const aclByUser = {};
 
     await Promise.all(
       usernames.map(async (u) => {
@@ -2001,6 +2055,18 @@ export async function getLocadoraAdminStatsAsync() {
             }
           }
         } catch (_) {}
+
+        if (!isSuperAdmin(u)) {
+          try {
+            const aclWallet = await apiRequest(`/api/wallets/${encodeURIComponent(`__acl_${u}`)}`);
+            const cloudSlugs = parseAclWalletSlugs(aclWallet);
+            if (cloudSlugs !== null) {
+              aclByUser[u] = cloudSlugs;
+            } else if (aclWallet === null) {
+              aclByUser[u] = [];
+            }
+          } catch (_) {}
+        }
       })
     );
 
@@ -2012,7 +2078,12 @@ export async function getLocadoraAdminStatsAsync() {
         const pIsSuper = isSuperAdmin(clean) || p.role === 'super_admin' || p.funcao === 'super_admin';
         const linkedTenants = pIsSuper
           ? Object.keys(TENANT_UNITS)
-          : (Array.isArray(localTenantsMap[clean]) ? localTenantsMap[clean] : []);
+          : (Array.isArray(aclByUser[clean])
+            ? aclByUser[clean]
+            : (Array.isArray(localTenantsMap[clean]) ? localTenantsMap[clean] : []));
+        if (!pIsSuper && clean && Array.isArray(aclByUser[clean])) {
+          localTenantsMap[clean] = aclByUser[clean];
+        }
         return {
           username: `@${clean}`,
           displayName: p.display_name || p.nome_exibicao || clean,
@@ -2026,6 +2097,7 @@ export async function getLocadoraAdminStatsAsync() {
           planName: planByUser[clean] || null
         };
       });
+    saveLocalUserTenantsMap(localTenantsMap);
 
     const allRentals = Array.from(rentalMap.values()).sort(
       (a, b) => new Date(b.rented_at || 0) - new Date(a.rented_at || 0)
@@ -2053,7 +2125,7 @@ export async function getLocadoraAdminStatsAsync() {
       .map(([title, count]) => ({ title, count }));
 
     return {
-      cloudApiSynced: false,
+      cloudApiSynced: true,
       totalProfiles: enrichedProfiles.length,
       profiles: enrichedProfiles,
       totalRentals: allRentals.length,

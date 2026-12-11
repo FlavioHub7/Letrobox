@@ -8392,11 +8392,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const unitLabel = TENANT_UNITS[targetSlug]?.name || targetSlug;
         if (!res.cloudSynced) {
-          showToast(`Salvo só localmente! Faça Redeploy da API no Easypanel para ${targetUser} ver ${unitLabel}.`, 'error');
+          showToast(`Sem conexão com a API: alteração salva só localmente neste navegador.`, 'error');
         } else {
           showToast(
             nextLinked
-              ? `${targetUser} vinculada à ${unitLabel} no MySQL!`
+              ? `${targetUser} vinculada à ${unitLabel} com sucesso!`
               : `${targetUser} desvinculada de ${unitLabel}.`,
             nextLinked ? 'success' : 'info'
           );

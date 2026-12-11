@@ -508,6 +508,36 @@ export async function initDatabase() {
       await ensureTenantColumn(conn, tbl);
     }
 
+    // Importa vínculos salvos via bridge (__acl_<usuario>) para usuario_empresa caso existam
+    const [aclRows] = await conn.query(
+      "SELECT usuario, transacoes FROM carteiras_usuario WHERE usuario LIKE '\\_\\_acl\\_%'"
+    ).catch(() => [[]]);
+    for (const row of aclRows) {
+      const cleanHandle = String(row.usuario || '').replace(/^__acl_/, '').trim().toLowerCase();
+      if (!cleanHandle) continue;
+      let txs = row.transacoes;
+      if (typeof txs === 'string') {
+        try { txs = JSON.parse(txs); } catch (_) { txs = []; }
+      }
+      const entry = Array.isArray(txs) ? txs.find((t) => t && t.type === 'tenant_acl' && Array.isArray(t.slugs)) : null;
+      if (!entry) continue;
+      const [uRows] = await conn.query(
+        "SELECT id FROM usuario WHERE LOWER(REPLACE(usuario, '@', '')) = ? LIMIT 1",
+        [cleanHandle]
+      );
+      const userId = uRows[0]?.id;
+      if (!userId) continue;
+      for (const slug of entry.slugs) {
+        const tenant = SEEDED_TENANTS.find((t) => t.slug === slug && !t.somente_super_admin);
+        if (!tenant) continue;
+        await conn.query(
+          `INSERT IGNORE INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
+           VALUES (UUID(), ?, ?, 'user', 1)`,
+          [userId, tenant.id]
+        );
+      }
+    }
+
     console.log('[DevCine API] Arquitetura Multi-Tenant (empresa, usuario, usuario_empresa) verificada/migrada com sucesso.');
   } finally {
     conn.release();
