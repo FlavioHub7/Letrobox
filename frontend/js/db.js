@@ -73,7 +73,7 @@ export function getCurrentSessionUser() {
 export function hasSuperAdminAccess(user = getCurrentSessionUser()) {
   if (!user) return false;
   if (isSuperAdmin(user.username) || isSuperAdmin(user.email)) return true;
-  if (user.role === 'user') return false;
+  if (user.role === 'user' || user.role === 'admin') return false;
   return Boolean(
     user.isSuperAdmin ||
     user.role === 'super_admin'
@@ -81,12 +81,13 @@ export function hasSuperAdminAccess(user = getCurrentSessionUser()) {
 }
 
 const USER_TENANTS_MAP_KEY = 'devcine_user_tenants_map';
+const USER_ADMIN_TENANTS_MAP_KEY = 'devcine_user_admin_tenants_map';
 
 function getCleanHandleLocal(input) {
   return String(input || '').trim().toLowerCase().replace(/^@/, '');
 }
 
-function parseAclWalletSlugs(walletData) {
+function parseAclWalletRecord(walletData) {
   if (!walletData) return null;
   let txs = walletData.transactions ?? walletData.transacoes ?? [];
   if (typeof txs === 'string') {
@@ -95,11 +96,24 @@ function parseAclWalletSlugs(walletData) {
   if (!Array.isArray(txs)) return null;
   const entry = txs.find((t) => t && t.type === 'tenant_acl' && Array.isArray(t.slugs));
   if (!entry) return null;
-  return Array.from(
+  const slugs = Array.from(
     new Set(
       entry.slugs.filter((s) => Boolean(TENANT_UNITS[s]) && !TENANT_UNITS[s].requiresSuperAdmin)
     )
   );
+  const adminSlugs = Array.isArray(entry.adminSlugs)
+    ? Array.from(
+        new Set(
+          entry.adminSlugs.filter((s) => slugs.includes(s) && Boolean(TENANT_UNITS[s]) && !TENANT_UNITS[s].requiresSuperAdmin)
+        )
+      )
+    : [];
+  return { slugs, adminSlugs };
+}
+
+function parseAclWalletSlugs(walletData) {
+  const rec = parseAclWalletRecord(walletData);
+  return rec ? rec.slugs : null;
 }
 
 export function getLocalUserTenantsMap() {
@@ -117,9 +131,27 @@ export function saveLocalUserTenantsMap(map) {
   } catch (_) {}
 }
 
-function syncSessionUserAllowedTenants(user, slugs) {
+export function getLocalUserAdminTenantsMap() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(USER_ADMIN_TENANTS_MAP_KEY) || '{}');
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+export function saveLocalUserAdminTenantsMap(map) {
+  try {
+    localStorage.setItem(USER_ADMIN_TENANTS_MAP_KEY, JSON.stringify(map || {}));
+  } catch (_) {}
+}
+
+function syncSessionUserAllowedTenants(user, slugs, adminSlugs = null) {
   if (!user) return;
   user.allowedTenants = slugs;
+  if (Array.isArray(adminSlugs)) {
+    user.adminTenants = adminSlugs;
+  }
   try {
     const keys = ['devcine_user', 'lexcine_user'];
     keys.forEach((k) => {
@@ -127,18 +159,70 @@ function syncSessionUserAllowedTenants(user, slugs) {
       if (lsRaw) {
         const parsed = JSON.parse(lsRaw);
         if (getCleanHandleLocal(parsed.username || parsed.email) === getCleanHandleLocal(user.username || user.email)) {
-          localStorage.setItem(k, JSON.stringify({ ...parsed, allowedTenants: slugs, role: user.role || parsed.role, isSuperAdmin: Boolean(user.isSuperAdmin) }));
+          localStorage.setItem(k, JSON.stringify({
+            ...parsed,
+            allowedTenants: slugs,
+            adminTenants: Array.isArray(adminSlugs) ? adminSlugs : (parsed.adminTenants || []),
+            role: user.role || parsed.role,
+            isSuperAdmin: Boolean(user.isSuperAdmin)
+          }));
         }
       }
       const ssRaw = sessionStorage.getItem(k);
       if (ssRaw) {
         const parsed = JSON.parse(ssRaw);
         if (getCleanHandleLocal(parsed.username || parsed.email) === getCleanHandleLocal(user.username || user.email)) {
-          sessionStorage.setItem(k, JSON.stringify({ ...parsed, allowedTenants: slugs, role: user.role || parsed.role, isSuperAdmin: Boolean(user.isSuperAdmin) }));
+          sessionStorage.setItem(k, JSON.stringify({
+            ...parsed,
+            allowedTenants: slugs,
+            adminTenants: Array.isArray(adminSlugs) ? adminSlugs : (parsed.adminTenants || []),
+            role: user.role || parsed.role,
+            isSuperAdmin: Boolean(user.isSuperAdmin)
+          }));
         }
       }
     });
   } catch (_) {}
+}
+
+export function getUserAdminTenants(user = getCurrentSessionUser()) {
+  if (!user) return [];
+  if (hasSuperAdminAccess(user)) {
+    return Object.keys(TENANT_UNITS);
+  }
+  const allowed = getUserAllowedTenants(user);
+  const filterValidAdmin = (arr) =>
+    Array.isArray(arr)
+      ? Array.from(new Set(arr)).filter((s) => allowed.includes(s) && Boolean(TENANT_UNITS[s]) && !TENANT_UNITS[s].requiresSuperAdmin)
+      : [];
+
+  if (Array.isArray(user.adminTenants)) {
+    return filterValidAdmin(user.adminTenants);
+  }
+  const adminMap = getLocalUserAdminTenantsMap();
+  const handle = getCleanHandleLocal(user.username || user.email || '');
+  if (handle && Array.isArray(adminMap[handle])) {
+    return filterValidAdmin(adminMap[handle]);
+  }
+  return [];
+}
+
+export function hasBaseAdminAccess(slug, user = getCurrentSessionUser()) {
+  if (!user || !slug) return false;
+  if (hasSuperAdminAccess(user)) return true;
+  if (TENANT_UNITS[slug]?.requiresSuperAdmin) return false;
+  return getUserAdminTenants(user).includes(slug);
+}
+
+export function hasAnyAdminAccess(user = getCurrentSessionUser()) {
+  if (!user) return false;
+  return hasSuperAdminAccess(user) || getUserAdminTenants(user).length > 0;
+}
+
+export function canManageTenantUsers(slug, user = getCurrentSessionUser()) {
+  if (!user || !slug || !TENANT_UNITS[slug]) return false;
+  if (hasSuperAdminAccess(user)) return !TENANT_UNITS[slug].requiresSuperAdmin;
+  return !TENANT_UNITS[slug].requiresSuperAdmin && hasBaseAdminAccess(slug, user);
 }
 
 export function getUserAllowedTenants(user = getCurrentSessionUser()) {
@@ -225,17 +309,20 @@ export async function fetchUserAllowedTenants(user = getCurrentSessionUser()) {
   if (!user) return [];
   if (hasSuperAdminAccess(user)) {
     const allSlugs = Object.keys(TENANT_UNITS);
-    syncSessionUserAllowedTenants(user, allSlugs);
+    syncSessionUserAllowedTenants(user, allSlugs, allSlugs);
     return allSlugs;
   }
   const handle = getCleanHandleLocal(user.username || user.email || '');
-  const applyRemoteSlugs = (slugs) => {
+  const applyRemoteSlugs = (slugs, adminSlugs = []) => {
     const map = getLocalUserTenantsMap();
+    const adminMap = getLocalUserAdminTenantsMap();
     if (handle) {
       map[handle] = slugs;
+      adminMap[handle] = adminSlugs;
       saveLocalUserTenantsMap(map);
+      saveLocalUserAdminTenantsMap(adminMap);
     }
-    syncSessionUserAllowedTenants(user, slugs);
+    syncSessionUserAllowedTenants(user, slugs, adminSlugs);
     return slugs;
   };
 
@@ -250,7 +337,15 @@ export async function fetchUserAllowedTenants(user = getCurrentSessionUser()) {
             .filter((s) => Boolean(TENANT_UNITS[s]) && !TENANT_UNITS[s].requiresSuperAdmin)
         )
       );
-      return applyRemoteSlugs(slugs);
+      const adminSlugs = Array.from(
+        new Set(
+          rows
+            .filter((r) => r.user_role === 'admin' || r.funcao === 'admin')
+            .map((r) => r.slug)
+            .filter((s) => slugs.includes(s))
+        )
+      );
+      return applyRemoteSlugs(slugs, adminSlugs);
     }
   } catch (_) {
     // Fallback automático via MySQL cloud bridge caso a API remota ainda não tenha /api/empresas
@@ -259,21 +354,25 @@ export async function fetchUserAllowedTenants(user = getCurrentSessionUser()) {
   if (handle) {
     try {
       const aclWallet = await apiRequest(`/api/wallets/${encodeURIComponent(`__acl_${handle}`)}`);
-      const cloudSlugs = parseAclWalletSlugs(aclWallet);
-      if (cloudSlugs !== null) {
-        return applyRemoteSlugs(cloudSlugs);
+      const rec = parseAclWalletRecord(aclWallet);
+      if (rec !== null) {
+        return applyRemoteSlugs(rec.slugs, rec.adminSlugs);
       }
       if (aclWallet === null) {
-        return applyRemoteSlugs([]);
+        return applyRemoteSlugs([], []);
       }
     } catch (_) {}
   }
 
   const map = getLocalUserTenantsMap();
+  const adminMap = getLocalUserAdminTenantsMap();
   const localSlugs = handle && Array.isArray(map[handle])
     ? map[handle].filter((s) => Boolean(TENANT_UNITS[s]) && !TENANT_UNITS[s].requiresSuperAdmin)
     : [];
-  syncSessionUserAllowedTenants(user, localSlugs);
+  const localAdminSlugs = handle && Array.isArray(adminMap[handle])
+    ? adminMap[handle].filter((s) => localSlugs.includes(s))
+    : [];
+  syncSessionUserAllowedTenants(user, localSlugs, localAdminSlugs);
   return localSlugs;
 }
 
@@ -281,8 +380,8 @@ const userLinkChains = new Map();
 
 export async function setUserTenantLink(username, slug, linked, options = {}) {
   const adminUser = options?.adminUser || getCurrentSessionUser();
-  if (!hasSuperAdminAccess(adminUser)) {
-    return { success: false, message: 'Apenas o Super Admin pode vincular bases.' };
+  if (!canManageTenantUsers(slug, adminUser)) {
+    return { success: false, message: 'Sem permissão para gerenciar usuários desta base.' };
   }
   const target = TENANT_UNITS[slug];
   if (!target) {
@@ -293,19 +392,42 @@ export async function setUserTenantLink(username, slug, linked, options = {}) {
     return { success: false, message: 'Usuário inválido.' };
   }
 
+  const isSuper = hasSuperAdminAccess(adminUser);
+
   const runTask = async () => {
     const map = getLocalUserTenantsMap();
+    const adminMap = getLocalUserAdminTenantsMap();
     const baseList = Array.isArray(options?.currentLinked)
       ? options.currentLinked
       : (Array.isArray(map[cleanHandle]) ? map[cleanHandle] : []);
+    const baseAdminList = Array.isArray(options?.currentAdmin)
+      ? options.currentAdmin
+      : (Array.isArray(adminMap[cleanHandle]) ? adminMap[cleanHandle] : []);
+
     const nextSet = new Set(baseList.filter((s) => Boolean(TENANT_UNITS[s])));
-    if (linked) nextSet.add(slug);
-    else nextSet.delete(slug);
+    const nextAdminSet = new Set(baseAdminList.filter((s) => Boolean(TENANT_UNITS[s])));
+
+    if (linked) {
+      nextSet.add(slug);
+      if (isSuper && options?.role === 'admin') {
+        nextAdminSet.add(slug);
+      } else if (isSuper && options?.role === 'user') {
+        nextAdminSet.delete(slug);
+      }
+    } else {
+      nextSet.delete(slug);
+      nextAdminSet.delete(slug);
+    }
+
     const nextList = Array.from(nextSet);
+    const nextAdminList = Array.from(nextAdminSet).filter((s) => nextSet.has(s));
     map[cleanHandle] = nextList;
+    adminMap[cleanHandle] = nextAdminList;
     saveLocalUserTenantsMap(map);
+    saveLocalUserAdminTenantsMap(adminMap);
 
     const adminHeaders = adminUser?.username ? { 'X-User-Handle': adminUser.username } : {};
+    const targetFuncao = isSuper && nextAdminList.includes(slug) ? 'admin' : 'user';
     let cloudSynced = false;
     try {
       if (linked) {
@@ -315,7 +437,7 @@ export async function setUserTenantLink(username, slug, linked, options = {}) {
           body: JSON.stringify({
             username: `@${cleanHandle}`,
             slug,
-            funcao: target.requiresSuperAdmin ? 'super_admin' : 'user'
+            funcao: target.requiresSuperAdmin ? 'super_admin' : targetFuncao
           })
         });
       } else {
@@ -342,6 +464,7 @@ export async function setUserTenantLink(username, slug, linked, options = {}) {
               {
                 type: 'tenant_acl',
                 slugs: nextList,
+                adminSlugs: nextAdminList,
                 updatedAt: new Date().toISOString()
               }
             ]
@@ -353,13 +476,25 @@ export async function setUserTenantLink(username, slug, linked, options = {}) {
       }
     }
 
-    return { success: true, cloudSynced, linkedTenants: nextList };
+    return { success: true, cloudSynced, linkedTenants: nextList, adminTenants: nextAdminList };
   };
 
   const prevChain = userLinkChains.get(cleanHandle) || Promise.resolve();
   const queued = prevChain.catch(() => {}).then(runTask);
   userLinkChains.set(cleanHandle, queued);
   return queued;
+}
+
+export async function setUserBaseAdmin(username, slug, isBaseAdmin, options = {}) {
+  const adminUser = options?.adminUser || getCurrentSessionUser();
+  if (!hasSuperAdminAccess(adminUser)) {
+    return { success: false, message: 'Apenas o Super Admin pode conceder ou remover Admin de base.' };
+  }
+  return setUserTenantLink(username, slug, true, {
+    ...options,
+    adminUser,
+    role: isBaseAdmin ? 'admin' : 'user'
+  });
 }
 
 async function apiRequest(path, options = {}) {
@@ -592,34 +727,56 @@ NOTIFY pgrst, 'reload schema';
 /**
  * Registra uma nova conta de usuário no sistema
  */
-export async function registerUserAccount({ username, email, password }) {
+async function hashPasswordForCloud(password) {
+  const raw = String(password || '');
+  try {
+    if (globalThis.crypto?.subtle) {
+      const buf = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(`devcine:${raw}`));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (_) {}
+  return btoa(unescape(encodeURIComponent(`devcine:${raw}`)));
+}
+
+export async function registerUserAccount({ username, email, password, initialSlugs = null, adminUser = null }) {
   if (!username || !password) return { success: false, message: 'Preencha o nome de usuário e a senha.' };
 
   const cleanUser = username.startsWith('@') ? username : `@${username}`;
   const cleanEmail = (email || '').trim().toLowerCase();
+  const cleanHandle = getCleanHandleLocal(cleanUser);
 
   const accounts = JSON.parse(localStorage.getItem('lexcine_users_db') || '{}');
   const userKey = cleanUser.toLowerCase();
 
   const isSuper = isSuperAdmin(cleanUser) || isSuperAdmin(cleanEmail);
+  const authorizedSlugs = isSuper
+    ? Object.keys(TENANT_UNITS)
+    : (Array.isArray(initialSlugs) && adminUser
+      ? initialSlugs.filter((s) => canManageTenantUsers(s, adminUser))
+      : []);
+
   accounts[userKey] = {
     username: cleanUser,
     email: cleanEmail,
     password: password,
     role: isSuper ? 'super_admin' : 'user',
-    allowedTenants: isSuper ? Object.keys(TENANT_UNITS) : [],
+    allowedTenants: authorizedSlugs,
+    adminTenants: isSuper ? Object.keys(TENANT_UNITS) : [],
     created_at: new Date().toISOString()
   };
 
   localStorage.setItem('lexcine_users_db', JSON.stringify(accounts));
 
-  // Conta nova de usuário comum nasce SEM nenhuma base vinculada até o Super Admin liberar
   if (!isSuper) {
-    const cleanHandle = getCleanHandleLocal(cleanUser);
     const map = getLocalUserTenantsMap();
-    map[cleanHandle] = [];
+    const adminMap = getLocalUserAdminTenantsMap();
+    map[cleanHandle] = authorizedSlugs;
+    adminMap[cleanHandle] = [];
     saveLocalUserTenantsMap(map);
+    saveLocalUserAdminTenantsMap(adminMap);
   }
+
+  const passwordHash = await hashPasswordForCloud(password);
 
   try {
     await apiRequest('/api/profiles', {
@@ -627,6 +784,7 @@ export async function registerUserAccount({ username, email, password }) {
       body: JSON.stringify({
         username: cleanUser,
         email: cleanEmail,
+        password_hash: passwordHash,
         role: isSuper ? 'super_admin' : 'user'
       })
     });
@@ -634,7 +792,62 @@ export async function registerUserAccount({ username, email, password }) {
     console.warn('[API MySQL fallback] Perfil salvo no LocalStorage:', err.message);
   }
 
-  return { success: true, user: accounts[userKey] };
+  // Persiste credencial verificável na nuvem para logins criados pelo Admin funcionarem em qualquer aparelho
+  try {
+    await apiRequest('/api/wallets', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: `__auth_${cleanHandle}`,
+        balance: 0,
+        transactions: [
+          {
+            type: 'user_auth',
+            username: cleanUser,
+            email: cleanEmail,
+            passwordHash,
+            updatedAt: new Date().toISOString()
+          }
+        ]
+      })
+    });
+  } catch (_) {}
+
+  let linkResult = null;
+  if (!isSuper && authorizedSlugs.length > 0 && adminUser) {
+    for (const slug of authorizedSlugs) {
+      linkResult = await setUserTenantLink(cleanUser, slug, true, {
+        adminUser,
+        currentLinked: authorizedSlugs,
+        currentAdmin: []
+      });
+    }
+  }
+
+  return {
+    success: true,
+    user: accounts[userKey],
+    linkedTenants: authorizedSlugs,
+    cloudSynced: linkResult ? linkResult.cloudSynced : true
+  };
+}
+
+export async function registerManagedUserAccount({ username, email, password, targetSlugs = [], adminUser = getCurrentSessionUser() }) {
+  if (!hasAnyAdminAccess(adminUser)) {
+    return { success: false, message: 'Apenas Super Admin ou Admin da Base pode criar logins.' };
+  }
+  const cleanSlugs = Array.isArray(targetSlugs)
+    ? targetSlugs.filter((s) => canManageTenantUsers(s, adminUser))
+    : [];
+  if (!hasSuperAdminAccess(adminUser) && cleanSlugs.length === 0) {
+    return { success: false, message: 'Selecione uma base que você administra para vincular o login.' };
+  }
+  return registerUserAccount({
+    username,
+    email,
+    password,
+    initialSlugs: cleanSlugs,
+    adminUser
+  });
 }
 
 /**
@@ -827,11 +1040,75 @@ export function verifyUserAuthentication(identifier, inputPassword) {
     return { success: true, user: account };
   }
 
-  // Se a conta não existe, bloqueia a entrada e exige que seja criada na aba de cadastro
+  // Se a conta não existe localmente, retorna falha (verifyUserAuthenticationAsync faz checagem em nuvem)
   return { 
     success: false, 
     message: 'Conta não encontrada. Por favor, cadastre seu e-mail e senha na aba "Criar Conta".' 
   };
+}
+
+export async function verifyUserAuthenticationAsync(identifier, inputPassword) {
+  const localCheck = verifyUserAuthentication(identifier, inputPassword);
+  if (localCheck.success) return localCheck;
+  if (!identifier || !inputPassword) return localCheck;
+  if (localCheck.message && localCheck.message.includes('Senha incorreta')) {
+    return localCheck;
+  }
+
+  // Busca na nuvem para logins criados pelo Admin ou em outro aparelho
+  const cleanInput = identifier.trim().toLowerCase();
+  const cleanNoAt = cleanInput.replace(/^@/, '');
+  const inputHash = await hashPasswordForCloud(inputPassword);
+
+  const tryHandleAuth = async (candidateHandle) => {
+    const h = getCleanHandleLocal(candidateHandle);
+    if (!h) return null;
+    try {
+      const authWallet = await apiRequest(`/api/wallets/${encodeURIComponent(`__auth_${h}`)}`);
+      let txs = authWallet?.transactions ?? authWallet?.transacoes ?? [];
+      if (typeof txs === 'string') {
+        try { txs = JSON.parse(txs); } catch (_) { txs = []; }
+      }
+      const entry = Array.isArray(txs) ? txs.find((t) => t && t.type === 'user_auth') : null;
+      if (!entry) return null;
+      if (entry.passwordHash !== inputHash) {
+        return { success: false, message: 'Senha incorreta! Digite a senha cadastrada para esta conta.' };
+      }
+      return {
+        success: true,
+        user: {
+          username: entry.username || `@${h}`,
+          email: entry.email || '',
+          role: 'user',
+          isSuperAdmin: false
+        }
+      };
+    } catch (_) {
+      return null;
+    }
+  };
+
+  if (!cleanInput.includes('@') || cleanInput.startsWith('@')) {
+    const direct = await tryHandleAuth(cleanNoAt);
+    if (direct) return direct;
+  }
+
+  try {
+    const allProfiles = await apiRequest('/api/profiles');
+    if (Array.isArray(allProfiles)) {
+      const match = allProfiles.find((p) => {
+        const u = getCleanHandleLocal(p.username || p.usuario || '');
+        const em = String(p.email || '').trim().toLowerCase();
+        return u === cleanNoAt || (em && em === cleanInput);
+      });
+      if (match) {
+        const remoteRes = await tryHandleAuth(match.username || match.usuario);
+        if (remoteRes) return remoteRes;
+      }
+    }
+  } catch (_) {}
+
+  return localCheck;
 }
 
 /* ==========================================================================
@@ -1942,10 +2219,11 @@ export function getLocadoraAdminStats() {
       .map(([title, count]) => ({ title, count }));
 
     const localTenantsMap = getLocalUserTenantsMap();
+    const localAdminTenantsMap = getLocalUserAdminTenantsMap();
     return {
       totalProfiles: Math.max(profileSet.size, 1),
       profiles: Array.from(profileSet)
-        .filter((u) => !u.startsWith('__acl_'))
+        .filter((u) => !u.startsWith('__acl_') && !u.startsWith('__auth_'))
         .map((u) => {
           const pIsSuper = isSuperAdmin(u);
           return {
@@ -1955,6 +2233,7 @@ export function getLocadoraAdminStats() {
             avatarUrl: '',
             role: pIsSuper ? 'super_admin' : 'user',
             linkedTenants: pIsSuper ? Object.keys(TENANT_UNITS) : (Array.isArray(localTenantsMap[u]) ? localTenantsMap[u] : []),
+            adminTenants: pIsSuper ? Object.keys(TENANT_UNITS) : (Array.isArray(localAdminTenantsMap[u]) ? localAdminTenantsMap[u] : []),
             createdAt: null,
             rentalsCount: allRentals.filter((r) => getCleanHandle(r.username || r.userHandle || '') === u).length,
             walletBalance: null,
@@ -2001,13 +2280,18 @@ export async function getLocadoraAdminStatsAsync() {
     if (cloudStats && typeof cloudStats.totalProfiles === 'number') {
       if (Array.isArray(cloudStats.profiles)) {
         const map = getLocalUserTenantsMap();
+        const adminMap = getLocalUserAdminTenantsMap();
         cloudStats.profiles.forEach((p) => {
           const handle = getCleanHandleLocal(p.username || '');
           if (handle && Array.isArray(p.linkedTenants)) {
             map[handle] = p.linkedTenants;
           }
+          if (handle && Array.isArray(p.adminTenants)) {
+            adminMap[handle] = p.adminTenants;
+          }
         });
         saveLocalUserTenantsMap(map);
+        saveLocalUserAdminTenantsMap(adminMap);
       }
       return {
         ...localStats,
@@ -2043,6 +2327,7 @@ export async function getLocadoraAdminStatsAsync() {
     const walletByUser = {};
     const planByUser = {};
     const aclByUser = {};
+    const aclAdminByUser = {};
 
     await Promise.all(
       usernames.map(async (u) => {
@@ -2083,11 +2368,13 @@ export async function getLocadoraAdminStatsAsync() {
         if (!isSuperAdmin(u)) {
           try {
             const aclWallet = await apiRequest(`/api/wallets/${encodeURIComponent(`__acl_${u}`)}`);
-            const cloudSlugs = parseAclWalletSlugs(aclWallet);
-            if (cloudSlugs !== null) {
-              aclByUser[u] = cloudSlugs;
+            const rec = parseAclWalletRecord(aclWallet);
+            if (rec !== null) {
+              aclByUser[u] = rec.slugs;
+              aclAdminByUser[u] = rec.adminSlugs;
             } else if (aclWallet === null) {
               aclByUser[u] = [];
+              aclAdminByUser[u] = [];
             }
           } catch (_) {}
         }
@@ -2095,8 +2382,12 @@ export async function getLocadoraAdminStatsAsync() {
     );
 
     const localTenantsMap = getLocalUserTenantsMap();
+    const localAdminTenantsMap = getLocalUserAdminTenantsMap();
     const enrichedProfiles = profiles
-      .filter((p) => getCleanHandle(p.username || p.usuario || '') !== 'admin')
+      .filter((p) => {
+        const clean = getCleanHandle(p.username || p.usuario || '');
+        return clean !== 'admin' && !clean.startsWith('__acl_') && !clean.startsWith('__auth_');
+      })
       .map((p) => {
         const clean = getCleanHandle(p.username || p.usuario || '');
         const pIsSuper = isSuperAdmin(clean) || p.role === 'super_admin' || p.funcao === 'super_admin';
@@ -2105,16 +2396,23 @@ export async function getLocadoraAdminStatsAsync() {
           : (Array.isArray(aclByUser[clean])
             ? aclByUser[clean]
             : (Array.isArray(localTenantsMap[clean]) ? localTenantsMap[clean] : []));
+        const adminTenants = pIsSuper
+          ? Object.keys(TENANT_UNITS)
+          : (Array.isArray(aclAdminByUser[clean])
+            ? aclAdminByUser[clean]
+            : (Array.isArray(localAdminTenantsMap[clean]) ? localAdminTenantsMap[clean] : []));
         if (!pIsSuper && clean && Array.isArray(aclByUser[clean])) {
           localTenantsMap[clean] = aclByUser[clean];
+          localAdminTenantsMap[clean] = aclAdminByUser[clean] || [];
         }
         return {
           username: `@${clean}`,
           displayName: p.display_name || p.nome_exibicao || clean,
           email: p.email || '',
           avatarUrl: p.avatar_url || '',
-          role: pIsSuper ? 'super_admin' : 'user',
+          role: pIsSuper ? 'super_admin' : (adminTenants.length > 0 ? 'admin' : 'user'),
           linkedTenants,
+          adminTenants,
           createdAt: p.created_at || p.criado_em || null,
           rentalsCount: rentalsCountByUser[clean] || 0,
           walletBalance: walletByUser[clean] !== undefined ? walletByUser[clean] : null,
@@ -2122,6 +2420,7 @@ export async function getLocadoraAdminStatsAsync() {
         };
       });
     saveLocalUserTenantsMap(localTenantsMap);
+    saveLocalUserAdminTenantsMap(localAdminTenantsMap);
 
     const allRentals = Array.from(rentalMap.values()).sort(
       (a, b) => new Date(b.rented_at || 0) - new Date(a.rented_at || 0)

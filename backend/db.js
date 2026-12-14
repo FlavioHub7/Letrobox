@@ -527,13 +527,18 @@ export async function initDatabase() {
       );
       const userId = uRows[0]?.id;
       if (!userId) continue;
+      const adminSlugs = Array.isArray(entry.adminSlugs) ? entry.adminSlugs : [];
       for (const slug of entry.slugs) {
         const tenant = SEEDED_TENANTS.find((t) => t.slug === slug && !t.somente_super_admin);
         if (!tenant) continue;
+        const roleForTenant = adminSlugs.includes(slug) ? 'admin' : 'user';
         await conn.query(
-          `INSERT IGNORE INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
-           VALUES (UUID(), ?, ?, 'user', 1)`,
-          [userId, tenant.id]
+          `INSERT INTO usuario_empresa (id, usuario_id, empresa_id, funcao, ativo)
+           VALUES (UUID(), ?, ?, ?, 1)
+           ON DUPLICATE KEY UPDATE
+             funcao = IF(funcao = 'super_admin', 'super_admin', VALUES(funcao)),
+             ativo = 1`,
+          [userId, tenant.id, roleForTenant]
         );
       }
     }

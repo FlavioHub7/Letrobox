@@ -40,9 +40,14 @@ import {
   setActiveTenant,
   canAccessTenant,
   hasSuperAdminAccess,
+  hasBaseAdminAccess,
+  getUserAdminTenants,
+  canManageTenantUsers,
   fetchUserAllowedTenants,
   getUserAllowedTenants,
-  setUserTenantLink
+  setUserTenantLink,
+  setUserBaseAdmin,
+  registerManagedUserAccount
 } from './db.js';
 import sounds from './sound-effects.js';
 import { RECOMMENDER_MOVIES } from './recommender-movies.js';
@@ -116,21 +121,39 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (_) {}
   }
 
-  // Atualiza nome, badge de super admin e avatar no cabeçalho
+  // Atualiza nome, badge de admin e avatar no cabeçalho
   const dashUsernameEl = document.getElementById('dash-username');
   const dropdownUsernameEl = document.getElementById('dropdown-username');
   const userAvatarBadgeEl = document.getElementById('user-avatar-badge');
 
-  const adminBadgeHtml = currentUser.isSuperAdmin
-    ? ` <span class="super-admin-badge">ADMIN</span>`
-    : '';
+  function syncHeaderRoleBadges() {
+    const activeT = getActiveTenant(currentUser);
+    const isSuper = hasSuperAdminAccess(currentUser);
+    const isBaseAdm = !isSuper && activeT && !activeT.noAccess && hasBaseAdminAccess(activeT.slug, currentUser);
+    const badgeHtml = isSuper
+      ? ` <span class="super-admin-badge">ADMIN</span>`
+      : (isBaseAdm ? ` <span class="super-admin-badge" style="background: rgba(251,191,36,0.18); color: #fbbf24; border-color: rgba(251,191,36,0.45);">ADMIN ${activeT.name.replace('DevCine ', '').toUpperCase()}</span>` : '');
 
-  if (dashUsernameEl) {
-    dashUsernameEl.innerHTML = `${currentUser.username}${adminBadgeHtml}`;
+    if (dashUsernameEl) {
+      dashUsernameEl.innerHTML = `${currentUser.username}${badgeHtml}`;
+    }
+    if (dropdownUsernameEl) {
+      dropdownUsernameEl.innerHTML = `${currentUser.username}${badgeHtml}`;
+    }
+
+    const adminBtnEl = document.getElementById('btn-dropdown-admin-locadora');
+    if (adminBtnEl) {
+      const canOpen = isSuper || isBaseAdm;
+      adminBtnEl.classList.toggle('hidden', !canOpen);
+      const labelSpan = adminBtnEl.querySelector('span');
+      if (labelSpan) {
+        labelSpan.textContent = isSuper
+          ? 'Painel Admin'
+          : (isBaseAdm ? `Admin • ${activeT.name.replace('DevCine ', '')}` : 'Painel Admin');
+      }
+    }
   }
-  if (dropdownUsernameEl) {
-    dropdownUsernameEl.innerHTML = `${currentUser.username}${adminBadgeHtml}`;
-  }
+  syncHeaderRoleBadges();
 
   async function renderHeaderUserAvatar() {
     if (!userAvatarBadgeEl) return;
@@ -4394,6 +4417,7 @@ document.addEventListener('DOMContentLoaded', () => {
   applyActiveTenantUI();
   fetchUserAllowedTenants(currentUser).then(() => {
     applyActiveTenantUI();
+    syncHeaderRoleBadges();
   }).catch(() => {});
 
   // Renderiza filmes da página atual
@@ -6716,10 +6740,8 @@ document.addEventListener('DOMContentLoaded', () => {
     renderRightSidebarRentals();
     renderDrawerCuratedCatalog();
 
-    // Se for Super Admin, exibe o botão do painel da locadora
-    if (btnDropdownAdminLocadora && (currentUser.isSuperAdmin || isSuperAdmin(currentUser.username))) {
-      btnDropdownAdminLocadora.classList.remove('hidden');
-    }
+    // Exibe botão do painel admin se for Super Admin ou Admin da base atual
+    syncHeaderRoleBadges();
   }
 
   // Formata tempo restante de locação (3 dias / 72h)
@@ -8213,6 +8235,59 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (adminProfilesListEl) {
     adminProfilesListEl.addEventListener('click', async (event) => {
+      const crownBtn = event.target.closest('.admin-base-crown-btn');
+      if (crownBtn && !crownBtn.disabled) {
+        if (!hasSuperAdminAccess(currentUser)) {
+          showToast('Apenas o Super Admin pode conceder Admin de base.', 'error');
+          return;
+        }
+        const targetUser = crownBtn.getAttribute('data-user');
+        const targetSlug = crownBtn.getAttribute('data-slug');
+        const currentlyAdmin = crownBtn.getAttribute('data-base-admin') === '1';
+        const nextAdmin = !currentlyAdmin;
+        if (!targetUser || !targetSlug) return;
+
+        const profileObj = cachedAdminProfiles.find(
+          (item) => String(item.username || '').toLowerCase() === targetUser.toLowerCase()
+        );
+        const currentLinkedSnapshot = Array.isArray(profileObj?.linkedTenants) ? [...profileObj.linkedTenants] : undefined;
+        const currentAdminSnapshot = Array.isArray(profileObj?.adminTenants) ? [...profileObj.adminTenants] : undefined;
+
+        crownBtn.disabled = true;
+        crownBtn.style.opacity = '0.6';
+        lastAdminMutationAt = Date.now();
+
+        const res = await setUserBaseAdmin(targetUser, targetSlug, nextAdmin, {
+          adminUser: currentUser,
+          currentLinked: currentLinkedSnapshot,
+          currentAdmin: currentAdminSnapshot
+        });
+        if (!res.success) {
+          crownBtn.disabled = false;
+          crownBtn.style.opacity = '1';
+          showToast(res.message || 'Não foi possível alterar permissão Admin.', 'error');
+          return;
+        }
+
+        lastAdminMutationAt = Date.now();
+        if (profileObj) {
+          profileObj.linkedTenants = res.linkedTenants;
+          profileObj.adminTenants = res.adminTenants;
+          profileObj.role = res.adminTenants.length > 0 ? 'admin' : 'user';
+        }
+        renderAdminBasesOverview();
+        renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+
+        const unitLabel = TENANT_UNITS[targetSlug]?.name || targetSlug;
+        showToast(
+          nextAdmin
+            ? `👑 ${targetUser} agora é Admin da base ${unitLabel}!`
+            : `${targetUser} voltou a ser usuário comum em ${unitLabel}.`,
+          nextAdmin ? 'success' : 'info'
+        );
+        return;
+      }
+
       const btn = event.target.closest('.admin-tenant-link-btn');
       if (!btn || btn.disabled) return;
 
@@ -8226,6 +8301,7 @@ document.addEventListener('DOMContentLoaded', () => {
         (item) => String(item.username || '').toLowerCase() === targetUser.toLowerCase()
       );
       const currentLinkedSnapshot = Array.isArray(profileObj?.linkedTenants) ? [...profileObj.linkedTenants] : undefined;
+      const currentAdminSnapshot = Array.isArray(profileObj?.adminTenants) ? [...profileObj.adminTenants] : undefined;
 
       btn.disabled = true;
       btn.style.opacity = '0.6';
@@ -8233,7 +8309,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const res = await setUserTenantLink(targetUser, targetSlug, nextLinked, {
         adminUser: currentUser,
-        currentLinked: currentLinkedSnapshot
+        currentLinked: currentLinkedSnapshot,
+        currentAdmin: currentAdminSnapshot
       });
       if (!res.success) {
         btn.disabled = false;
@@ -8245,6 +8322,10 @@ document.addEventListener('DOMContentLoaded', () => {
       lastAdminMutationAt = Date.now();
       if (profileObj) {
         profileObj.linkedTenants = res.linkedTenants;
+        if (Array.isArray(res.adminTenants)) {
+          profileObj.adminTenants = res.adminTenants;
+          profileObj.role = res.adminTenants.length > 0 ? 'admin' : 'user';
+        }
       }
       renderAdminBasesOverview();
       renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
@@ -8268,12 +8349,120 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function renderAdminCreateLoginControls() {
+    const targetsWrap = document.getElementById('admin-create-target-bases');
+    const createSubEl = document.getElementById('admin-create-sub');
+    const modalTitleEl = document.getElementById('admin-modal-title');
+    const isSuper = hasSuperAdminAccess(currentUser);
+    const activeTenantNow = getActiveTenant(currentUser);
+    const activeSlug = activeTenantNow?.slug;
+
+    if (modalTitleEl) {
+      modalTitleEl.innerHTML = isSuper
+        ? `<span>👑</span> Painel de Gestão da Locadora`
+        : `<span>🛡️</span> Gestão da Unidade — ${activeTenantNow?.name || 'Base'}`;
+    }
+
+    if (createSubEl) {
+      createSubEl.textContent = isSuper
+        ? 'Crie um novo login e selecione as bases iniciais (ou deixe sem base).'
+        : `Crie novos logins vinculados diretamente à ${activeTenantNow?.name || 'sua base'}.`;
+    }
+
+    if (!targetsWrap) return;
+    if (isSuper) {
+      const regionalUnits = Object.values(TENANT_UNITS).filter((u) => !u.requiresSuperAdmin);
+      targetsWrap.innerHTML = regionalUnits.map((u) => `
+        <label class="admin-create-target-chip">
+          <input type="checkbox" value="${u.slug}" name="admin-create-base-opt">
+          <span>${u.name.replace('DevCine ', '')}</span>
+        </label>
+      `).join('');
+    } else if (activeSlug && TENANT_UNITS[activeSlug]) {
+      targetsWrap.innerHTML = `<span class="admin-create-locked-pill">✓ ${TENANT_UNITS[activeSlug].name}</span>`;
+    } else {
+      targetsWrap.innerHTML = '';
+    }
+  }
+
+  const adminCreateLoginForm = document.getElementById('admin-create-login-form');
+  if (adminCreateLoginForm) {
+    adminCreateLoginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userEl = document.getElementById('admin-new-username');
+      const emailEl = document.getElementById('admin-new-email');
+      const passEl = document.getElementById('admin-new-password');
+      const submitBtn = document.getElementById('btn-admin-create-login');
+
+      const username = (userEl?.value || '').trim();
+      const email = (emailEl?.value || '').trim();
+      const password = passEl?.value || '';
+      if (!username || !email || password.length < 6) {
+        showToast('Preencha usuário, e-mail válido e senha com no mínimo 6 caracteres.', 'error');
+        return;
+      }
+
+      const isSuper = hasSuperAdminAccess(currentUser);
+      const activeSlug = getActiveTenant(currentUser)?.slug;
+      const targetSlugs = isSuper
+        ? Array.from(document.querySelectorAll('input[name="admin-create-base-opt"]:checked')).map((el) => el.value)
+        : (activeSlug ? [activeSlug] : []);
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Criando...';
+      }
+
+      const res = await registerManagedUserAccount({
+        username,
+        email,
+        password,
+        targetSlugs,
+        adminUser: currentUser
+      });
+
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Criar & Vincular';
+      }
+
+      if (!res.success) {
+        showToast(res.message || 'Erro ao criar login.', 'error');
+        return;
+      }
+
+      if (userEl) userEl.value = '';
+      if (emailEl) emailEl.value = '';
+      if (passEl) passEl.value = '';
+
+      showToast(
+        targetSlugs.length > 0
+          ? `Login ${res.user.username} criado e vinculado com sucesso!`
+          : `Login ${res.user.username} criado (sem bases vinculadas).`,
+        'success'
+      );
+
+      lastAdminMutationAt = Date.now();
+      const liveStats = await getLocadoraAdminStatsAsync();
+      renderLocadoraAdminStatsUI(liveStats);
+    });
+  }
+
   function renderAdminBasesOverview() {
     const overviewEl = document.getElementById('admin-bases-overview');
     if (!overviewEl) return;
 
-    const allUnits = Object.values(TENANT_UNITS);
-    const noBaseCount = cachedAdminProfiles.filter(
+    const isSuper = hasSuperAdminAccess(currentUser);
+    const activeSlug = getActiveTenant(currentUser)?.slug;
+    const managedUnits = isSuper
+      ? Object.values(TENANT_UNITS)
+      : Object.values(TENANT_UNITS).filter((u) => !u.requiresSuperAdmin && u.slug === activeSlug);
+
+    const visibleProfiles = isSuper
+      ? cachedAdminProfiles
+      : cachedAdminProfiles.filter((p) => p.role !== 'super_admin');
+
+    const noBaseCount = visibleProfiles.filter(
       (p) => p.role !== 'super_admin' && (!Array.isArray(p.linkedTenants) || p.linkedTenants.length === 0)
     ).length;
 
@@ -8281,12 +8470,12 @@ document.addEventListener('DOMContentLoaded', () => {
       {
         key: 'all',
         name: 'Todos os Perfis',
-        meta: `${cachedAdminProfiles.length} conta(s)`,
-        count: cachedAdminProfiles.length,
+        meta: `${visibleProfiles.length} conta(s)`,
+        count: visibleProfiles.length,
         isMatriz: false
       },
-      ...allUnits.map((u) => {
-        const count = cachedAdminProfiles.filter((p) =>
+      ...managedUnits.map((u) => {
+        const count = visibleProfiles.filter((p) =>
           u.isMatriz
             ? p.role === 'super_admin'
             : (p.role === 'super_admin' || (Array.isArray(p.linkedTenants) && p.linkedTenants.includes(u.slug)))
@@ -8299,14 +8488,18 @@ document.addEventListener('DOMContentLoaded', () => {
           isMatriz: Boolean(u.isMatriz)
         };
       }),
-      {
+      ...(isSuper ? [{
         key: 'none',
         name: 'Sem Vínculo',
         meta: 'aguardando',
         count: noBaseCount,
         isMatriz: false
-      }
+      }] : [])
     ];
+
+    if (!isSuper && activeAdminBaseFilter !== 'all' && activeAdminBaseFilter !== activeSlug) {
+      activeAdminBaseFilter = 'all';
+    }
 
     overviewEl.innerHTML = cards.map((c) => `
       <button type="button" class="admin-base-stat-card ${activeAdminBaseFilter === c.key ? 'active' : ''} ${c.isMatriz ? 'is-matriz' : ''}" data-admin-base-filter="${c.key}">
@@ -8331,8 +8524,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const listEl = document.getElementById('admin-profiles-list');
     if (!listEl) return;
 
+    const isSuper = hasSuperAdminAccess(currentUser);
+    const activeSlug = getActiveTenant(currentUser)?.slug;
     const q = query.trim().toLowerCase();
     const filtered = cachedAdminProfiles.filter((p) => {
+      if (!isSuper && p.role === 'super_admin') return false;
       const matchesSearch = !q || (
         (p.displayName || '').toLowerCase().includes(q) ||
         (p.username || '').toLowerCase().includes(q) ||
@@ -8354,7 +8550,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const regionalUnits = Object.values(TENANT_UNITS).filter((u) => !u.requiresSuperAdmin);
+    const manageableUnits = isSuper
+      ? Object.values(TENANT_UNITS).filter((u) => !u.requiresSuperAdmin)
+      : Object.values(TENANT_UNITS).filter((u) => !u.requiresSuperAdmin && u.slug === activeSlug && canManageTenantUsers(u.slug, currentUser));
 
     listEl.innerHTML = filtered.map((p) => {
       const initial = (p.displayName || p.username || 'U').replace(/^@/, '').charAt(0).toUpperCase();
@@ -8362,9 +8560,14 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `<img src="${p.avatarUrl}" alt="${p.displayName}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.16); flex-shrink: 0;">`
         : `<div style="width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #292524, #1c1917); color: #f5f5f4; font-weight: 800; font-size: 0.92rem; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.14); flex-shrink: 0;">${initial}</div>`;
 
+      const linkedList = Array.isArray(p.linkedTenants) ? p.linkedTenants : [];
+      const adminList = Array.isArray(p.adminTenants) ? p.adminTenants : [];
+
       const roleBadge = p.role === 'super_admin'
         ? `<span style="font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(251,191,36,0.15); color: #fbbf24; border: 1px solid rgba(251,191,36,0.34);">SUPER ADMIN</span>`
-        : `<span style="font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); color: #a8a29e;">USUÁRIO</span>`;
+        : (adminList.length > 0
+          ? `<span style="font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(251,191,36,0.12); color: #fde68a; border: 1px solid rgba(251,191,36,0.3);">ADMIN DA BASE</span>`
+          : `<span style="font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); color: #a8a29e;">USUÁRIO</span>`);
 
       const planBadge = p.planName
         ? `<span style="font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(52,211,153,0.3);">${p.planName}</span>`
@@ -8377,7 +8580,6 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `Carteira: R$ ${Number(p.walletBalance).toFixed(2).replace('.', ',')}`
         : '';
 
-      const linkedList = Array.isArray(p.linkedTenants) ? p.linkedTenants : [];
       const baseControlsHtml = p.role === 'super_admin'
         ? `<div class="admin-profile-bases-bar">
              <span style="font-size: 0.72rem; color: #fbbf24; font-weight: 700;">👑 Acesso irrestrito (DevCine Matriz + todas as regionais)</span>
@@ -8387,9 +8589,17 @@ document.addEventListener('DOMContentLoaded', () => {
                ${linkedList.length === 0 ? '🔒 Sem bases vinculadas' : `🔗 ${linkedList.length} base(s) liberada(s)`}
              </span>
              <div class="admin-base-toggles">
-               ${regionalUnits.map((u) => {
+               ${manageableUnits.map((u) => {
                  const isLinked = linkedList.includes(u.slug);
-                 return `<button type="button" class="admin-tenant-link-btn ${isLinked ? 'is-linked' : ''}" data-user="${p.username}" data-slug="${u.slug}" data-linked="${isLinked ? '1' : '0'}">${isLinked ? '✓ ' : '+ '}${u.name.replace('DevCine ', '')}</button>`;
+                 const isBaseAdm = adminList.includes(u.slug);
+                 const shortName = u.name.replace('DevCine ', '');
+                 if (isSuper) {
+                   return `<div class="admin-base-pair">
+                     <button type="button" class="admin-tenant-link-btn ${isLinked ? 'is-linked' : ''}" data-user="${p.username}" data-slug="${u.slug}" data-linked="${isLinked ? '1' : '0'}">${isLinked ? '✓ ' : '+ '}${shortName}</button>
+                     <button type="button" class="admin-base-crown-btn ${isBaseAdm ? 'is-base-admin' : ''}" data-user="${p.username}" data-slug="${u.slug}" data-base-admin="${isBaseAdm ? '1' : '0'}" title="${isBaseAdm ? `Remover Admin de ${u.name}` : `Tornar Admin da base ${u.name}`}">👑${isBaseAdm ? ' Admin' : ''}</button>
+                   </div>`;
+                 }
+                 return `<button type="button" class="admin-tenant-link-btn ${isLinked ? 'is-linked' : ''}" data-user="${p.username}" data-slug="${u.slug}" data-linked="${isLinked ? '1' : '0'}">${isLinked ? '✓ ' : '+ '}${shortName}</button>`;
                }).join('')}
              </div>
            </div>`;
@@ -8517,11 +8727,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function openLocadoraAdminModal() {
-    if (!hasSuperAdminAccess(currentUser)) {
-      showToast('Acesso restrito ao Super Administrador!', 'error');
+    const activeSlug = getActiveTenant(currentUser)?.slug;
+    if (!hasSuperAdminAccess(currentUser) && !hasBaseAdminAccess(activeSlug, currentUser)) {
+      showToast('Acesso restrito ao Super Administrador ou Admin desta base!', 'error');
       return;
     }
 
+    renderAdminCreateLoginControls();
     // Exibe snapshot local imediatamente e sincroniza dados reais de todos os perfis no MySQL
     const openStartedAt = Date.now();
     renderLocadoraAdminStatsUI(getLocadoraAdminStats());
@@ -8530,11 +8742,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const liveStats = await getLocadoraAdminStatsAsync();
     if (lastAdminMutationAt > openStartedAt && Array.isArray(liveStats.profiles)) {
       const localEditedMap = new Map(
-        cachedAdminProfiles.map((p) => [String(p.username || '').toLowerCase(), p.linkedTenants])
+        cachedAdminProfiles.map((p) => [String(p.username || '').toLowerCase(), { linked: p.linkedTenants, admin: p.adminTenants, role: p.role }])
       );
       liveStats.profiles = liveStats.profiles.map((p) => {
         const key = String(p.username || '').toLowerCase();
-        return localEditedMap.has(key) ? { ...p, linkedTenants: localEditedMap.get(key) } : p;
+        const edited = localEditedMap.get(key);
+        return edited
+          ? { ...p, linkedTenants: edited.linked, adminTenants: edited.admin, role: edited.role }
+          : p;
       });
     }
     renderLocadoraAdminStatsUI(liveStats);

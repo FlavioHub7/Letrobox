@@ -2,7 +2,7 @@
  * LEXCINE - Core Application Logic
  * Automatic Cinematic Wallpaper Slideshow, Registration with Phone SMS Verification
  */
-import { isSuperAdmin, validateSuperAdminPassword, registerUserAccount, verifyUserAuthentication } from './db.js';
+import { isSuperAdmin, validateSuperAdminPassword, registerUserAccount, verifyUserAuthenticationAsync } from './db.js';
 import { RECOMMENDER_MOVIES, MOOD_KEYS } from './recommender-movies.js';
 
 
@@ -987,7 +987,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (loginForm) {
-    loginForm.addEventListener('submit', (e) => {
+    loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       clearAllErrors();
 
@@ -1005,17 +1005,19 @@ document.addEventListener('DOMContentLoaded', () => {
         hasError = true;
       }
 
-      const authResult = verifyUserAuthentication(user, pass);
-      if (!authResult.success) {
-        showError(passwordError, authResult.message);
-        hasError = true;
-      }
-
       if (hasError) return;
 
       submitLoginBtn.disabled = true;
       const originalText = submitLoginBtn.querySelector('.btn-text-content').textContent;
       submitLoginBtn.querySelector('.btn-text-content').textContent = 'Conectando ao DevCine...';
+
+      const authResult = await verifyUserAuthenticationAsync(user, pass);
+      if (!authResult.success) {
+        submitLoginBtn.disabled = false;
+        submitLoginBtn.querySelector('.btn-text-content').textContent = originalText;
+        showError(passwordError, authResult.message);
+        return;
+      }
 
       setTimeout(() => {
         submitLoginBtn.disabled = false;

@@ -2,6 +2,7 @@ import {
   TENANT_UNITS,
   getCurrentSessionUser,
   hasSuperAdminAccess,
+  hasBaseAdminAccess,
   canAccessTenant,
   getActiveTenant,
   setActiveTenant,
@@ -1137,6 +1138,7 @@ export async function mount() {
     basesGrid.innerHTML = branchUnits.map((u) => {
       const vis = UNIT_VISUALS[u.slug] || UNIT_VISUALS['devcine-iraja'];
       const isCurrent = currentActive.slug === u.slug;
+      const isUnitAdmin = !isSuper && hasBaseAdminAccess(u.slug, sessionUser);
       return `
         <article class="base-card" data-slug="${u.slug}">
           <div class="base-card-top">
@@ -1149,6 +1151,7 @@ export async function mount() {
                     <span class="base-status-dot"></span>
                     Online
                   </span>
+                  ${isUnitAdmin ? '<span class="base-admin-pill">ADMIN DA BASE</span>' : ''}
                 </div>
               </div>
             </div>
