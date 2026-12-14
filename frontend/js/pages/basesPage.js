@@ -873,8 +873,24 @@ export async function mount() {
 
   let isSuper = hasSuperAdminAccess(sessionUser);
   let currentActive = getActiveTenant(sessionUser);
+  let accessibleUnits = Object.values(TENANT_UNITS).filter((u) => canAccessTenant(u.slug, sessionUser));
 
   const subtitleEl = document.getElementById('bases-subtitle');
+  const userAvatarEl = document.getElementById('bases-user-avatar');
+  const userNameEl = document.getElementById('bases-user-name');
+  const sectionsStack = document.getElementById('bases-sections-stack');
+  const matrizContainer = document.getElementById('bases-matriz-container');
+  const branchesHeading = document.getElementById('bases-branches-heading');
+  const basesGrid = document.getElementById('bases-cards-grid');
+  const atalhosGrid = document.getElementById('atalhos-cards-grid');
+  const searchInput = document.getElementById('bases-search-input');
+  const searchWrap = document.getElementById('bases-search-wrap');
+  const countBadge = document.getElementById('bases-count-badge');
+  const footerNote = document.getElementById('bases-footer-note');
+  const toastPill = document.getElementById('bases-toast-pill');
+  const toastText = document.getElementById('bases-toast-text');
+  const toastClose = document.getElementById('bases-toast-close');
+
   function syncSubtitle() {
     if (!subtitleEl) return;
     if (isSuper) {
@@ -887,15 +903,11 @@ export async function mount() {
   }
   syncSubtitle();
 
-  const userAvatarEl = document.getElementById('bases-user-avatar');
-  const userNameEl = document.getElementById('bases-user-name');
   const cleanHandle = String(sessionUser.username || '').replace(/^@/, '');
   if (userNameEl) userNameEl.textContent = sessionUser.displayName || `@${cleanHandle}`;
   if (userAvatarEl) {
     userAvatarEl.textContent = (cleanHandle.charAt(0) || 'U').toUpperCase();
   }
-
-  let accessibleUnits = Object.values(TENANT_UNITS).filter((u) => canAccessTenant(u.slug, sessionUser));
 
   function refreshAccessibleState() {
     isSuper = hasSuperAdminAccess(sessionUser);
@@ -998,20 +1010,6 @@ export async function mount() {
       window.location.hash = '#/login';
     });
   }
-
-  const sectionsStack = document.getElementById('bases-sections-stack');
-  const matrizContainer = document.getElementById('bases-matriz-container');
-  const branchesHeading = document.getElementById('bases-branches-heading');
-  const basesGrid = document.getElementById('bases-cards-grid');
-  const atalhosGrid = document.getElementById('atalhos-cards-grid');
-  const searchInput = document.getElementById('bases-search-input');
-  const searchWrap = document.getElementById('bases-search-wrap');
-  const countBadge = document.getElementById('bases-count-badge');
-  const footerNote = document.getElementById('bases-footer-note');
-
-  const toastPill = document.getElementById('bases-toast-pill');
-  const toastText = document.getElementById('bases-toast-text');
-  const toastClose = document.getElementById('bases-toast-close');
 
   if (countBadge) countBadge.textContent = accessibleUnits.length;
   if (toastPill && toastText) {
