@@ -954,6 +954,19 @@ export async function mount() {
   window.addEventListener('focus', handleTabFocusRefresh);
   document.addEventListener('visibilitychange', handleTabFocusRefresh);
 
+  const pollTimer = setInterval(() => {
+    if (window.location.hash !== '#/bases') {
+      clearInterval(pollTimer);
+      return;
+    }
+    if (document.hidden || isSuper || accessibleUnits.length > 0) return;
+    fetchUserAllowedTenants(sessionUser).then((slugs) => {
+      if (Array.isArray(slugs) && slugs.length > 0) {
+        refreshAccessibleState();
+      }
+    }).catch(() => {});
+  }, 5500);
+
   const userPill = document.getElementById('bases-user-pill');
   const userMenu = document.getElementById('bases-user-menu');
   const btnMenuPerfil = document.getElementById('bases-menu-perfil');
@@ -1099,8 +1112,22 @@ export async function mount() {
           <span style="color: #a8a29e; font-size: 0.88rem; display: inline-block; max-width: 480px;">
             Contas recém-criadas não possuem unidades ativas. Peça ao Super Admin para vincular <strong>@${cleanHandle}</strong> a uma unidade no Painel Admin.
           </span>
+          <div style="margin-top: 1.2rem;">
+            <button type="button" id="btn-bases-recheck" class="base-btn-enter" style="display: inline-flex; margin: 0 auto;">
+              <span>↻ Verificar liberação agora</span>
+            </button>
+          </div>
         </div>
       `;
+      const recheckBtn = document.getElementById('btn-bases-recheck');
+      if (recheckBtn) {
+        recheckBtn.addEventListener('click', async () => {
+          recheckBtn.disabled = true;
+          recheckBtn.style.opacity = '0.6';
+          await fetchUserAllowedTenants(sessionUser).catch(() => {});
+          refreshAccessibleState();
+        });
+      }
       return;
     }
 

@@ -8207,6 +8207,66 @@ document.addEventListener('DOMContentLoaded', () => {
 
   let cachedAdminProfiles = [];
   let activeAdminBaseFilter = 'all';
+  let lastAdminMutationAt = 0;
+  const adminProfilesListEl = document.getElementById('admin-profiles-list');
+  const adminProfilesSearchInput = document.getElementById('admin-profiles-search');
+
+  if (adminProfilesListEl) {
+    adminProfilesListEl.addEventListener('click', async (event) => {
+      const btn = event.target.closest('.admin-tenant-link-btn');
+      if (!btn || btn.disabled) return;
+
+      const targetUser = btn.getAttribute('data-user');
+      const targetSlug = btn.getAttribute('data-slug');
+      const currentlyLinked = btn.getAttribute('data-linked') === '1';
+      const nextLinked = !currentlyLinked;
+      if (!targetUser || !targetSlug) return;
+
+      const profileObj = cachedAdminProfiles.find(
+        (item) => String(item.username || '').toLowerCase() === targetUser.toLowerCase()
+      );
+      const currentLinkedSnapshot = Array.isArray(profileObj?.linkedTenants) ? [...profileObj.linkedTenants] : undefined;
+
+      btn.disabled = true;
+      btn.style.opacity = '0.6';
+      lastAdminMutationAt = Date.now();
+
+      const res = await setUserTenantLink(targetUser, targetSlug, nextLinked, {
+        adminUser: currentUser,
+        currentLinked: currentLinkedSnapshot
+      });
+      if (!res.success) {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        showToast(res.message || 'Não foi possível atualizar vínculo.', 'error');
+        return;
+      }
+
+      lastAdminMutationAt = Date.now();
+      if (profileObj) {
+        profileObj.linkedTenants = res.linkedTenants;
+      }
+      renderAdminBasesOverview();
+      renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+
+      const syncBanner = document.getElementById('admin-api-sync-banner');
+      if (syncBanner) {
+        syncBanner.classList.toggle('hidden', Boolean(res.cloudSynced));
+      }
+
+      const unitLabel = TENANT_UNITS[targetSlug]?.name || targetSlug;
+      if (!res.cloudSynced) {
+        showToast('Sem conexão com a API: alteração salva só localmente neste navegador.', 'error');
+      } else {
+        showToast(
+          nextLinked
+            ? `${targetUser} vinculada à ${unitLabel} com sucesso!`
+            : `${targetUser} desvinculada de ${unitLabel}.`,
+          nextLinked ? 'success' : 'info'
+        );
+      }
+    });
+  }
 
   function renderAdminBasesOverview() {
     const overviewEl = document.getElementById('admin-bases-overview');
@@ -8360,49 +8420,6 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       `;
     }).join('');
-
-    listEl.querySelectorAll('.admin-tenant-link-btn').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const targetUser = btn.getAttribute('data-user');
-        const targetSlug = btn.getAttribute('data-slug');
-        const currentlyLinked = btn.getAttribute('data-linked') === '1';
-        const nextLinked = !currentlyLinked;
-        btn.disabled = true;
-        btn.style.opacity = '0.6';
-
-        const res = await setUserTenantLink(targetUser, targetSlug, nextLinked);
-        if (!res.success) {
-          btn.disabled = false;
-          btn.style.opacity = '1';
-          showToast(res.message || 'Não foi possível atualizar vínculo.', 'error');
-          return;
-        }
-
-        const profileObj = cachedAdminProfiles.find((item) => item.username.toLowerCase() === targetUser.toLowerCase());
-        if (profileObj) {
-          profileObj.linkedTenants = res.linkedTenants;
-        }
-        renderAdminBasesOverview();
-        renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
-
-        const syncBanner = document.getElementById('admin-api-sync-banner');
-        if (syncBanner) {
-          syncBanner.classList.toggle('hidden', Boolean(res.cloudSynced));
-        }
-
-        const unitLabel = TENANT_UNITS[targetSlug]?.name || targetSlug;
-        if (!res.cloudSynced) {
-          showToast(`Sem conexão com a API: alteração salva só localmente neste navegador.`, 'error');
-        } else {
-          showToast(
-            nextLinked
-              ? `${targetUser} vinculada à ${unitLabel} com sucesso!`
-              : `${targetUser} desvinculada de ${unitLabel}.`,
-            nextLinked ? 'success' : 'info'
-          );
-        }
-      });
-    });
   }
 
   const adminRefreshStatsBtn = document.getElementById('btn-admin-refresh-stats');
@@ -8418,7 +8435,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  const adminProfilesSearchInput = document.getElementById('admin-profiles-search');
   if (adminProfilesSearchInput) {
     adminProfilesSearchInput.addEventListener('input', (e) => {
       renderAdminProfilesList(e.target.value);
@@ -8507,10 +8523,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Exibe snapshot local imediatamente e sincroniza dados reais de todos os perfis no MySQL
+    const openStartedAt = Date.now();
     renderLocadoraAdminStatsUI(getLocadoraAdminStats());
     if (locadoraAdminModalBackdrop) locadoraAdminModalBackdrop.classList.remove('hidden');
 
     const liveStats = await getLocadoraAdminStatsAsync();
+    if (lastAdminMutationAt > openStartedAt && Array.isArray(liveStats.profiles)) {
+      const localEditedMap = new Map(
+        cachedAdminProfiles.map((p) => [String(p.username || '').toLowerCase(), p.linkedTenants])
+      );
+      liveStats.profiles = liveStats.profiles.map((p) => {
+        const key = String(p.username || '').toLowerCase();
+        return localEditedMap.has(key) ? { ...p, linkedTenants: localEditedMap.get(key) } : p;
+      });
+    }
     renderLocadoraAdminStatsUI(liveStats);
   }
 
