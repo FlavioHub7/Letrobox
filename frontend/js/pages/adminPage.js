@@ -1289,6 +1289,107 @@ export const template = `
       color: #fde68a;
     }
 
+    /* Financeiro por Base */
+    .sa-finance-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .sa-finance-base-card {
+      text-align: left;
+      padding: 1rem 1.1rem;
+      border-radius: 14px;
+      background: linear-gradient(155deg, rgba(28, 26, 24, 0.88), rgba(17, 16, 15, 0.95));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.16s ease;
+    }
+
+    .sa-finance-base-card:hover {
+      border-color: rgba(255, 255, 255, 0.18);
+      transform: translateY(-2px);
+    }
+
+    .sa-finance-base-card.active {
+      border-color: rgba(16, 185, 129, 0.48);
+      background: linear-gradient(155deg, rgba(16, 185, 129, 0.1), rgba(18, 17, 16, 0.96));
+    }
+
+    .sa-finance-base-card.is-matriz.active {
+      border-color: rgba(251, 191, 36, 0.48);
+      background: linear-gradient(155deg, rgba(251, 191, 36, 0.1), rgba(18, 17, 16, 0.96));
+    }
+
+    .sa-finance-val {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.42rem;
+      font-weight: 800;
+      color: #34d399;
+      line-height: 1.1;
+    }
+
+    .sa-finance-breakdown {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      font-size: 0.7rem;
+      color: #a8a29e;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .sa-finance-last {
+      font-size: 0.72rem;
+      color: #d6d3d1;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      line-height: 1.38;
+    }
+
+    .sa-finance-row {
+      display: grid;
+      grid-template-columns: 138px 135px minmax(120px, 1fr) 120px 100px;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.72rem 0.9rem;
+      border-radius: 12px;
+      background: rgba(24, 22, 21, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.065);
+      font-size: 0.8rem;
+    }
+
+    .sa-finance-table-head {
+      display: grid;
+      grid-template-columns: 138px 135px minmax(120px, 1fr) 120px 100px;
+      gap: 0.75rem;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #78716c;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      margin-bottom: 6px;
+    }
+
+    @media (max-width: 900px) {
+      .sa-finance-table-head {
+        display: none;
+      }
+      .sa-finance-row {
+        grid-template-columns: 1fr;
+        gap: 0.4rem;
+      }
+    }
+
     .sa-life-btn.is-reactivate {
       background: rgba(16, 185, 129, 0.14);
       border-color: rgba(52, 211, 153, 0.32);
@@ -1466,6 +1567,10 @@ export const template = `
             <button type="button" class="sa-nav-btn" data-sa-view="commercial" data-search-terms="comercial faturamento receita locacoes planos reembolsos">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
               <span class="sa-nav-item-text">Receita &amp; Locações</span>
+            </button>
+            <button type="button" class="sa-nav-btn" data-sa-view="finance" data-search-terms="financeiro pagamentos bases pix cartao recargas extrato">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+              <span class="sa-nav-item-text">Financeiro por Base</span>
             </button>
             <button type="button" class="sa-nav-btn" data-sa-view="analytics" data-search-terms="ranking filmes alugados logs historico">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
@@ -1749,6 +1854,47 @@ export const template = `
           </div>
         </div>
       </section>
+
+      <!-- Seção: Financeiro por Base (Pagamentos efetuados por unidade) -->
+      <section class="sa-panel hidden" id="admin-section-finance">
+        <div class="sa-accounts-head">
+          <div class="sa-accounts-title-group">
+            <div class="sa-accounts-title-row">
+              <h4 class="admin-section-title" style="margin: 0;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+                <span>Financeiro &amp; Pagamentos por Base</span>
+              </h4>
+              <span class="sa-accounts-badge-count" id="sa-finance-total-chip">0 pagamentos</span>
+            </div>
+            <p class="admin-section-sub" style="margin: 0;">Veja exatamente quando cada base efetuou pagamentos (Pix, Cartão, Assinaturas e Locações).</p>
+          </div>
+          <div class="sa-accounts-search-wrap">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="search" id="admin-finance-search" class="sa-accounts-search-input" placeholder="Buscar por @usuário, base ou método..." autocomplete="off">
+          </div>
+        </div>
+
+        <div class="sa-finance-grid" id="admin-finance-bases-grid"></div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
+          <div id="admin-finance-type-filters" class="sa-quick-filters" style="margin-bottom: 0;">
+            <button type="button" class="sa-quick-pill active" data-fin-type="all">Todos</button>
+            <button type="button" class="sa-quick-pill" data-fin-type="recharge">Recargas Pix/Cartão</button>
+            <button type="button" class="sa-quick-pill" data-fin-type="subscription">Assinaturas</button>
+            <button type="button" class="sa-quick-pill" data-fin-type="rental">Aluguéis</button>
+          </div>
+          <button type="button" id="admin-finance-clear-base" class="sa-quick-pill hidden">Mostrar todas as bases ×</button>
+        </div>
+
+        <div class="sa-finance-table-head">
+          <span>Data &amp; Hora</span>
+          <span>Base</span>
+          <span>Pagamento / Usuário</span>
+          <span>Método</span>
+          <span style="text-align: right;">Valor</span>
+        </div>
+        <div id="admin-finance-payments-list" class="sa-page-profiles-list"></div>
+      </section>
     </main>
   </div>
 
@@ -1923,6 +2069,7 @@ export async function mount() {
   const sectionCreate = document.getElementById('admin-section-create');
   const sectionAccounts = document.getElementById('admin-section-accounts');
   const sectionAnalytics = document.getElementById('admin-section-analytics');
+  const sectionFinance = document.getElementById('admin-section-finance');
 
   function setActiveSidebarView(view) {
     const safeView = (!isSuper && !['accounts', 'create', 'base-home'].includes(view)) ? 'base-home' : view;
@@ -1945,6 +2092,7 @@ export async function mount() {
     if (sectionCreate) sectionCreate.classList.toggle('hidden', !isBaseHome && safeView !== 'create');
     if (sectionAccounts) sectionAccounts.classList.toggle('hidden', !isBaseHome && safeView !== 'accounts' && (!isSuper || safeView !== 'pending'));
     if (sectionAnalytics) sectionAnalytics.classList.toggle('hidden', !isSuper || (safeView !== 'commercial' && safeView !== 'analytics'));
+    if (sectionFinance) sectionFinance.classList.toggle('hidden', !isSuper || safeView !== 'finance');
   }
 
   if (!isSuper) {
@@ -2369,6 +2517,151 @@ export async function mount() {
     }).join('');
   }
 
+  let cachedPaymentsLog = [];
+  let cachedBaseFinanceSummary = [];
+  let activeFinanceBaseFilter = 'all';
+  let activeFinanceTypeFilter = 'all';
+  const adminFinanceSearchInput = document.getElementById('admin-finance-search');
+
+  function renderFinanceSection() {
+    if (!isSuper) return;
+    const fmtBRL = (val) => `R$ ${(Number(val) || 0).toFixed(2).replace('.', ',')}`;
+    const fmtDateTime = (iso) => {
+      if (!iso) return 'Data indisponível';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return 'Data indisponível';
+      return `${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    };
+
+    const gridEl = document.getElementById('admin-finance-bases-grid');
+    const clearBaseBtn = document.getElementById('admin-finance-clear-base');
+    if (clearBaseBtn) {
+      clearBaseBtn.classList.toggle('hidden', activeFinanceBaseFilter === 'all');
+    }
+
+    if (gridEl) {
+      gridEl.innerHTML = cachedBaseFinanceSummary.map((b) => {
+        const isActive = activeFinanceBaseFilter === b.slug;
+        const color = DONUT_PALETTE[b.slug] || '#a8a29e';
+        const lastInfo = b.lastPaymentAt
+          ? `<strong>Último pagamento:</strong> ${fmtDateTime(b.lastPaymentAt)}<br>${b.lastPaymentUser} • ${fmtBRL(b.lastPaymentAmount)} (${b.lastPaymentMethod || 'Pix'})`
+          : 'Nenhum pagamento registrado ainda nesta base.';
+        return `
+          <button type="button" class="sa-finance-base-card ${isActive ? 'active' : ''} ${b.isMatriz ? 'is-matriz' : ''}" data-fin-base="${b.slug}">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;">
+              <span style="display: inline-flex; align-items: center; gap: 7px; font-weight: 700; color: #fafaf9; font-size: 0.9rem;">
+                <span style="width: 9px; height: 9px; border-radius: 50%; background: ${color};"></span>
+                <span>${b.name}</span>
+              </span>
+              <span style="font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); color: #d6d3d1;">${b.paymentsCount} pgto(s)</span>
+            </div>
+            <div>
+              <span style="display: block; font-size: 0.68rem; color: #78716c; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700;">Entradas (Pix / Cartão / Planos)</span>
+              <span class="sa-finance-val">${fmtBRL(b.totalCashIn)}</span>
+            </div>
+            <div class="sa-finance-breakdown">
+              <div><span style="display:block;color:#78716c;">Recargas</span><strong style="color:#e7e5e4;">${fmtBRL(b.rechargesTotal)}</strong></div>
+              <div><span style="display:block;color:#78716c;">Planos</span><strong style="color:#fbbf24;">${fmtBRL(b.subscriptionsTotal)}</strong></div>
+              <div><span style="display:block;color:#78716c;">Aluguéis</span><strong style="color:#6ee7b7;">${fmtBRL(b.rentalsTotal)}</strong></div>
+            </div>
+            <div class="sa-finance-last">${lastInfo}</div>
+          </button>
+        `;
+      }).join('');
+
+      gridEl.querySelectorAll('[data-fin-base]').forEach((cardBtn) => {
+        cardBtn.addEventListener('click', () => {
+          const picked = cardBtn.getAttribute('data-fin-base') || 'all';
+          activeFinanceBaseFilter = activeFinanceBaseFilter === picked ? 'all' : picked;
+          renderFinanceSection();
+        });
+      });
+    }
+
+    const q = (adminFinanceSearchInput?.value || '').trim().toLowerCase();
+    const filtered = cachedPaymentsLog.filter((p) => {
+      if (activeFinanceBaseFilter !== 'all' && p.tenantSlug !== activeFinanceBaseFilter) return false;
+      if (activeFinanceTypeFilter !== 'all' && p.category !== activeFinanceTypeFilter) return false;
+      if (!q) return true;
+      return (
+        (p.userHandle || '').toLowerCase().includes(q) ||
+        (p.tenantName || '').toLowerCase().includes(q) ||
+        (p.method || '').toLowerCase().includes(q) ||
+        (p.description || '').toLowerCase().includes(q)
+      );
+    });
+
+    const totalChip = document.getElementById('sa-finance-total-chip');
+    if (totalChip) {
+      totalChip.textContent = `${filtered.length} ${filtered.length === 1 ? 'pagamento' : 'pagamentos'}`;
+    }
+
+    const listEl = document.getElementById('admin-finance-payments-list');
+    if (!listEl) return;
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div style="color: #a8a29e; font-size: 0.85rem; padding: 18px 8px; text-align: center;">Nenhum pagamento encontrado para os filtros selecionados.</div>`;
+      return;
+    }
+
+    const catMap = {
+      recharge: { label: 'Recarga', cls: 'background: rgba(16,185,129,0.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.28);' },
+      subscription: { label: 'Plano Pass', cls: 'background: rgba(251,191,36,0.14); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3);' },
+      rental: { label: 'Locação', cls: 'background: rgba(56,189,248,0.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.28);' },
+      refund: { label: 'Reembolso', cls: 'background: rgba(239,68,68,0.14); color: #fca5a5; border: 1px solid rgba(248,113,113,0.28);' },
+      payment: { label: 'Pagamento', cls: 'background: rgba(255,255,255,0.08); color: #d6d3d1; border: 1px solid rgba(255,255,255,0.14);' }
+    };
+
+    listEl.innerHTML = filtered.map((p) => {
+      const cat = catMap[p.category] || catMap.payment;
+      const baseColor = DONUT_PALETTE[p.tenantSlug] || '#a8a29e';
+      const valColor = p.category === 'refund' ? '#fca5a5' : (p.isExternalCashIn ? '#34d399' : '#fafaf9');
+      const valPrefix = p.category === 'refund' ? '- ' : (p.isExternalCashIn ? '+ ' : '');
+      return `
+        <div class="sa-finance-row">
+          <div style="color: #d6d3d1; font-size: 0.76rem; font-variant-numeric: tabular-nums;">${fmtDateTime(p.date)}</div>
+          <div>
+            <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); color: #fafaf9;">
+              <span style="width: 7px; height: 7px; border-radius: 50%; background: ${baseColor};"></span>
+              <span>${p.tenantName.replace('DevCine ', '')}</span>
+            </span>
+          </div>
+          <div style="min-width: 0;">
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <strong style="color: #fafaf9;">${p.userHandle}</strong>
+              <span style="font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; ${cat.cls}">${cat.label}</span>
+            </div>
+            <div style="color: #78716c; font-size: 0.72rem; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${p.description}</div>
+          </div>
+          <div style="color: #a8a29e; font-size: 0.75rem; font-weight: 600;">${p.method}</div>
+          <div style="text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; color: ${valColor};">${valPrefix}${fmtBRL(p.amount)}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  document.querySelectorAll('[data-fin-type]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeFinanceTypeFilter = btn.getAttribute('data-fin-type') || 'all';
+      document.querySelectorAll('[data-fin-type]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderFinanceSection();
+    });
+  });
+
+  const clearFinBaseBtn = document.getElementById('admin-finance-clear-base');
+  if (clearFinBaseBtn) {
+    clearFinBaseBtn.addEventListener('click', () => {
+      activeFinanceBaseFilter = 'all';
+      renderFinanceSection();
+    });
+  }
+
+  if (adminFinanceSearchInput) {
+    adminFinanceSearchInput.addEventListener('input', () => {
+      renderFinanceSection();
+    });
+  }
+
   function renderAdminStatsUI(stats) {
     const fmtBRL = (val) => `R$ ${(Number(val) || 0).toFixed(2).replace('.', ',')}`;
     const el = (id) => document.getElementById(id);
@@ -2398,6 +2691,12 @@ export async function mount() {
       cachedAdminProfiles = stats.profiles;
       renderAdminBasesOverview();
       renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+    }
+
+    if (isSuper) {
+      cachedPaymentsLog = Array.isArray(stats.paymentsLog) ? stats.paymentsLog : [];
+      cachedBaseFinanceSummary = Array.isArray(stats.baseFinanceSummary) ? stats.baseFinanceSummary : [];
+      renderFinanceSection();
     }
 
     const topList = el('admin-top-movies-list');

@@ -2052,6 +2052,146 @@ export function getUserWallet(username) {
   return wallet;
 }
 
+function resolvePaymentTenantContext(username = '') {
+  try {
+    const active = getActiveTenant(getCurrentSessionUser());
+    if (active && !active.noAccess && TENANT_UNITS[active.slug]) {
+      return { slug: active.slug, name: active.name };
+    }
+  } catch (_) {}
+  const clean = getCleanHandleLocal(username);
+  const map = getLocalUserTenantsMap();
+  const userSlugs = clean && Array.isArray(map[clean])
+    ? map[clean].filter((s) => Boolean(TENANT_UNITS[s]))
+    : [];
+  if (userSlugs.length > 0 && TENANT_UNITS[userSlugs[0]]) {
+    return { slug: userSlugs[0], name: TENANT_UNITS[userSlugs[0]].name };
+  }
+  if (isSuperAdmin(username)) {
+    return { slug: 'devcine', name: TENANT_UNITS.devcine.name };
+  }
+  return { slug: 'devcine', name: TENANT_UNITS.devcine?.name || 'DevCine' };
+}
+
+function normalizePaymentLogEntry(tx, username, linkedSlugs = []) {
+  if (!tx || typeof tx !== 'object') return null;
+  if (tx.type === 'tenant_acl' || tx.type === 'user_auth') return null;
+  const clean = getCleanHandle(username);
+  if (!clean || clean.startsWith('__acl_') || clean.startsWith('__auth_')) return null;
+
+  const desc = String(tx.description || '');
+  let category = 'payment';
+  if (desc.toLowerCase().includes('reembolso') || String(tx.id || '').startsWith('tx_ref_')) {
+    category = 'refund';
+  } else if (tx.type === 'credit' || desc.toLowerCase().includes('recarga') || String(tx.id || '').startsWith('tx_rec_')) {
+    category = 'recharge';
+  } else if (desc.toLowerCase().includes('assinatura') || String(tx.id || '').startsWith('tx_sub_')) {
+    category = 'subscription';
+  } else if (desc.toLowerCase().includes('aluguel') || desc.toLowerCase().includes('locação')) {
+    category = 'rental';
+  }
+
+  let tenantSlug = tx.tenantSlug && TENANT_UNITS[tx.tenantSlug] ? tx.tenantSlug : null;
+  if (!tenantSlug) {
+    if (isSuperAdmin(clean)) {
+      tenantSlug = 'devcine';
+    } else if (Array.isArray(linkedSlugs)) {
+      const regional = linkedSlugs.find((s) => TENANT_UNITS[s] && !TENANT_UNITS[s].requiresSuperAdmin);
+      if (regional) tenantSlug = regional;
+    }
+  }
+  const unit = tenantSlug ? TENANT_UNITS[tenantSlug] : null;
+
+  let method = tx.method || '';
+  if (!method) {
+    const parenMatch = desc.match(/\(([^)]+)\)\s*$/);
+    if (parenMatch) method = parenMatch[1].trim();
+    else if (category === 'rental') method = 'Carteira';
+    else if (category === 'subscription') method = 'Carteira';
+    else method = 'Pix / Carteira';
+  }
+
+  const paidWithWallet = method.toLowerCase() === 'carteira';
+  const amount = Math.abs(Number(tx.amount) || 0);
+  if (amount <= 0) return null;
+
+  return {
+    id: tx.id || `tx_${clean}_${tx.date || Date.now()}`,
+    username: clean,
+    userHandle: `@${clean}`,
+    type: tx.type || (category === 'recharge' || category === 'refund' ? 'credit' : 'debit'),
+    category,
+    amount,
+    description: desc || 'Movimentação financeira',
+    method,
+    isExternalCashIn: category === 'recharge' || (category === 'subscription' && !paidWithWallet),
+    tenantSlug: tenantSlug || 'sem-vinculo',
+    tenantName: tx.tenantName || unit?.name || 'Sem base vinculada',
+    date: tx.date || tx.createdAt || null
+  };
+}
+
+function buildBaseFinanceSummary(paymentsLog = []) {
+  const summaryMap = {};
+  Object.values(TENANT_UNITS).forEach((u) => {
+    summaryMap[u.slug] = {
+      slug: u.slug,
+      name: u.name,
+      dbName: u.dbName,
+      subtitle: u.subtitle,
+      isMatriz: Boolean(u.isMatriz),
+      totalCashIn: 0,
+      rechargesTotal: 0,
+      subscriptionsTotal: 0,
+      rentalsTotal: 0,
+      refundsTotal: 0,
+      paymentsCount: 0,
+      lastPaymentAt: null,
+      lastPaymentAmount: 0,
+      lastPaymentUser: '',
+      lastPaymentMethod: '',
+      lastPaymentDesc: ''
+    };
+  });
+
+  const sorted = [...paymentsLog].sort(
+    (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
+  );
+
+  sorted.forEach((p) => {
+    const bucket = summaryMap[p.tenantSlug];
+    if (!bucket) return;
+
+    if (p.category === 'refund') {
+      bucket.refundsTotal = Math.round((bucket.refundsTotal + p.amount) * 100) / 100;
+      return;
+    }
+
+    bucket.paymentsCount += 1;
+    if (p.category === 'recharge') {
+      bucket.rechargesTotal = Math.round((bucket.rechargesTotal + p.amount) * 100) / 100;
+    } else if (p.category === 'subscription') {
+      bucket.subscriptionsTotal = Math.round((bucket.subscriptionsTotal + p.amount) * 100) / 100;
+    } else if (p.category === 'rental') {
+      bucket.rentalsTotal = Math.round((bucket.rentalsTotal + p.amount) * 100) / 100;
+    }
+
+    if (p.isExternalCashIn) {
+      bucket.totalCashIn = Math.round((bucket.totalCashIn + p.amount) * 100) / 100;
+    }
+
+    if (!bucket.lastPaymentAt && p.date) {
+      bucket.lastPaymentAt = p.date;
+      bucket.lastPaymentAmount = p.amount;
+      bucket.lastPaymentUser = p.userHandle;
+      bucket.lastPaymentMethod = p.method;
+      bucket.lastPaymentDesc = p.description;
+    }
+  });
+
+  return Object.values(summaryMap);
+}
+
 /**
  * Adiciona saldo à carteira do usuário (Recarga)
  */
@@ -2060,6 +2200,7 @@ export function addWalletBalance(username, amount, method = 'Pix Instantâneo') 
   const key = `lexcine_wallet_${clean}`;
   const wallet = getUserWallet(username);
   const addVal = Math.max(0, Number(amount) || 0);
+  const tenantCtx = resolvePaymentTenantContext(username);
 
   wallet.balance = Math.round((wallet.balance + addVal) * 100) / 100;
   if (!Array.isArray(wallet.transactions)) wallet.transactions = [];
@@ -2067,7 +2208,11 @@ export function addWalletBalance(username, amount, method = 'Pix Instantâneo') 
   wallet.transactions.unshift({
     id: 'tx_rec_' + Date.now(),
     type: 'credit',
+    category: 'recharge',
     amount: addVal,
+    method,
+    tenantSlug: tenantCtx.slug,
+    tenantName: tenantCtx.name,
     description: `Recarga de Saldo (${method})`,
     date: new Date().toISOString()
   });
@@ -2090,6 +2235,7 @@ export function deductWalletBalance(username, amount, description = 'Locação d
   const key = `lexcine_wallet_${clean}`;
   const wallet = getUserWallet(username);
   const cost = Math.max(0, Number(amount) || 0);
+  const tenantCtx = resolvePaymentTenantContext(username);
 
   if (wallet.balance < cost) {
     return { success: false, reason: 'insufficient_funds', balance: wallet.balance, required: cost };
@@ -2101,7 +2247,11 @@ export function deductWalletBalance(username, amount, description = 'Locação d
   wallet.transactions.unshift({
     id: 'tx_deb_' + Date.now(),
     type: 'debit',
+    category: description.toLowerCase().includes('assinatura') ? 'subscription' : 'rental',
     amount: cost,
+    method: 'Carteira',
+    tenantSlug: tenantCtx.slug,
+    tenantName: tenantCtx.name,
     description,
     date: new Date().toISOString()
   });
@@ -2262,11 +2412,14 @@ export function rentMovie(username, movie, price = DEFAULT_RENTAL_PRICE, hours =
 
   const now = new Date();
   const expiresAt = new Date(now.getTime() + effectiveHours * 3600 * 1000);
+  const tenantCtx = resolvePaymentTenantContext(username);
 
   const rentalRecord = {
     id: 'rent_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
     username: clean,
     userHandle: username.startsWith('@') ? username : `@${username}`,
+    tenantSlug: tenantCtx.slug,
+    tenantName: tenantCtx.name,
     imdb_id: imdbId,
     title: movie.Title || movie.title || 'Filme sem título',
     year: movie.Year || movie.year || '',
@@ -2596,6 +2749,32 @@ export function getLocadoraAdminStats() {
     const localTenantsMap = getLocalUserTenantsMap();
     const localAdminTenantsMap = getLocalUserAdminTenantsMap();
     const localStatusMap = getLocalUserStatusMap();
+    const localPaymentMap = new Map();
+
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('lexcine_wallet_')) continue;
+      const u = k.replace('lexcine_wallet_', '');
+      if (!u || u.startsWith('__acl_') || u.startsWith('__auth_')) continue;
+      profileSet.add(u);
+      try {
+        const w = JSON.parse(localStorage.getItem(k) || 'null');
+        const txs = Array.isArray(w?.transactions) ? w.transactions : [];
+        const userLinked = Array.isArray(localTenantsMap[u]) ? localTenantsMap[u] : [];
+        txs.forEach((tx) => {
+          const entry = normalizePaymentLogEntry(tx, u, userLinked);
+          if (entry && !localPaymentMap.has(entry.id)) {
+            localPaymentMap.set(entry.id, entry);
+          }
+        });
+      } catch (_) {}
+    }
+
+    const paymentsLog = Array.from(localPaymentMap.values()).sort(
+      (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
+    );
+    const baseFinanceSummary = buildBaseFinanceSummary(paymentsLog);
+
     const localProfiles = Array.from(profileSet)
       .filter((u) => !u.startsWith('__acl_') && !u.startsWith('__auth_') && localStatusMap[u] !== 'deleted')
       .map((u) => {
@@ -2627,7 +2806,9 @@ export function getLocadoraAdminStats() {
       returnedRentals,
       refundedRentals,
       topMovies,
-      recentRentals: allRentals.slice(0, 25)
+      recentRentals: allRentals.slice(0, 25),
+      paymentsLog: paymentsLog.slice(0, 200),
+      baseFinanceSummary
     };
   } catch (_) {
     return {
@@ -2641,7 +2822,9 @@ export function getLocadoraAdminStats() {
       returnedRentals: 0,
       refundedRentals: 0,
       topMovies: [],
-      recentRentals: []
+      recentRentals: [],
+      paymentsLog: [],
+      baseFinanceSummary: buildBaseFinanceSummary([])
     };
   }
 }
@@ -2707,6 +2890,7 @@ export async function getLocadoraAdminStatsAsync() {
     const aclByUser = {};
     const aclAdminByUser = {};
     const aclStatusByUser = {};
+    const rawWalletTxsByUser = {};
 
     await Promise.all(
       usernames.map(async (u) => {
@@ -2730,8 +2914,14 @@ export async function getLocadoraAdminStatsAsync() {
           const wallet = await apiRequest(`/api/wallets/${encodeURIComponent(u)}`);
           if (wallet) {
             if (wallet.balance !== undefined) walletByUser[u] = Number(wallet.balance);
-            if (Array.isArray(wallet.transactions)) {
-              const subTx = wallet.transactions.find(
+            const txs = Array.isArray(wallet.transactions)
+              ? wallet.transactions
+              : (typeof wallet.transacoes === 'string'
+                ? (() => { try { return JSON.parse(wallet.transacoes); } catch (_) { return []; } })()
+                : (Array.isArray(wallet.transacoes) ? wallet.transacoes : []));
+            rawWalletTxsByUser[u] = txs;
+            if (Array.isArray(txs)) {
+              const subTx = txs.find(
                 (tx) => typeof tx.description === 'string' && tx.description.includes('Assinatura DevCine Pass')
               );
               if (subTx) {
@@ -2834,6 +3024,31 @@ export async function getLocadoraAdminStatsAsync() {
       .slice(0, 5)
       .map(([title, count]) => ({ title, count }));
 
+    const mergedPaymentMap = new Map();
+    if (Array.isArray(localStats.paymentsLog)) {
+      localStats.paymentsLog.forEach((entry) => {
+        if (entry && entry.id) mergedPaymentMap.set(entry.id, entry);
+      });
+    }
+    const profileLinkedLookup = new Map(
+      enrichedProfiles.map((p) => [getCleanHandle(p.username), p.linkedTenants || []])
+    );
+    Object.entries(rawWalletTxsByUser).forEach(([u, txs]) => {
+      const linked = profileLinkedLookup.get(u) || localTenantsMap[u] || [];
+      if (Array.isArray(txs)) {
+        txs.forEach((tx) => {
+          const entry = normalizePaymentLogEntry(tx, u, linked);
+          if (entry) {
+            mergedPaymentMap.set(entry.id, entry);
+          }
+        });
+      }
+    });
+    const paymentsLog = Array.from(mergedPaymentMap.values()).sort(
+      (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
+    );
+    const baseFinanceSummary = buildBaseFinanceSummary(paymentsLog);
+
     return {
       cloudApiSynced: true,
       totalProfiles: enrichedProfiles.length,
@@ -2847,7 +3062,9 @@ export async function getLocadoraAdminStatsAsync() {
       returnedRentals,
       refundedRentals,
       topMovies,
-      recentRentals: allRentals.slice(0, 25)
+      recentRentals: allRentals.slice(0, 25),
+      paymentsLog: paymentsLog.slice(0, 250),
+      baseFinanceSummary
     };
   } catch (_) {
     return { ...localStats, cloudApiSynced: false };
@@ -3017,6 +3234,7 @@ export function subscribeUserPlan(username, planId, paymentMethod = 'Carteira') 
 
   const now = new Date();
   const expiresAt = new Date(now.getTime() + 30 * 24 * 3600 * 1000); // 30 dias
+  const tenantCtx = resolvePaymentTenantContext(username);
 
   const subRecord = {
     planId: plan.id,
@@ -3029,6 +3247,8 @@ export function subscribeUserPlan(username, planId, paymentMethod = 'Carteira') 
     badge: plan.badge,
     badgeColor: plan.badgeColor,
     paymentMethod,
+    tenantSlug: tenantCtx.slug,
+    tenantName: tenantCtx.name,
     subscribedAt: now.toISOString(),
     expiresAt: expiresAt.toISOString(),
     status: 'active'
@@ -3046,7 +3266,11 @@ export function subscribeUserPlan(username, planId, paymentMethod = 'Carteira') 
     wallet.transactions.unshift({
       id: 'tx_sub_' + Date.now(),
       type: 'debit',
+      category: 'subscription',
       amount: plan.price,
+      method: paymentMethod,
+      tenantSlug: tenantCtx.slug,
+      tenantName: tenantCtx.name,
       description: `Assinatura DevCine Pass: Plano ${plan.name} (${paymentMethod})`,
       date: now.toISOString()
     });
