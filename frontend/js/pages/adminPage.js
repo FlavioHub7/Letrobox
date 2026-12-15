@@ -1369,7 +1369,7 @@ export async function mount() {
     if (operacaoGrp) operacaoGrp.style.display = 'none';
     const cadLabel = document.querySelector('[data-sa-group="cadastros"] .sa-nav-group-label');
     if (cadLabel) cadLabel.textContent = `Base ${shortUnit}`;
-    const accountsSub = sectionAccounts?.querySelector('.admin-section-sub');
+    const accountsSub = document.querySelector('#admin-section-accounts .admin-section-sub');
     if (accountsSub) accountsSub.textContent = `Libere ou remova o acesso de contas exclusivamente na ${activeTenant.name}.`;
   }
 
