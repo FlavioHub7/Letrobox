@@ -3173,6 +3173,19 @@ body.landing-body {
   opacity: 1;
 }
 
+.devcine-pill-link.nav-btn-admin {
+  color: #fcd34d;
+  background: rgba(251, 191, 36, 0.08);
+  border-color: rgba(251, 191, 36, 0.24);
+}
+
+.devcine-pill-link.nav-btn-admin:hover {
+  color: #fef3c7;
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.45);
+  box-shadow: 0 4px 14px rgba(251, 191, 36, 0.14);
+}
+
 .site-header .header-inner {
   gap: 1rem;
   flex-wrap: wrap;
