@@ -5,7 +5,6 @@ import {
   getCurrentSessionUser,
   hasSuperAdminAccess,
   hasBaseAdminAccess,
-  getUserAdminTenants,
   canManageTenantUsers,
   getActiveTenant,
   fetchUserAllowedTenants,
@@ -1325,15 +1324,11 @@ export async function mount() {
 
   let activeTenant = getActiveTenant(currentUser);
   const isSuper = hasSuperAdminAccess(currentUser);
-  const adminTenants = getUserAdminTenants(currentUser);
 
+  // Admin de Base só pode gerenciar estando dentro de uma base onde possui permissão específica de Admin
   if (!isSuper && (!activeTenant || activeTenant.noAccess || !hasBaseAdminAccess(activeTenant.slug, currentUser))) {
-    if (adminTenants.length > 0 && TENANT_UNITS[adminTenants[0]]) {
-      activeTenant = TENANT_UNITS[adminTenants[0]];
-    } else {
-      window.location.hash = '#/bases';
-      return;
-    }
+    window.location.hash = '#/bases';
+    return;
   }
 
   const activeSlug = activeTenant?.slug;
@@ -1361,9 +1356,21 @@ export async function mount() {
 
   if (!isSuper && activeTenant) {
     const shortUnit = activeTenant.name.replace('DevCine ', '');
-    if (pageTitleEl) pageTitleEl.innerHTML = `<span>🛡️</span> Gestão da Base — ${activeTenant.name}`;
-    if (pageSubEl) pageSubEl.textContent = `Você é Admin da unidade ${activeTenant.name}. Crie logins e gerencie usuários vinculados a ela com segurança.`;
+    if (pageTitleEl) pageTitleEl.innerHTML = `<span>🛡️</span> Admin da Base — ${activeTenant.name}`;
+    if (pageSubEl) pageSubEl.textContent = `Acesso restrito exclusivamente à unidade ${activeTenant.name}. Crie logins e gerencie usuários vinculados a esta base.`;
     if (navSelfEl) navSelfEl.textContent = `Admin ${shortUnit}`;
+
+    // Oculta completamente funções globais do Superadmin do sistema
+    const dashNavBtn = document.querySelector('[data-sa-view="dashboard"]');
+    if (dashNavBtn) dashNavBtn.style.display = 'none';
+    const comercialGrp = document.querySelector('[data-sa-group="comercial"]');
+    if (comercialGrp) comercialGrp.style.display = 'none';
+    const operacaoGrp = document.querySelector('[data-sa-group="operacao"]');
+    if (operacaoGrp) operacaoGrp.style.display = 'none';
+    const cadLabel = document.querySelector('[data-sa-group="cadastros"] .sa-nav-group-label');
+    if (cadLabel) cadLabel.textContent = `Base ${shortUnit}`;
+    const accountsSub = sectionAccounts?.querySelector('.admin-section-sub');
+    if (accountsSub) accountsSub.textContent = `Libere ou remova o acesso de contas exclusivamente na ${activeTenant.name}.`;
   }
 
   getUserProfile(currentUser.username).then((prof) => {
@@ -1438,24 +1445,30 @@ export async function mount() {
   const sectionAnalytics = document.getElementById('admin-section-analytics');
 
   function setActiveSidebarView(view) {
+    const safeView = (!isSuper && !['accounts', 'create', 'base-home'].includes(view)) ? 'base-home' : view;
     document.querySelectorAll('[data-sa-view]').forEach((el) => {
-      el.classList.toggle('active', el.getAttribute('data-sa-view') === view);
+      el.classList.toggle('active', el.getAttribute('data-sa-view') === (safeView === 'base-home' ? 'accounts' : safeView));
     });
     if (sidebarEl) sidebarEl.classList.remove('is-mobile-open');
 
-    if (view === 'pending' && isSuper) {
+    if (safeView === 'pending' && isSuper) {
       activeAdminBaseFilter = 'inactive';
       renderAdminBasesOverview();
       renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
     }
 
-    const isDash = view === 'dashboard';
-    if (sectionHeroKpis) sectionHeroKpis.classList.toggle('hidden', !isDash && view !== 'commercial');
+    const isDash = isSuper && safeView === 'dashboard';
+    const isBaseHome = !isSuper && safeView === 'base-home';
+    if (sectionHeroKpis) sectionHeroKpis.classList.toggle('hidden', !isDash && (!isSuper || safeView !== 'commercial'));
     if (sectionDistribution) sectionDistribution.classList.toggle('hidden', !isDash);
-    if (sectionUnits) sectionUnits.classList.toggle('hidden', view !== 'units');
-    if (sectionCreate) sectionCreate.classList.toggle('hidden', view !== 'create');
-    if (sectionAccounts) sectionAccounts.classList.toggle('hidden', view !== 'accounts' && view !== 'pending');
-    if (sectionAnalytics) sectionAnalytics.classList.toggle('hidden', view !== 'commercial' && view !== 'analytics');
+    if (sectionUnits) sectionUnits.classList.toggle('hidden', !isSuper || safeView !== 'units');
+    if (sectionCreate) sectionCreate.classList.toggle('hidden', !isBaseHome && safeView !== 'create');
+    if (sectionAccounts) sectionAccounts.classList.toggle('hidden', !isBaseHome && safeView !== 'accounts' && (!isSuper || safeView !== 'pending'));
+    if (sectionAnalytics) sectionAnalytics.classList.toggle('hidden', !isSuper || (safeView !== 'commercial' && safeView !== 'analytics'));
+  }
+
+  if (!isSuper) {
+    setActiveSidebarView('base-home');
   }
 
   document.querySelectorAll('[data-sa-view]').forEach((navBtn) => {
@@ -1702,7 +1715,7 @@ export async function mount() {
 
     const q = query.trim().toLowerCase();
     const filtered = cachedAdminProfiles.filter((p) => {
-      if (!isSuper && p.role === 'super_admin') return false;
+      if (!isSuper && (p.role === 'super_admin' || p.status === 'inactive')) return false;
       const matchesSearch = !q || (
         (p.displayName || '').toLowerCase().includes(q) ||
         (p.username || '').toLowerCase().includes(q) ||
@@ -1736,11 +1749,13 @@ export async function mount() {
       const linkedList = Array.isArray(p.linkedTenants) ? p.linkedTenants : [];
       const adminList = Array.isArray(p.adminTenants) ? p.adminTenants : [];
       const isInactive = p.status === 'inactive';
+      const linkedToCurrentUnit = activeSlug ? linkedList.includes(activeSlug) : false;
+      const isAdminOfCurrentUnit = activeSlug ? adminList.includes(activeSlug) : false;
 
       const roleBadge = p.role === 'super_admin'
         ? `<span style="font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(251,191,36,0.15); color: #fbbf24; border: 1px solid rgba(251,191,36,0.34);">SUPER ADMIN</span>`
-        : (adminList.length > 0
-          ? `<span style="font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(251,191,36,0.12); color: #fde68a; border: 1px solid rgba(251,191,36,0.3);">ADMIN DA BASE</span>`
+        : ((isSuper ? adminList.length > 0 : isAdminOfCurrentUnit)
+          ? `<span style="font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(251,191,36,0.12); color: #fde68a; border: 1px solid rgba(251,191,36,0.3);">${isSuper ? 'ADMIN DA BASE' : `ADMIN ${activeTenant?.name?.replace('DevCine ', '').toUpperCase() || 'BASE'}`}</span>`
           : `<span style="font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); color: #a8a29e;">USUÁRIO</span>`);
 
       const statusBadge = isInactive ? `<span class="admin-status-badge-inactive">INATIVO</span>` : '';
@@ -1750,7 +1765,7 @@ export async function mount() {
         : `<span style="font-size: 0.68rem; color: #78716c;">Avulso</span>`;
 
       const createdStr = p.createdAt ? new Date(p.createdAt).toLocaleDateString('pt-BR') : '';
-      const walletStr = p.walletBalance !== null && p.walletBalance !== undefined
+      const walletStr = isSuper && p.walletBalance !== null && p.walletBalance !== undefined
         ? `Carteira: R$ ${Number(p.walletBalance).toFixed(2).replace('.', ',')}`
         : '';
 
@@ -1761,13 +1776,17 @@ export async function mount() {
            </div>`
         : '';
 
+      const baseAccessStatusText = isSuper
+        ? (isInactive ? '⛔ Conta inativada (acesso bloqueado)' : (linkedList.length === 0 ? '🔒 Sem bases vinculadas' : `🔗 ${linkedList.length} base(s) liberada(s)`))
+        : (linkedToCurrentUnit ? `✓ Acesso liberado em ${activeTenant?.name || 'esta base'}` : `🔒 Sem vínculo em ${activeTenant?.name || 'esta base'}`);
+
       const baseControlsHtml = p.role === 'super_admin'
         ? `<div class="admin-profile-bases-bar">
              <span style="font-size: 0.72rem; color: #fbbf24; font-weight: 700;">👑 Acesso irrestrito (DevCine Matriz + todas as regionais)</span>
            </div>`
         : `<div class="admin-profile-bases-bar">
-             <span style="font-size: 0.72rem; color: ${isInactive ? '#fca5a5' : (linkedList.length > 0 ? '#a8a29e' : '#fca5a5')}; font-weight: 600;">
-               ${isInactive ? '⛔ Conta inativada (acesso bloqueado)' : (linkedList.length === 0 ? '🔒 Sem bases vinculadas' : `🔗 ${linkedList.length} base(s) liberada(s)`)}
+             <span style="font-size: 0.72rem; color: ${isInactive ? '#fca5a5' : ((isSuper ? linkedList.length > 0 : linkedToCurrentUnit) ? '#a8a29e' : '#fca5a5')}; font-weight: 600;">
+               ${baseAccessStatusText}
              </span>
              <div class="admin-base-toggles">
                ${manageableUnits.map((u) => {
@@ -1803,11 +1822,11 @@ export async function mount() {
                 </div>
               </div>
             </div>
-            <div class="admin-profile-metrics">
+            ${isSuper ? `<div class="admin-profile-metrics">
               ${planBadge}
               <span style="color: #d6d3d1; font-weight: 600;">${p.rentalsCount || 0} locação(ões)</span>
               ${walletStr ? `<span style="color: #34d399; font-weight: 700;">${walletStr}</span>` : ''}
-            </div>
+            </div>` : ''}
           </div>
           ${baseControlsHtml}
         </div>

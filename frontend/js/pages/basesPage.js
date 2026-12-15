@@ -3,7 +3,6 @@ import {
   getCurrentSessionUser,
   hasSuperAdminAccess,
   hasBaseAdminAccess,
-  hasAnyAdminAccess,
   canAccessTenant,
   getActiveTenant,
   setActiveTenant,
@@ -922,10 +921,10 @@ export async function mount() {
     const tabSuperAdmin = document.getElementById('tab-btn-superadmin');
     const tabSuperAdminLabel = document.getElementById('tab-btn-superadmin-label');
     if (tabSuperAdmin) {
-      const hasAdmin = isSuper || hasAnyAdminAccess(sessionUser);
-      tabSuperAdmin.classList.toggle('hidden', !hasAdmin);
+      // Painel global de Super Admin só aparece em #/bases para o Super Admin do sistema
+      tabSuperAdmin.classList.toggle('hidden', !isSuper);
       if (tabSuperAdminLabel) {
-        tabSuperAdminLabel.textContent = isSuper ? 'Super Admin' : 'Painel Admin';
+        tabSuperAdminLabel.textContent = 'Super Admin';
       }
     }
     syncSubtitle();

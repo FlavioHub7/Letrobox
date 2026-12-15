@@ -39,7 +39,6 @@ import {
   canAccessTenant,
   hasSuperAdminAccess,
   hasBaseAdminAccess,
-  hasAnyAdminAccess,
   fetchUserAllowedTenants,
   getUserAllowedTenants
 } from './db.js';
@@ -123,7 +122,6 @@ document.addEventListener('DOMContentLoaded', () => {
   function syncHeaderRoleBadges() {
     const activeT = getActiveTenant(currentUser);
     const isSuper = hasSuperAdminAccess(currentUser);
-    const isBaseAdm = !isSuper && hasAnyAdminAccess(currentUser);
     const activeBaseLabel = (activeT && !activeT.noAccess) ? activeT.name.replace('DevCine ', '') : '';
     const isActiveUnitAdmin = !isSuper && activeT && !activeT.noAccess && hasBaseAdminAccess(activeT.slug, currentUser);
     const badgeHtml = isSuper
@@ -139,13 +137,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const navAdminTabEl = document.getElementById('nav-tab-admin');
     if (navAdminTabEl) {
-      const canOpen = isSuper || isBaseAdm;
+      const canOpen = isSuper || isActiveUnitAdmin;
       navAdminTabEl.classList.toggle('hidden', !canOpen);
+      navAdminTabEl.setAttribute(
+        'title',
+        isSuper ? 'Central Administrativa Super Admin' : `Gerenciar base ${activeT?.name || ''}`
+      );
       const labelSpan = navAdminTabEl.querySelector('span');
       if (labelSpan) {
         labelSpan.textContent = isSuper
           ? 'Super Admin'
-          : (isActiveUnitAdmin ? `Admin • ${activeBaseLabel}` : 'Painel Admin');
+          : (isActiveUnitAdmin ? `Admin • ${activeBaseLabel}` : 'Admin');
       }
     }
   }
