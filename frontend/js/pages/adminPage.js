@@ -31,6 +31,26 @@ export const template = `
       background: #121110;
       color: #f5f5f4;
       font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.14) #121110;
+    }
+
+    body.admin-workspace-body ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    body.admin-workspace-body ::-webkit-scrollbar-track {
+      background: #121110;
+    }
+
+    body.admin-workspace-body ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+
+    body.admin-workspace-body ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.25);
     }
 
     .sa-shell {
@@ -832,12 +852,460 @@ export const template = `
     }
 
     .sa-page-profiles-list {
-      max-height: 580px;
+      max-height: 620px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 0.7rem;
-      padding-right: 3px;
+      gap: 0.65rem;
+      padding-right: 4px;
+    }
+
+    /* Barra moderna de busca e filtros de contas */
+    .sa-accounts-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.9rem;
+    }
+
+    .sa-accounts-title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sa-accounts-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .sa-accounts-badge-count {
+      font-size: 0.71rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #d6d3d1;
+    }
+
+    .sa-accounts-search-wrap {
+      position: relative;
+      width: 320px;
+      max-width: 100%;
+    }
+
+    .sa-accounts-search-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #78716c;
+      pointer-events: none;
+    }
+
+    .sa-accounts-search-input {
+      width: 100%;
+      box-sizing: border-box;
+      height: 39px;
+      padding: 0 0.85rem 0 2.3rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(10, 9, 9, 0.72);
+      color: #fafaf9;
+      font-size: 0.82rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .sa-accounts-search-input:focus {
+      border-color: rgba(251, 191, 36, 0.45);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.1);
+    }
+
+    .sa-accounts-search-input::placeholder {
+      color: #78716c;
+    }
+
+    .sa-quick-filters {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 0.95rem;
+    }
+
+    .sa-quick-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      color: #a8a29e;
+      font-size: 0.75rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sa-quick-pill:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: #fafaf9;
+    }
+
+    .sa-quick-pill.active {
+      background: rgba(251, 191, 36, 0.13);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+    }
+
+    .sa-quick-pill-num {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      color: inherit;
+    }
+
+    /* Card de Usuário SaaS Premium */
+    .sa-acc-card {
+      padding: 0.95rem 1.1rem;
+      border-radius: 14px;
+      background: linear-gradient(160deg, rgba(30, 28, 26, 0.72), rgba(19, 18, 17, 0.88));
+      border: 1px solid rgba(255, 255, 255, 0.075);
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+    }
+
+    .sa-acc-card:hover {
+      border-color: rgba(255, 255, 255, 0.14);
+      background: linear-gradient(160deg, rgba(34, 31, 29, 0.82), rgba(21, 19, 18, 0.92));
+    }
+
+    .sa-acc-card.is-inactive {
+      opacity: 0.76;
+      border-color: rgba(248, 113, 113, 0.22);
+    }
+
+    .sa-acc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .sa-acc-ident {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      min-width: 0;
+    }
+
+    .sa-acc-avatar-wrap {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+
+    .sa-acc-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2e2a27, #1c1917);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fafaf9;
+      font-weight: 800;
+      font-size: 0.92rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .sa-acc-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .sa-acc-status-dot {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 2px solid #171614;
+      background: #10b981;
+    }
+
+    .sa-acc-status-dot.is-inactive {
+      background: #ef4444;
+    }
+
+    .sa-acc-name-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .sa-acc-name {
+      color: #fafaf9;
+      font-size: 0.91rem;
+      font-weight: 700;
+    }
+
+    .sa-acc-handle {
+      color: #78716c;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .sa-role-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      color: #a8a29e;
+    }
+
+    .sa-role-chip.is-super {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fbbf24;
+    }
+
+    .sa-role-chip.is-admin {
+      background: rgba(245, 158, 11, 0.11);
+      border-color: rgba(245, 158, 11, 0.3);
+      color: #fcd34d;
+    }
+
+    .sa-role-chip.is-inactive {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(248, 113, 113, 0.32);
+      color: #fca5a5;
+    }
+
+    .sa-acc-meta {
+      color: #78716c;
+      font-size: 0.75rem;
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sa-acc-metrics {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .sa-metric-tag {
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: #a8a29e;
+    }
+
+    .sa-metric-tag.is-wallet {
+      background: rgba(16, 185, 129, 0.1);
+      border-color: rgba(52, 211, 153, 0.24);
+      color: #34d399;
+      font-weight: 700;
+    }
+
+    .sa-metric-tag.is-plan {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.24);
+      color: #7dd3fc;
+      font-weight: 700;
+    }
+
+    .sa-acc-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding-top: 0.72rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.055);
+    }
+
+    .sa-acc-access-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #a8a29e;
+    }
+
+    .sa-acc-access-label.is-empty {
+      color: #fca5a5;
+    }
+
+    .sa-acc-access-label.is-ok {
+      color: #6ee7b7;
+    }
+
+    .sa-acc-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .sa-unit-pair {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 9px;
+      background: rgba(12, 11, 10, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+
+    .sa-unit-pair .admin-tenant-link-btn {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 5px 10px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #d6d3d1;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .sa-unit-pair .admin-tenant-link-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+    }
+
+    .sa-unit-pair .admin-tenant-link-btn.is-linked {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      font-weight: 700;
+    }
+
+    .sa-unit-pair .admin-base-crown-btn {
+      border: none;
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 0;
+      background: transparent;
+      padding: 5px 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.71rem;
+      font-weight: 700;
+      color: #78716c;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .sa-unit-pair .admin-base-crown-btn:hover {
+      background: rgba(251, 191, 36, 0.12);
+      color: #fde68a;
+    }
+
+    .sa-unit-pair .admin-base-crown-btn.is-base-admin {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+    }
+
+    .sa-single-unit-btn {
+      border-radius: 9px;
+      padding: 5px 12px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: #d6d3d1;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sa-single-unit-btn.is-linked {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: #6ee7b7;
+    }
+
+    .sa-lifecycle-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding-left: 6px;
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .sa-life-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.03);
+      color: #d6d3d1;
+      font-size: 0.73rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sa-life-btn.is-status:hover {
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+    }
+
+    .sa-life-btn.is-reactivate {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(52, 211, 153, 0.32);
+      color: #6ee7b7;
+    }
+
+    .sa-life-btn.is-delete {
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.22);
+      background: rgba(239, 68, 68, 0.06);
+    }
+
+    .sa-life-btn.is-delete:hover,
+    .sa-life-btn.is-delete.is-confirming {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fee2e2;
     }
 
     .sa-filter-banner {
@@ -1215,18 +1683,24 @@ export const template = `
 
       <!-- Seção: Contas, Bases & Controle de Acesso -->
       <section class="sa-panel hidden" id="admin-section-accounts">
-        <div class="admin-section-header">
-          <div>
-            <h4 class="admin-section-title">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
-              <span>Contas, Bases &amp; Controle de Acesso</span>
-            </h4>
-            <p class="admin-section-sub">Vincule bases, promova Admins por unidade (👑), inative ou exclua contas não usadas.</p>
+        <div class="sa-accounts-head">
+          <div class="sa-accounts-title-group">
+            <div class="sa-accounts-title-row">
+              <h4 class="admin-section-title" style="margin: 0;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                <span>Contas, Bases &amp; Controle de Acesso</span>
+              </h4>
+              <span class="sa-accounts-badge-count" id="sa-accounts-count-chip">0 contas</span>
+            </div>
+            <p class="admin-section-sub" style="margin: 0;">Vincule unidades, promova Admins regionais, inative ou exclua contas não utilizadas.</p>
           </div>
-          <div class="admin-section-actions">
-            <input type="search" id="admin-profiles-search" class="admin-profiles-search" placeholder="Buscar por nome, @usuario ou e-mail...">
+          <div class="sa-accounts-search-wrap">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="search" id="admin-profiles-search" class="sa-accounts-search-input" placeholder="Buscar por nome, @usuário ou e-mail..." autocomplete="off">
           </div>
         </div>
+
+        <div id="sa-accounts-quick-filters" class="sa-quick-filters"></div>
 
         <div id="sa-active-filter-bar" class="sa-filter-banner hidden">
           <span id="sa-active-filter-label">Filtro ativo</span>
@@ -1697,6 +2171,32 @@ export async function mount() {
     renderDonutAndDistribution(donutSegments, visibleProfiles.length);
     renderOperationalUnitsGrid(visibleProfiles);
 
+    const quickFiltersEl = document.getElementById('sa-accounts-quick-filters');
+    if (quickFiltersEl) {
+      if (!isSuper) {
+        quickFiltersEl.style.display = 'none';
+      } else {
+        quickFiltersEl.style.display = 'flex';
+        const pillItems = [
+          { key: 'all', name: 'Todas', count: visibleProfiles.length },
+          ...donutSegments.map((s) => ({ key: s.key, name: s.name.replace('DevCine ', ''), count: s.count }))
+        ];
+        quickFiltersEl.innerHTML = pillItems.map((item) => `
+          <button type="button" class="sa-quick-pill ${activeAdminBaseFilter === item.key ? 'active' : ''}" data-quick-filter="${item.key}">
+            <span>${item.name}</span>
+            <span class="sa-quick-pill-num">${item.count}</span>
+          </button>
+        `).join('');
+        quickFiltersEl.querySelectorAll('[data-quick-filter]').forEach((pBtn) => {
+          pBtn.addEventListener('click', () => {
+            activeAdminBaseFilter = pBtn.getAttribute('data-quick-filter') || 'all';
+            renderAdminBasesOverview();
+            renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+          });
+        });
+      }
+    }
+
     if (filterBarEl) {
       const activeSeg = donutSegments.find((s) => s.key === activeAdminBaseFilter);
       const isFiltered = activeAdminBaseFilter !== 'all' && Boolean(activeSeg);
@@ -1743,8 +2243,13 @@ export async function mount() {
       return p.status !== 'inactive' && (p.role === 'super_admin' || (Array.isArray(p.linkedTenants) && p.linkedTenants.includes(activeAdminBaseFilter)));
     });
 
+    const countChipEl = document.getElementById('sa-accounts-count-chip');
+    if (countChipEl) {
+      countChipEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'conta' : 'contas'}`;
+    }
+
     if (filtered.length === 0) {
-      adminProfilesListEl.innerHTML = `<div style="color: #a8a29e; font-size: 0.85rem; padding: 14px 4px;">${!isSuper ? `Nenhum usuário vinculado à ${activeTenant?.name || 'esta base'} ainda. Crie um novo usuário acima.` : 'Nenhum perfil encontrado para este filtro.'}</div>`;
+      adminProfilesListEl.innerHTML = `<div style="color: #a8a29e; font-size: 0.85rem; padding: 18px 8px; text-align: center;">${!isSuper ? `Nenhum usuário vinculado à ${activeTenant?.name || 'esta base'} ainda. Crie um novo usuário acima.` : 'Nenhum perfil encontrado para este filtro.'}</div>`;
       return;
     }
 
@@ -1752,92 +2257,110 @@ export async function mount() {
       ? Object.values(TENANT_UNITS).filter((u) => !u.requiresSuperAdmin)
       : Object.values(TENANT_UNITS).filter((u) => !u.requiresSuperAdmin && u.slug === activeSlug && canManageTenantUsers(u.slug, currentUser));
 
+    const crownSvg = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M2 17l2-10 5 4 3-6 3 6 5-4 2 10H2z"></path><line x1="2" y1="20" x2="22" y2="20"></line></svg>`;
+    const pauseSvg = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>`;
+    const playSvg = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`;
+    const trashSvg = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>`;
+
     adminProfilesListEl.innerHTML = filtered.map((p) => {
-      const initial = (p.displayName || p.username || 'U').replace(/^@/, '').charAt(0).toUpperCase();
-      const avatarHtml = p.avatarUrl && (p.avatarUrl.startsWith('http') || p.avatarUrl.startsWith('data:image'))
-        ? `<img src="${p.avatarUrl}" alt="${p.displayName}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,0.16); flex-shrink: 0;">`
-        : `<div style="width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #292524, #1c1917); color: #f5f5f4; font-weight: 800; font-size: 0.92rem; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.14); flex-shrink: 0;">${initial}</div>`;
+      const cleanHandleStr = String(p.username || '').replace(/^@/, '');
+      const cleanDisplayStr = String(p.displayName || '').replace(/^@/, '').trim();
+      const showSeparateHandle = Boolean(cleanDisplayStr && cleanDisplayStr.toLowerCase() !== cleanHandleStr.toLowerCase());
+      const primaryTitle = showSeparateHandle ? cleanDisplayStr : `@${cleanHandleStr}`;
+
+      const initial = (cleanDisplayStr || cleanHandleStr || 'U').charAt(0).toUpperCase();
+      const isInactive = p.status === 'inactive';
+      const avatarCore = p.avatarUrl && (p.avatarUrl.startsWith('http') || p.avatarUrl.startsWith('data:image'))
+        ? `<img src="${p.avatarUrl}" alt="${primaryTitle}">`
+        : `${initial}`;
+      const avatarHtml = `
+        <div class="sa-acc-avatar-wrap">
+          <div class="sa-acc-avatar">${avatarCore}</div>
+          <span class="sa-acc-status-dot ${isInactive ? 'is-inactive' : ''}" title="${isInactive ? 'Inativo' : 'Ativo'}"></span>
+        </div>
+      `;
 
       const linkedList = Array.isArray(p.linkedTenants) ? p.linkedTenants : [];
       const adminList = Array.isArray(p.adminTenants) ? p.adminTenants : [];
-      const isInactive = p.status === 'inactive';
       const linkedToCurrentUnit = activeSlug ? linkedList.includes(activeSlug) : false;
       const isAdminOfCurrentUnit = activeSlug ? adminList.includes(activeSlug) : false;
 
       const roleBadge = p.role === 'super_admin'
-        ? `<span style="font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(251,191,36,0.15); color: #fbbf24; border: 1px solid rgba(251,191,36,0.34);">SUPER ADMIN</span>`
+        ? `<span class="sa-role-chip is-super">${crownSvg} SUPER ADMIN</span>`
         : ((isSuper ? adminList.length > 0 : isAdminOfCurrentUnit)
-          ? `<span style="font-size: 0.65rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(251,191,36,0.12); color: #fde68a; border: 1px solid rgba(251,191,36,0.3);">${isSuper ? 'ADMIN DA BASE' : `ADMIN ${activeTenant?.name?.replace('DevCine ', '').toUpperCase() || 'BASE'}`}</span>`
-          : `<span style="font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.06); color: #a8a29e;">USUÁRIO</span>`);
+          ? `<span class="sa-role-chip is-admin">${crownSvg} ${isSuper ? 'ADMIN DA BASE' : `ADMIN ${activeTenant?.name?.replace('DevCine ', '').toUpperCase() || 'BASE'}`}</span>`
+          : `<span class="sa-role-chip">MEMBRO</span>`);
 
-      const statusBadge = isInactive ? `<span class="admin-status-badge-inactive">INATIVO</span>` : '';
-
+      const statusBadge = isInactive ? `<span class="sa-role-chip is-inactive">INATIVO</span>` : '';
       const planBadge = p.planName
-        ? `<span style="font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(52,211,153,0.3);">${p.planName}</span>`
-        : `<span style="font-size: 0.68rem; color: #78716c;">Avulso</span>`;
+        ? `<span class="sa-metric-tag is-plan">${p.planName}</span>`
+        : `<span class="sa-metric-tag">Avulso</span>`;
 
       const createdStr = p.createdAt ? new Date(p.createdAt).toLocaleDateString('pt-BR') : '';
       const walletStr = isSuper && p.walletBalance !== null && p.walletBalance !== undefined
-        ? `Carteira: R$ ${Number(p.walletBalance).toFixed(2).replace('.', ',')}`
+        ? `R$ ${Number(p.walletBalance).toFixed(2).replace('.', ',')}`
         : '';
 
       const accountLifecycleHtml = (isSuper && p.role !== 'super_admin')
-        ? `<div class="admin-account-actions">
-             <button type="button" class="admin-account-status-btn ${isInactive ? 'is-reactivate' : ''}" data-user="${p.username}" data-next-status="${isInactive ? 'active' : 'inactive'}" title="${isInactive ? 'Reativar conta' : 'Inativar conta'}">${isInactive ? '▶ Reativar' : '⏸ Inativar'}</button>
-             <button type="button" class="admin-account-delete-btn" data-user="${p.username}" title="Excluir conta permanentemente">🗑 Excluir</button>
+        ? `<div class="sa-lifecycle-group">
+             <button type="button" class="sa-life-btn is-status admin-account-status-btn ${isInactive ? 'is-reactivate' : ''}" data-user="${p.username}" data-next-status="${isInactive ? 'active' : 'inactive'}" title="${isInactive ? 'Reativar conta' : 'Inativar conta'}">${isInactive ? `${playSvg} Reativar` : `${pauseSvg} Inativar`}</button>
+             <button type="button" class="sa-life-btn is-delete admin-account-delete-btn" data-user="${p.username}" title="Excluir conta permanentemente">${trashSvg} Excluir</button>
            </div>`
         : '';
 
       const baseAccessStatusText = isSuper
-        ? (isInactive ? '⛔ Conta inativada (acesso bloqueado)' : (linkedList.length === 0 ? '🔒 Sem bases vinculadas' : `🔗 ${linkedList.length} base(s) liberada(s)`))
-        : (linkedToCurrentUnit ? `✓ Acesso liberado em ${activeTenant?.name || 'esta base'}` : `🔒 Sem vínculo em ${activeTenant?.name || 'esta base'}`);
+        ? (isInactive ? 'Conta bloqueada (inativa)' : (linkedList.length === 0 ? 'Sem bases vinculadas' : `${linkedList.length} base(s) ativa(s)`))
+        : (linkedToCurrentUnit ? `Acesso liberado em ${activeTenant?.name || 'esta base'}` : `Sem vínculo em ${activeTenant?.name || 'esta base'}`);
+      const accessToneClass = isInactive || (isSuper ? linkedList.length === 0 : !linkedToCurrentUnit) ? 'is-empty' : 'is-ok';
 
       const baseControlsHtml = p.role === 'super_admin'
-        ? `<div class="admin-profile-bases-bar">
-             <span style="font-size: 0.72rem; color: #fbbf24; font-weight: 700;">👑 Acesso irrestrito (DevCine Matriz + todas as regionais)</span>
+        ? `<div class="sa-acc-bottom">
+             <span class="sa-acc-access-label" style="color: #fbbf24;">${crownSvg} Acesso total à DevCine Matriz e todas as unidades</span>
            </div>`
-        : `<div class="admin-profile-bases-bar">
-             <span style="font-size: 0.72rem; color: ${isInactive ? '#fca5a5' : ((isSuper ? linkedList.length > 0 : linkedToCurrentUnit) ? '#a8a29e' : '#fca5a5')}; font-weight: 600;">
-               ${baseAccessStatusText}
+        : `<div class="sa-acc-bottom">
+             <span class="sa-acc-access-label ${accessToneClass}">
+               <span style="width: 6px; height: 6px; border-radius: 50%; background: currentColor;"></span>
+               <span>${baseAccessStatusText}</span>
              </span>
-             <div class="admin-base-toggles">
+             <div class="sa-acc-controls">
                ${manageableUnits.map((u) => {
                  const isLinked = linkedList.includes(u.slug);
                  const isBaseAdm = adminList.includes(u.slug);
                  const shortName = u.name.replace('DevCine ', '');
                  if (isSuper) {
-                   return `<div class="admin-base-pair">
+                   return `<div class="sa-unit-pair">
                      <button type="button" class="admin-tenant-link-btn ${isLinked ? 'is-linked' : ''}" data-user="${p.username}" data-slug="${u.slug}" data-linked="${isLinked ? '1' : '0'}">${isLinked ? '✓ ' : '+ '}${shortName}</button>
-                     <button type="button" class="admin-base-crown-btn ${isBaseAdm ? 'is-base-admin' : ''}" data-user="${p.username}" data-slug="${u.slug}" data-base-admin="${isBaseAdm ? '1' : '0'}" title="${isBaseAdm ? `Remover Admin de ${u.name}` : `Tornar Admin da base ${u.name}`}">👑${isBaseAdm ? ' Admin' : ''}</button>
+                     <button type="button" class="admin-base-crown-btn ${isBaseAdm ? 'is-base-admin' : ''}" data-user="${p.username}" data-slug="${u.slug}" data-base-admin="${isBaseAdm ? '1' : '0'}" title="${isBaseAdm ? `Remover Admin de ${u.name}` : `Tornar Admin da base ${u.name}`}">${crownSvg}${isBaseAdm ? ' Admin' : ''}</button>
                    </div>`;
                  }
-                 return `<button type="button" class="admin-tenant-link-btn ${isLinked ? 'is-linked' : ''}" data-user="${p.username}" data-slug="${u.slug}" data-linked="${isLinked ? '1' : '0'}">${isLinked ? '✓ ' : '+ '}${shortName}</button>`;
+                 return `<button type="button" class="sa-single-unit-btn admin-tenant-link-btn ${isLinked ? 'is-linked' : ''}" data-user="${p.username}" data-slug="${u.slug}" data-linked="${isLinked ? '1' : '0'}">${isLinked ? '✓ ' : '+ '}${shortName}</button>`;
                }).join('')}
                ${accountLifecycleHtml}
              </div>
            </div>`;
 
       return `
-        <div class="admin-profile-card ${isInactive ? 'is-inactive' : ''}">
-          <div class="admin-profile-main">
-            <div class="admin-profile-ident">
+        <div class="sa-acc-card ${isInactive ? 'is-inactive' : ''}">
+          <div class="sa-acc-top">
+            <div class="sa-acc-ident">
               ${avatarHtml}
               <div style="min-width: 0;">
-                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                  <strong style="color: #fafaf9; font-size: 0.88rem;">${p.displayName || p.username}</strong>
-                  <span style="color: #a8a29e; font-size: 0.76rem;">${p.username}</span>
+                <div class="sa-acc-name-row">
+                  <strong class="sa-acc-name">${primaryTitle}</strong>
+                  ${showSeparateHandle ? `<span class="sa-acc-handle">@${cleanHandleStr}</span>` : ''}
                   ${roleBadge}
                   ${statusBadge}
                 </div>
-                <div style="color: #78716c; font-size: 0.74rem; margin-top: 2px;">
-                  ${p.email || 'Sem e-mail'}${createdStr ? ` • Criado em ${createdStr}` : ''}
+                <div class="sa-acc-meta">
+                  <span>${p.email || 'Sem e-mail'}</span>
+                  ${createdStr ? `<span>•</span><span>Criado em ${createdStr}</span>` : ''}
                 </div>
               </div>
             </div>
-            ${isSuper ? `<div class="admin-profile-metrics">
+            ${isSuper ? `<div class="sa-acc-metrics">
               ${planBadge}
-              <span style="color: #d6d3d1; font-weight: 600;">${p.rentalsCount || 0} locação(ões)</span>
-              ${walletStr ? `<span style="color: #34d399; font-weight: 700;">${walletStr}</span>` : ''}
+              <span class="sa-metric-tag">${p.rentalsCount || 0} locação(ões)</span>
+              ${walletStr ? `<span class="sa-metric-tag is-wallet">${walletStr}</span>` : ''}
             </div>` : ''}
           </div>
           ${baseControlsHtml}
@@ -1984,7 +2507,7 @@ export async function mount() {
             if (deleteBtn.isConnected && deleteBtn.getAttribute('data-confirming') === '1') {
               deleteBtn.removeAttribute('data-confirming');
               deleteBtn.classList.remove('is-confirming');
-              deleteBtn.textContent = '🗑 Excluir';
+              deleteBtn.textContent = 'Excluir';
             }
           }, 4000);
           return;
