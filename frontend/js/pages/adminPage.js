@@ -841,6 +841,24 @@ export const template = `
       padding-right: 3px;
     }
 
+    .sa-filter-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0.5rem 0.75rem;
+      margin-bottom: 0.75rem;
+      border-radius: 10px;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.25);
+      font-size: 0.78rem;
+      color: #fde68a;
+    }
+
+    .sa-filter-banner.hidden {
+      display: none !important;
+    }
+
     .sa-units-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
@@ -1211,7 +1229,10 @@ export const template = `
           </div>
         </div>
 
-        <div id="admin-bases-overview" class="admin-bases-overview"></div>
+        <div id="sa-active-filter-bar" class="sa-filter-banner hidden">
+          <span id="sa-active-filter-label">Filtro ativo</span>
+          <button type="button" id="sa-clear-base-filter" style="background: transparent; border: 1px solid rgba(251, 191, 36, 0.35); color: #fde68a; border-radius: 7px; padding: 3px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Mostrar Todos ×</button>
+        </div>
         <div id="admin-profiles-list" class="sa-page-profiles-list"></div>
       </section>
 
@@ -1512,7 +1533,8 @@ export async function mount() {
 
         donutSvg.querySelectorAll('[data-donut-filter]').forEach((sliceEl) => {
           sliceEl.addEventListener('click', () => {
-            activeAdminBaseFilter = sliceEl.getAttribute('data-donut-filter') || 'all';
+            const picked = sliceEl.getAttribute('data-donut-filter') || 'all';
+            activeAdminBaseFilter = activeAdminBaseFilter === picked ? 'all' : picked;
             renderAdminBasesOverview();
             renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
             if (sectionAccounts && !sectionAccounts.classList.contains('hidden') && sectionAccounts.scrollIntoView) {
@@ -1546,7 +1568,8 @@ export async function mount() {
 
       distRowsEl.querySelectorAll('[data-dist-filter]').forEach((rowBtn) => {
         rowBtn.addEventListener('click', () => {
-          activeAdminBaseFilter = rowBtn.getAttribute('data-dist-filter') || 'all';
+          const picked = rowBtn.getAttribute('data-dist-filter') || 'all';
+          activeAdminBaseFilter = activeAdminBaseFilter === picked ? 'all' : picked;
           renderAdminBasesOverview();
           renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
         });
@@ -1591,7 +1614,8 @@ export async function mount() {
   }
 
   function renderAdminBasesOverview() {
-    const overviewEl = document.getElementById('admin-bases-overview');
+    const filterBarEl = document.getElementById('sa-active-filter-bar');
+    const filterLabelEl = document.getElementById('sa-active-filter-label');
 
     const managedUnits = isSuper
       ? Object.values(TENANT_UNITS)
@@ -1632,17 +1656,6 @@ export async function mount() {
       ] : [])
     ];
 
-    const cards = [
-      {
-        key: 'all',
-        name: 'Todos os Perfis',
-        meta: `${visibleProfiles.length} conta(s)`,
-        count: visibleProfiles.length,
-        isMatriz: false
-      },
-      ...donutSegments
-    ];
-
     if (!isSuper && activeAdminBaseFilter !== 'all' && activeAdminBaseFilter !== activeSlug) {
       activeAdminBaseFilter = 'all';
     }
@@ -1661,24 +1674,22 @@ export async function mount() {
     renderDonutAndDistribution(donutSegments, visibleProfiles.length);
     renderOperationalUnitsGrid(visibleProfiles);
 
-    if (!overviewEl) return;
+    if (filterBarEl) {
+      const activeSeg = donutSegments.find((s) => s.key === activeAdminBaseFilter);
+      const isFiltered = activeAdminBaseFilter !== 'all' && Boolean(activeSeg);
+      filterBarEl.classList.toggle('hidden', !isFiltered);
+      if (isFiltered && filterLabelEl) {
+        filterLabelEl.textContent = `Filtrando por: ${activeSeg.name} (${activeSeg.count})`;
+      }
+    }
+  }
 
-    overviewEl.innerHTML = cards.map((c) => `
-      <button type="button" class="admin-base-stat-card ${activeAdminBaseFilter === c.key ? 'active' : ''} ${c.isMatriz ? 'is-matriz' : ''}" data-admin-base-filter="${c.key}">
-        <div class="admin-base-stat-top">
-          <span class="admin-base-stat-name">${c.name}</span>
-          <span class="admin-base-stat-count">${c.count}</span>
-        </div>
-        <span class="admin-base-stat-meta">${c.meta}</span>
-      </button>
-    `).join('');
-
-    overviewEl.querySelectorAll('[data-admin-base-filter]').forEach((cardBtn) => {
-      cardBtn.addEventListener('click', () => {
-        activeAdminBaseFilter = cardBtn.getAttribute('data-admin-base-filter') || 'all';
-        renderAdminBasesOverview();
-        renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
-      });
+  const clearBaseFilterBtn = document.getElementById('sa-clear-base-filter');
+  if (clearBaseFilterBtn) {
+    clearBaseFilterBtn.addEventListener('click', () => {
+      activeAdminBaseFilter = 'all';
+      renderAdminBasesOverview();
+      renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
     });
   }
 
