@@ -1074,16 +1074,99 @@ export async function registerUserAccount({ username, email, password, initialSl
   };
 }
 
-export async function registerManagedUserAccount({ username, email, password, targetSlugs = [], adminUser = getCurrentSessionUser() }) {
+export async function registerManagedUserAccount({
+  username,
+  email,
+  password,
+  targetSlugs = [],
+  restrictedUnitSlug = null,
+  adminUser = getCurrentSessionUser()
+}) {
   if (!hasAnyAdminAccess(adminUser)) {
     return { success: false, message: 'Apenas Super Admin ou Admin da Base pode criar logins.' };
   }
-  const cleanSlugs = Array.isArray(targetSlugs)
-    ? targetSlugs.filter((s) => canManageTenantUsers(s, adminUser))
-    : [];
-  if (!hasSuperAdminAccess(adminUser) && cleanSlugs.length === 0) {
+
+  const isSuper = hasSuperAdminAccess(adminUser);
+  const rawSlugs = Array.isArray(targetSlugs) ? targetSlugs.filter(Boolean) : [];
+
+  if (!isSuper) {
+    if (restrictedUnitSlug) {
+      if (!canManageTenantUsers(restrictedUnitSlug, adminUser)) {
+        return { success: false, message: 'Você não tem permissão para criar usuários nesta base.' };
+      }
+      const hasOtherUnit = rawSlugs.some((s) => s !== restrictedUnitSlug);
+      if (rawSlugs.length === 0 || hasOtherUnit) {
+        return {
+          success: false,
+          message: `Você só pode criar usuários exclusivamente para a base ${TENANT_UNITS[restrictedUnitSlug]?.name || restrictedUnitSlug}.`
+        };
+      }
+    } else {
+      if (rawSlugs.length === 0) {
+        return { success: false, message: 'Selecione a base que você administra para criar o usuário.' };
+      }
+      const unauthorized = rawSlugs.find((s) => !canManageTenantUsers(s, adminUser));
+      if (unauthorized) {
+        return {
+          success: false,
+          message: `Sem permissão para criar usuários na base ${TENANT_UNITS[unauthorized]?.name || unauthorized}.`
+        };
+      }
+    }
+  }
+
+  const cleanSlugs = isSuper
+    ? rawSlugs.filter((s) => Boolean(TENANT_UNITS[s]) && !TENANT_UNITS[s].requiresSuperAdmin)
+    : rawSlugs.filter((s) => canManageTenantUsers(s, adminUser));
+
+  if (!isSuper && cleanSlugs.length === 0) {
     return { success: false, message: 'Selecione uma base que você administra para vincular o login.' };
   }
+
+  const cleanHandle = getCleanHandleLocal(username);
+  const cleanUser = cleanHandle ? `@${cleanHandle}` : '';
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanHandle || isSuperAdmin(cleanHandle)) {
+    return { success: false, message: 'Nome de usuário inválido ou reservado.' };
+  }
+
+  // Impede sobrescrever contas já existentes no navegador ou na nuvem
+  try {
+    const accounts = JSON.parse(localStorage.getItem('lexcine_users_db') || '{}');
+    const existsLocal = Object.values(accounts).some((acc) => {
+      if (!acc) return false;
+      const h = getCleanHandleLocal(acc.username || '');
+      const e = String(acc.email || '').trim().toLowerCase();
+      return (h && h === cleanHandle) || (cleanEmail && e && e === cleanEmail);
+    });
+    if (existsLocal) {
+      return {
+        success: false,
+        message: 'Este usuário ou e-mail já está cadastrado no sistema. Escolha outro login para criar nesta base.'
+      };
+    }
+  } catch (_) {}
+
+  try {
+    const existingRemoteProfile = await apiRequest(`/api/profiles/${encodeURIComponent(cleanUser)}`);
+    if (existingRemoteProfile && (existingRemoteProfile.username || existingRemoteProfile.usuario || existingRemoteProfile.id)) {
+      return {
+        success: false,
+        message: `O login @${cleanHandle} já existe no sistema. Escolha outro @usuario para criar nesta base.`
+      };
+    }
+  } catch (_) {}
+
+  try {
+    const existingAuthWallet = await apiRequest(`/api/wallets/${encodeURIComponent(`__auth_${cleanHandle}`)}`);
+    if (existingAuthWallet && Array.isArray(existingAuthWallet.transactions) && existingAuthWallet.transactions.length > 0) {
+      return {
+        success: false,
+        message: `O login @${cleanHandle} já existe no sistema. Escolha outro @usuario para criar nesta base.`
+      };
+    }
+  } catch (_) {}
+
   return registerUserAccount({
     username,
     email,

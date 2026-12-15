@@ -1356,8 +1356,8 @@ export async function mount() {
 
   if (!isSuper && activeTenant) {
     const shortUnit = activeTenant.name.replace('DevCine ', '');
-    if (pageTitleEl) pageTitleEl.innerHTML = `<span>🛡️</span> Admin da Base — ${activeTenant.name}`;
-    if (pageSubEl) pageSubEl.textContent = `Acesso restrito exclusivamente à unidade ${activeTenant.name}. Crie logins e gerencie usuários vinculados a esta base.`;
+    if (pageTitleEl) pageTitleEl.innerHTML = `<span>🛡️</span> Usuários da Base — ${activeTenant.name}`;
+    if (pageSubEl) pageSubEl.textContent = `Acesso exclusivo à unidade ${activeTenant.name}. Crie novos usuários apenas para esta base e gerencie os membros dela.`;
     if (navSelfEl) navSelfEl.textContent = `Admin ${shortUnit}`;
 
     // Oculta completamente funções globais do Superadmin do sistema
@@ -1369,8 +1369,14 @@ export async function mount() {
     if (operacaoGrp) operacaoGrp.style.display = 'none';
     const cadLabel = document.querySelector('[data-sa-group="cadastros"] .sa-nav-group-label');
     if (cadLabel) cadLabel.textContent = `Base ${shortUnit}`;
+    const createTitle = document.querySelector('#admin-section-create .admin-create-title');
+    if (createTitle) createTitle.textContent = `➕ Criar Usuário para ${activeTenant.name}`;
+    const submitCreateBtn = document.getElementById('btn-admin-create-login');
+    if (submitCreateBtn) submitCreateBtn.textContent = `Criar em ${shortUnit}`;
+    const accountsTitleSpan = document.querySelector('#admin-section-accounts .admin-section-title span');
+    if (accountsTitleSpan) accountsTitleSpan.textContent = `Usuários da ${activeTenant.name}`;
     const accountsSub = document.querySelector('#admin-section-accounts .admin-section-sub');
-    if (accountsSub) accountsSub.textContent = `Libere ou remova o acesso de contas exclusivamente na ${activeTenant.name}.`;
+    if (accountsSub) accountsSub.textContent = `Lista restrita aos usuários desta unidade. Admins regionais não visualizam ou criam contas em outras bases.`;
   }
 
   getUserProfile(currentUser.username).then((prof) => {
@@ -1496,7 +1502,7 @@ export async function mount() {
     if (createSubEl) {
       createSubEl.textContent = isSuper
         ? 'Crie um novo login e selecione as bases iniciais (ou deixe sem base).'
-        : `Crie novos logins vinculados diretamente à ${activeTenant?.name || 'sua base'}.`;
+        : `Este usuário será criado com acesso exclusivo à ${activeTenant?.name || 'sua base'} (não pode acessar outras bases).`;
     }
     if (!targetsWrap) return;
     if (isSuper) {
@@ -1508,7 +1514,7 @@ export async function mount() {
         </label>
       `).join('');
     } else if (activeSlug && TENANT_UNITS[activeSlug]) {
-      targetsWrap.innerHTML = `<span class="admin-create-locked-pill">✓ ${TENANT_UNITS[activeSlug].name}</span>`;
+      targetsWrap.innerHTML = `<span class="admin-create-locked-pill">🔒 Exclusivo: ${TENANT_UNITS[activeSlug].name}</span>`;
     } else {
       targetsWrap.innerHTML = '';
     }
@@ -1715,7 +1721,13 @@ export async function mount() {
 
     const q = query.trim().toLowerCase();
     const filtered = cachedAdminProfiles.filter((p) => {
-      if (!isSuper && (p.role === 'super_admin' || p.status === 'inactive')) return false;
+      if (!isSuper) {
+        if (p.role === 'super_admin' || p.status === 'inactive') return false;
+        // Admin de base só visualiza e gerencia usuários vinculados à própria base
+        if (!activeSlug || !Array.isArray(p.linkedTenants) || !p.linkedTenants.includes(activeSlug)) {
+          return false;
+        }
+      }
       const matchesSearch = !q || (
         (p.displayName || '').toLowerCase().includes(q) ||
         (p.username || '').toLowerCase().includes(q) ||
@@ -1732,7 +1744,7 @@ export async function mount() {
     });
 
     if (filtered.length === 0) {
-      adminProfilesListEl.innerHTML = `<div style="color: #a8a29e; font-size: 0.85rem; padding: 14px 4px;">Nenhum perfil encontrado para este filtro.</div>`;
+      adminProfilesListEl.innerHTML = `<div style="color: #a8a29e; font-size: 0.85rem; padding: 14px 4px;">${!isSuper ? `Nenhum usuário vinculado à ${activeTenant?.name || 'esta base'} ainda. Crie um novo usuário acima.` : 'Nenhum perfil encontrado para este filtro.'}</div>`;
       return;
     }
 
@@ -2137,12 +2149,13 @@ export async function mount() {
         email,
         password,
         targetSlugs,
+        restrictedUnitSlug: isSuper ? null : activeSlug,
         adminUser: currentUser
       });
 
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Criar & Vincular';
+        submitBtn.textContent = isSuper ? 'Criar & Vincular' : `Criar em ${activeTenant?.name?.replace('DevCine ', '') || 'Base'}`;
       }
 
       if (!res.success) {
