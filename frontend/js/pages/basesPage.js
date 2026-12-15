@@ -815,10 +815,6 @@ export const template = `
           <span>Acesso Rápido</span>
           <span class="bases-tab-count">4</span>
         </button>
-        <a href="#/admin" class="bases-tab-btn hidden" id="tab-btn-superadmin" style="text-decoration: none; border-color: rgba(251, 191, 36, 0.28); color: #fde68a;">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 17l2-10 5 4 3-6 3 6 5-4 2 10H2z"></path><line x1="2" y1="20" x2="22" y2="20"></line></svg>
-          <span id="tab-btn-superadmin-label">Super Admin</span>
-        </a>
       </div>
 
       <div class="bases-search-wrap" id="bases-search-wrap">
@@ -918,15 +914,6 @@ export async function mount() {
     isSuper = hasSuperAdminAccess(sessionUser);
     currentActive = getActiveTenant(sessionUser);
     accessibleUnits = Object.values(TENANT_UNITS).filter((u) => canAccessTenant(u.slug, sessionUser));
-    const tabSuperAdmin = document.getElementById('tab-btn-superadmin');
-    const tabSuperAdminLabel = document.getElementById('tab-btn-superadmin-label');
-    if (tabSuperAdmin) {
-      // Painel global de Super Admin só aparece em #/bases para o Super Admin do sistema
-      tabSuperAdmin.classList.toggle('hidden', !isSuper);
-      if (tabSuperAdminLabel) {
-        tabSuperAdminLabel.textContent = 'Super Admin';
-      }
-    }
     syncSubtitle();
     if (countBadge) countBadge.textContent = accessibleUnits.length;
     if (toastText) {
