@@ -88,12 +88,12 @@ export const template = `
       width: 32px;
       height: 32px;
       border-radius: 9px;
-      background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(168, 162, 158, 0.14));
-      border: 1px solid rgba(251, 191, 36, 0.36);
+      background: linear-gradient(135deg, rgba(214, 211, 209, 0.14), rgba(120, 113, 108, 0.12));
+      border: 1px solid rgba(214, 211, 209, 0.22);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: #fbbf24;
+      color: #e7e5e4;
       flex-shrink: 0;
     }
 
@@ -154,7 +154,7 @@ export const template = `
     }
 
     .sa-search-input:focus {
-      border-color: rgba(251, 191, 36, 0.45);
+      border-color: rgba(214, 211, 209, 0.38);
     }
 
     .sa-search-input::placeholder {
@@ -193,9 +193,9 @@ export const template = `
     }
 
     .sa-nav-primary.active {
-      background: linear-gradient(90deg, rgba(251, 191, 36, 0.14), rgba(251, 191, 36, 0.03));
-      color: #fde68a;
-      border-bottom-color: #fbbf24;
+      background: linear-gradient(90deg, rgba(214, 211, 209, 0.14), rgba(168, 162, 158, 0.04));
+      color: #fafaf9;
+      border-bottom-color: #d6d3d1;
     }
 
     .sa-nav-group {
@@ -272,9 +272,9 @@ export const template = `
     }
 
     .sa-nav-btn.active {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(251, 191, 36, 0.28);
-      color: #fde68a;
+      background: rgba(214, 211, 209, 0.1);
+      border-color: rgba(214, 211, 209, 0.26);
+      color: #fafaf9;
       font-weight: 700;
     }
 
@@ -304,8 +304,9 @@ export const template = `
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #fbbf24, #b45309);
-      color: #141312;
+      background: linear-gradient(135deg, #57534e, #292524);
+      border: 1px solid rgba(214, 211, 209, 0.24);
+      color: #fafaf9;
       font-weight: 800;
       font-size: 0.82rem;
       display: inline-flex;
@@ -345,9 +346,9 @@ export const template = `
       width: 30px;
       height: 30px;
       border-radius: 8px;
-      border: 1px solid rgba(248, 113, 113, 0.25);
-      background: rgba(239, 68, 68, 0.09);
-      color: #fca5a5;
+      border: 1px solid rgba(214, 211, 209, 0.16);
+      background: rgba(214, 211, 209, 0.06);
+      color: #d6d3d1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -357,8 +358,8 @@ export const template = `
     }
 
     .sa-logout-icon-btn:hover {
-      background: rgba(239, 68, 68, 0.22);
-      color: #fff;
+      background: rgba(214, 211, 209, 0.16);
+      color: #fafaf9;
     }
 
     /* Main Workspace */
@@ -394,9 +395,9 @@ export const template = `
       width: 44px;
       height: 44px;
       border-radius: 12px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      color: #38bdf8;
+      background: rgba(214, 211, 209, 0.09);
+      border: 1px solid rgba(214, 211, 209, 0.2);
+      color: #e7e5e4;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -435,9 +436,9 @@ export const template = `
       font-weight: 700;
       padding: 6px 11px;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(52, 211, 153, 0.28);
-      color: #34d399;
+      background: rgba(214, 211, 209, 0.08);
+      border: 1px solid rgba(214, 211, 209, 0.2);
+      color: #d6d3d1;
     }
 
     .sa-mobile-menu-btn {
@@ -498,21 +499,24 @@ export const template = `
     }
 
     .sa-kpi-icon-box.is-blue {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: #eff6ff;
-      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
+      background: linear-gradient(135deg, #44403c, #292524);
+      border: 1px solid rgba(214, 211, 209, 0.22);
+      color: #f5f5f4;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
     }
 
     .sa-kpi-icon-box.is-green {
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #ecfdf5;
-      box-shadow: 0 8px 18px rgba(16, 185, 129, 0.28);
+      background: linear-gradient(135deg, #57534e, #3f3a36);
+      border: 1px solid rgba(214, 211, 209, 0.24);
+      color: #fafaf9;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
     }
 
     .sa-kpi-icon-box.is-amber {
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #fffbeb;
-      box-shadow: 0 8px 18px rgba(245, 158, 11, 0.28);
+      background: linear-gradient(135deg, #78716c, #57534e);
+      border: 1px solid rgba(214, 211, 209, 0.28);
+      color: #fafaf9;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
     }
 
     .sa-kpi-title {
@@ -574,9 +578,9 @@ export const template = `
       width: 38px;
       height: 38px;
       border-radius: 10px;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      color: #38bdf8;
+      background: rgba(214, 211, 209, 0.09);
+      border: 1px solid rgba(214, 211, 209, 0.2);
+      color: #e7e5e4;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -753,8 +757,8 @@ export const template = `
     }
 
     .sa-dist-row.is-active {
-      background: rgba(251, 191, 36, 0.08);
-      border-color: rgba(251, 191, 36, 0.26);
+      background: rgba(214, 211, 209, 0.09);
+      border-color: rgba(214, 211, 209, 0.28);
     }
 
     .sa-dist-name {
@@ -849,10 +853,10 @@ export const template = `
       padding: 0.5rem 0.75rem;
       margin-bottom: 0.75rem;
       border-radius: 10px;
-      background: rgba(251, 191, 36, 0.08);
-      border: 1px solid rgba(251, 191, 36, 0.25);
+      background: rgba(214, 211, 209, 0.08);
+      border: 1px solid rgba(214, 211, 209, 0.22);
       font-size: 0.78rem;
-      color: #fde68a;
+      color: #e7e5e4;
     }
 
     .sa-filter-banner.hidden {
@@ -876,7 +880,7 @@ export const template = `
     }
 
     .sa-unit-op-card.is-matriz {
-      border-color: rgba(251, 191, 36, 0.34);
+      border-color: rgba(214, 211, 209, 0.3);
     }
 
     .sa-toast-fixed {
@@ -1231,7 +1235,7 @@ export const template = `
 
         <div id="sa-active-filter-bar" class="sa-filter-banner hidden">
           <span id="sa-active-filter-label">Filtro ativo</span>
-          <button type="button" id="sa-clear-base-filter" style="background: transparent; border: 1px solid rgba(251, 191, 36, 0.35); color: #fde68a; border-radius: 7px; padding: 3px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Mostrar Todos ×</button>
+          <button type="button" id="sa-clear-base-filter" style="background: rgba(214, 211, 209, 0.08); border: 1px solid rgba(214, 211, 209, 0.28); color: #f5f5f4; border-radius: 7px; padding: 3px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Mostrar Todos ×</button>
         </div>
         <div id="admin-profiles-list" class="sa-page-profiles-list"></div>
       </section>
@@ -1241,11 +1245,11 @@ export const template = `
         <div class="sa-mini-kpis" id="admin-section-kpis">
           <div class="kpi-card">
             <span class="kpi-card-label">Faturamento Avulso</span>
-            <span class="kpi-card-val" id="admin-stat-rental-revenue" style="color: #6ee7b7;">R$ 0,00</span>
+            <span class="kpi-card-val" id="admin-stat-rental-revenue" style="color: #e7e5e4;">R$ 0,00</span>
           </div>
           <div class="kpi-card">
             <span class="kpi-card-label">Faturamento Planos</span>
-            <span class="kpi-card-val" id="admin-stat-sub-revenue" style="color: #fbbf24;">R$ 0,00</span>
+            <span class="kpi-card-val" id="admin-stat-sub-revenue" style="color: #d6d3d1;">R$ 0,00</span>
           </div>
           <div class="kpi-card">
             <span class="kpi-card-label">Total de Locações</span>
@@ -1261,7 +1265,7 @@ export const template = `
           </div>
           <div class="kpi-card">
             <span class="kpi-card-label">Reembolsos (30m)</span>
-            <span class="kpi-card-val" id="admin-stat-refunded-rentals" style="color: #38bdf8;">0</span>
+            <span class="kpi-card-val" id="admin-stat-refunded-rentals" style="color: #a8a29e;">0</span>
           </div>
         </div>
 
@@ -1283,12 +1287,12 @@ export const template = `
 `;
 
 const DONUT_PALETTE = {
-  devcine: '#fbbf24',
-  'devcine-iraja': '#f43f5e',
-  'devcine-olaria': '#10b981',
-  'devcine-ramos': '#8b5cf6',
-  none: '#38bdf8',
-  inactive: '#78716c'
+  devcine: '#fafaf9',
+  'devcine-iraja': '#d6d3d1',
+  'devcine-olaria': '#a8a29e',
+  'devcine-ramos': '#78716c',
+  none: '#57534e',
+  inactive: '#3f3a36'
 };
 
 export async function mount() {
