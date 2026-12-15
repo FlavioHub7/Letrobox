@@ -526,7 +526,17 @@ export async function initDatabase() {
         [cleanHandle]
       );
       const userId = uRows[0]?.id;
+      if (entry.accountStatus === 'deleted') {
+        if (userId) {
+          await conn.query('DELETE FROM usuario WHERE id = ?', [userId]);
+        }
+        await conn.query("DELETE FROM perfis_usuario WHERE LOWER(REPLACE(usuario, '@', '')) = ?", [cleanHandle]).catch(() => {});
+        continue;
+      }
       if (!userId) continue;
+      if (entry.accountStatus === 'inactive') {
+        await conn.query('UPDATE usuario SET ativo = 0 WHERE id = ?', [userId]);
+      }
       const adminSlugs = Array.isArray(entry.adminSlugs) ? entry.adminSlugs : [];
       for (const slug of entry.slugs) {
         const tenant = SEEDED_TENANTS.find((t) => t.slug === slug && !t.somente_super_admin);

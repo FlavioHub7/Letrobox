@@ -6724,6 +6724,83 @@ body.theme-light .wallet-custom-input {
   transform: translateY(-1px);
 }
 
+.admin-profile-card.is-inactive {
+  opacity: 0.72;
+  border-color: rgba(248, 113, 113, 0.24);
+  background: rgba(127, 29, 29, 0.08);
+}
+
+.admin-status-badge-inactive {
+  font-size: 0.64rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border: 1px solid rgba(248, 113, 113, 0.36);
+  letter-spacing: 0.04em;
+}
+
+.admin-account-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: 0.25rem;
+}
+
+.admin-account-status-btn,
+.admin-account-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.admin-account-status-btn {
+  background: rgba(245, 158, 11, 0.11);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #fcd34d;
+}
+
+.admin-account-status-btn:hover {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
+.admin-account-status-btn.is-reactivate {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.36);
+  color: #34d399;
+}
+
+.admin-account-status-btn.is-reactivate:hover {
+  background: rgba(16, 185, 129, 0.24);
+}
+
+.admin-account-delete-btn {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(248, 113, 113, 0.28);
+  color: #fca5a5;
+}
+
+.admin-account-delete-btn:hover {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fee2e2;
+}
+
+.admin-account-delete-btn.is-confirming {
+  background: #dc2626;
+  border-color: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 2px 12px rgba(220, 38, 38, 0.35);
+}
+
 /* ==========================================================================
    DRAWER DESLIZANTE: LETROBOX LOCADORA RETRÔ VHS & CARTEIRA DIGITAL
    ========================================================================== */

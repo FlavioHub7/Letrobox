@@ -952,6 +952,15 @@ export async function mount() {
   }).catch(() => {});
 
   fetchUserAllowedTenants(sessionUser).then(() => {
+    if (sessionUser.accountStatus === 'inactive' || sessionUser.accountStatus === 'deleted') {
+      localStorage.removeItem('devcine_user');
+      sessionStorage.removeItem('devcine_user');
+      localStorage.removeItem('lexcine_user');
+      sessionStorage.removeItem('lexcine_user');
+      localStorage.removeItem('devcine_active_tenant');
+      window.location.hash = '#/login';
+      return;
+    }
     refreshAccessibleState();
   }).catch(() => {});
 

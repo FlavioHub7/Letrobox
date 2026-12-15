@@ -34,6 +34,8 @@ const mapProfile = (r) => r && ({
   favorite_movies: r.filmes_favoritos,
   favoriteMovies: r.filmes_favoritos,
   role: r.funcao || 'user',
+  active: r.ativo !== undefined ? Boolean(r.ativo) : true,
+  status: Number(r.ativo) === 0 ? 'inactive' : 'active',
   created_at: r.criado_em,
   updated_at: r.atualizado_em
 });
@@ -468,7 +470,7 @@ app.get('/api/profiles/:username', async (req, res) => {
       `SELECT u.*, ue.empresa_id, ue.funcao
          FROM usuario u
          LEFT JOIN usuario_empresa ue ON ue.usuario_id = u.id AND ue.empresa_id = ?
-        WHERE LOWER(u.usuario) = LOWER(?) AND u.ativo = 1
+        WHERE LOWER(u.usuario) = LOWER(?)
         LIMIT 1`,
       [req.empresaId, withAt]
     );
@@ -477,6 +479,78 @@ app.get('/api/profiles/:username', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+async function handleProfileStatusUpdate(req, res) {
+  try {
+    const rawAdmin = String(req.headers['x-user-handle'] || req.query.admin || '').trim();
+    const isSuper = rawAdmin ? await isHandleSuperAdmin(rawAdmin, DEFAULT_TENANT_ID) : false;
+    if (!isSuper) {
+      return res.status(403).json({ error: 'Apenas Super Admin pode inativar ou reativar contas.' });
+    }
+    const rawTarget = decodeURIComponent(req.params.username || req.body?.username || '').trim();
+    const cleanNoAt = rawTarget.toLowerCase().replace(/^@/, '');
+    if (!cleanNoAt) return res.status(400).json({ error: 'Usuário obrigatório.' });
+    if (cleanNoAt === 'flaviohub7' || cleanNoAt === 'admin') {
+      return res.status(400).json({ error: 'A conta Super Admin principal não pode ser inativada.' });
+    }
+    const activeFlag = req.body?.active === false || req.body?.status === 'inactive' ? 0 : 1;
+    await pool.query(
+      "UPDATE usuario SET ativo = ? WHERE LOWER(REPLACE(usuario, '@', '')) = ?",
+      [activeFlag, cleanNoAt]
+    );
+    await pool.query(
+      `UPDATE usuario_empresa ue
+       INNER JOIN usuario u ON u.id = ue.usuario_id
+          SET ue.ativo = ?
+        WHERE LOWER(REPLACE(u.usuario, '@', '')) = ?`,
+      [activeFlag, cleanNoAt]
+    );
+    res.json({ success: true, username: `@${cleanNoAt}`, status: activeFlag ? 'active' : 'inactive' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+}
+
+async function handleProfileDelete(req, res) {
+  try {
+    const rawAdmin = String(req.headers['x-user-handle'] || req.query.admin || '').trim();
+    const isSuper = rawAdmin ? await isHandleSuperAdmin(rawAdmin, DEFAULT_TENANT_ID) : false;
+    if (!isSuper) {
+      return res.status(403).json({ error: 'Apenas Super Admin pode excluir contas.' });
+    }
+    const rawTarget = decodeURIComponent(req.params.username || req.body?.username || '').trim();
+    const cleanNoAt = rawTarget.toLowerCase().replace(/^@/, '');
+    if (!cleanNoAt) return res.status(400).json({ error: 'Usuário obrigatório.' });
+    if (cleanNoAt === 'flaviohub7' || cleanNoAt === 'admin') {
+      return res.status(400).json({ error: 'A conta Super Admin principal não pode ser excluída.' });
+    }
+    const [uRows] = await pool.query(
+      "SELECT id FROM usuario WHERE LOWER(REPLACE(usuario, '@', '')) = ? LIMIT 1",
+      [cleanNoAt]
+    );
+    const userId = uRows[0]?.id;
+    if (userId) {
+      await pool.query('DELETE FROM usuario WHERE id = ?', [userId]);
+    }
+    await pool.query("DELETE FROM perfis_usuario WHERE LOWER(REPLACE(usuario, '@', '')) = ?", [cleanNoAt]).catch(() => {});
+    await pool.query(
+      "DELETE FROM carteiras_usuario WHERE LOWER(REPLACE(usuario, '@', '')) IN (?, ?, ?)",
+      [cleanNoAt, `__acl_${cleanNoAt}`, `__auth_${cleanNoAt}`]
+    ).catch(() => {});
+    await pool.query("DELETE FROM locacoes_usuario WHERE LOWER(REPLACE(usuario, '@', '')) = ?", [cleanNoAt]).catch(() => {});
+    await pool.query("DELETE FROM assinaturas_usuario WHERE LOWER(REPLACE(usuario, '@', '')) = ?", [cleanNoAt]).catch(() => {});
+    await pool.query("DELETE FROM favoritos_usuario WHERE LOWER(REPLACE(usuario, '@', '')) = ?", [cleanNoAt]).catch(() => {});
+    await pool.query("DELETE FROM avaliacoes_usuario WHERE LOWER(REPLACE(usuario, '@', '')) = ?", [cleanNoAt]).catch(() => {});
+    res.json({ success: true, deleted: `@${cleanNoAt}` });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+}
+
+app.patch('/api/profiles/:username/status', handleProfileStatusUpdate);
+app.post('/api/profiles/status', handleProfileStatusUpdate);
+app.delete('/api/profiles/:username', handleProfileDelete);
+app.post('/api/profiles/delete', handleProfileDelete);
 
 app.post('/api/profiles', async (req, res) => {
   try {
@@ -876,10 +950,11 @@ app.get('/api/admin/stats', async (req, res) => {
                 'user'
               ) AS funcao
          FROM usuario u
-         LEFT JOIN usuario_empresa ue ON ue.usuario_id = u.id AND ue.ativo = 1
-        WHERE u.ativo = 1
+         LEFT JOIN usuario_empresa ue ON ue.usuario_id = u.id AND (ue.ativo = 1 OR u.ativo = 0)
+        WHERE (? = 1 OR u.ativo = 1)
         GROUP BY u.id
-        ORDER BY u.criado_em DESC`
+        ORDER BY u.criado_em DESC`,
+      [isSuper ? 1 : 0]
     );
     const [linkRows] = await pool.query(
       `SELECT ue.usuario_id, ue.funcao, e.slug
@@ -963,6 +1038,7 @@ app.get('/api/admin/stats', async (req, res) => {
         email: p.email || '',
         avatarUrl: p.avatar_url || '',
         role: p.funcao || 'user',
+        status: Number(p.ativo) === 0 ? 'inactive' : 'active',
         linkedTenants,
         adminTenants,
         createdAt: p.criado_em,

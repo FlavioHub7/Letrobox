@@ -47,6 +47,8 @@ import {
   getUserAllowedTenants,
   setUserTenantLink,
   setUserBaseAdmin,
+  setUserAccountStatus,
+  deleteUserAccountPermanently,
   registerManagedUserAccount
 } from './db.js';
 import sounds from './sound-effects.js';
@@ -4416,6 +4418,15 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   applyActiveTenantUI();
   fetchUserAllowedTenants(currentUser).then(() => {
+    if (currentUser.accountStatus === 'inactive' || currentUser.accountStatus === 'deleted') {
+      localStorage.removeItem('devcine_user');
+      sessionStorage.removeItem('devcine_user');
+      localStorage.removeItem('lexcine_user');
+      sessionStorage.removeItem('lexcine_user');
+      localStorage.removeItem('devcine_active_tenant');
+      window.location.hash = '#/login';
+      return;
+    }
     applyActiveTenantUI();
     syncHeaderRoleBadges();
   }).catch(() => {});
@@ -8235,6 +8246,100 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (adminProfilesListEl) {
     adminProfilesListEl.addEventListener('click', async (event) => {
+      const statusBtn = event.target.closest('.admin-account-status-btn');
+      if (statusBtn && !statusBtn.disabled) {
+        if (!hasSuperAdminAccess(currentUser)) {
+          showToast('Apenas o Super Admin pode inativar ou reativar contas.', 'error');
+          return;
+        }
+        const targetUser = statusBtn.getAttribute('data-user');
+        const nextStatus = statusBtn.getAttribute('data-next-status') === 'inactive' ? 'inactive' : 'active';
+        if (!targetUser) return;
+
+        const profileObj = cachedAdminProfiles.find(
+          (item) => String(item.username || '').toLowerCase() === targetUser.toLowerCase()
+        );
+        statusBtn.disabled = true;
+        statusBtn.style.opacity = '0.6';
+        lastAdminMutationAt = Date.now();
+
+        const res = await setUserAccountStatus(targetUser, nextStatus, {
+          adminUser: currentUser,
+          currentLinked: profileObj?.linkedTenants,
+          currentAdmin: profileObj?.adminTenants
+        });
+        if (!res.success) {
+          statusBtn.disabled = false;
+          statusBtn.style.opacity = '1';
+          showToast(res.message || 'Erro ao alterar status da conta.', 'error');
+          return;
+        }
+
+        lastAdminMutationAt = Date.now();
+        if (profileObj) {
+          profileObj.status = res.status;
+        }
+        renderAdminBasesOverview();
+        renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+        showToast(
+          res.status === 'inactive'
+            ? `Conta ${targetUser} inativada! O usuário não conseguirá acessar.`
+            : `Conta ${targetUser} reativada com sucesso!`,
+          res.status === 'inactive' ? 'info' : 'success'
+        );
+        return;
+      }
+
+      const deleteBtn = event.target.closest('.admin-account-delete-btn');
+      if (deleteBtn && !deleteBtn.disabled) {
+        if (!hasSuperAdminAccess(currentUser)) {
+          showToast('Apenas o Super Admin pode excluir contas.', 'error');
+          return;
+        }
+        const targetUser = deleteBtn.getAttribute('data-user');
+        if (!targetUser) return;
+
+        if (deleteBtn.getAttribute('data-confirming') !== '1') {
+          deleteBtn.setAttribute('data-confirming', '1');
+          deleteBtn.classList.add('is-confirming');
+          deleteBtn.textContent = 'Confirmar?';
+          setTimeout(() => {
+            if (deleteBtn.isConnected && deleteBtn.getAttribute('data-confirming') === '1') {
+              deleteBtn.removeAttribute('data-confirming');
+              deleteBtn.classList.remove('is-confirming');
+              deleteBtn.textContent = '🗑 Excluir';
+            }
+          }, 4000);
+          return;
+        }
+
+        deleteBtn.disabled = true;
+        deleteBtn.style.opacity = '0.6';
+        lastAdminMutationAt = Date.now();
+
+        const res = await deleteUserAccountPermanently(targetUser, { adminUser: currentUser });
+        if (!res.success) {
+          deleteBtn.disabled = false;
+          deleteBtn.style.opacity = '1';
+          deleteBtn.removeAttribute('data-confirming');
+          deleteBtn.classList.remove('is-confirming');
+          deleteBtn.textContent = '🗑 Excluir';
+          showToast(res.message || 'Erro ao excluir conta.', 'error');
+          return;
+        }
+
+        lastAdminMutationAt = Date.now();
+        cachedAdminProfiles = cachedAdminProfiles.filter(
+          (item) => String(item.username || '').toLowerCase() !== targetUser.toLowerCase()
+        );
+        const totalEl = document.getElementById('admin-stat-total-profiles');
+        if (totalEl) totalEl.textContent = cachedAdminProfiles.length;
+        renderAdminBasesOverview();
+        renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+        showToast(`Conta ${targetUser} excluída permanentemente.`, 'info');
+        return;
+      }
+
       const crownBtn = event.target.closest('.admin-base-crown-btn');
       if (crownBtn && !crownBtn.disabled) {
         if (!hasSuperAdminAccess(currentUser)) {
@@ -8463,8 +8568,9 @@ document.addEventListener('DOMContentLoaded', () => {
       : cachedAdminProfiles.filter((p) => p.role !== 'super_admin');
 
     const noBaseCount = visibleProfiles.filter(
-      (p) => p.role !== 'super_admin' && (!Array.isArray(p.linkedTenants) || p.linkedTenants.length === 0)
+      (p) => p.role !== 'super_admin' && p.status !== 'inactive' && (!Array.isArray(p.linkedTenants) || p.linkedTenants.length === 0)
     ).length;
+    const inactiveCount = visibleProfiles.filter((p) => p.status === 'inactive').length;
 
     const cards = [
       {
@@ -8476,9 +8582,11 @@ document.addEventListener('DOMContentLoaded', () => {
       },
       ...managedUnits.map((u) => {
         const count = visibleProfiles.filter((p) =>
-          u.isMatriz
-            ? p.role === 'super_admin'
-            : (p.role === 'super_admin' || (Array.isArray(p.linkedTenants) && p.linkedTenants.includes(u.slug)))
+          p.status !== 'inactive' && (
+            u.isMatriz
+              ? p.role === 'super_admin'
+              : (p.role === 'super_admin' || (Array.isArray(p.linkedTenants) && p.linkedTenants.includes(u.slug)))
+          )
         ).length;
         return {
           key: u.slug,
@@ -8488,13 +8596,22 @@ document.addEventListener('DOMContentLoaded', () => {
           isMatriz: Boolean(u.isMatriz)
         };
       }),
-      ...(isSuper ? [{
-        key: 'none',
-        name: 'Sem Vínculo',
-        meta: 'aguardando',
-        count: noBaseCount,
-        isMatriz: false
-      }] : [])
+      ...(isSuper ? [
+        {
+          key: 'none',
+          name: 'Sem Vínculo',
+          meta: 'aguardando',
+          count: noBaseCount,
+          isMatriz: false
+        },
+        {
+          key: 'inactive',
+          name: 'Inativas',
+          meta: 'bloqueadas',
+          count: inactiveCount,
+          isMatriz: false
+        }
+      ] : [])
     ];
 
     if (!isSuper && activeAdminBaseFilter !== 'all' && activeAdminBaseFilter !== activeSlug) {
@@ -8536,13 +8653,16 @@ document.addEventListener('DOMContentLoaded', () => {
       );
       if (!matchesSearch) return false;
       if (activeAdminBaseFilter === 'all') return true;
+      if (activeAdminBaseFilter === 'inactive') {
+        return p.status === 'inactive';
+      }
       if (activeAdminBaseFilter === 'none') {
-        return p.role !== 'super_admin' && (!Array.isArray(p.linkedTenants) || p.linkedTenants.length === 0);
+        return p.role !== 'super_admin' && p.status !== 'inactive' && (!Array.isArray(p.linkedTenants) || p.linkedTenants.length === 0);
       }
       if (activeAdminBaseFilter === 'devcine') {
         return p.role === 'super_admin';
       }
-      return p.role === 'super_admin' || (Array.isArray(p.linkedTenants) && p.linkedTenants.includes(activeAdminBaseFilter));
+      return p.status !== 'inactive' && (p.role === 'super_admin' || (Array.isArray(p.linkedTenants) && p.linkedTenants.includes(activeAdminBaseFilter)));
     });
 
     if (filtered.length === 0) {
@@ -8580,13 +8700,25 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `Carteira: R$ ${Number(p.walletBalance).toFixed(2).replace('.', ',')}`
         : '';
 
+      const isInactive = p.status === 'inactive';
+      const statusBadge = isInactive
+        ? `<span class="admin-status-badge-inactive">INATIVO</span>`
+        : '';
+
+      const accountLifecycleHtml = (isSuper && p.role !== 'super_admin')
+        ? `<div class="admin-account-actions">
+             <button type="button" class="admin-account-status-btn ${isInactive ? 'is-reactivate' : ''}" data-user="${p.username}" data-next-status="${isInactive ? 'active' : 'inactive'}" title="${isInactive ? 'Reativar acesso desta conta' : 'Inativar conta temporariamente'}">${isInactive ? '▶ Reativar' : '⏸ Inativar'}</button>
+             <button type="button" class="admin-account-delete-btn" data-user="${p.username}" title="Excluir conta permanentemente">🗑 Excluir</button>
+           </div>`
+        : '';
+
       const baseControlsHtml = p.role === 'super_admin'
         ? `<div class="admin-profile-bases-bar">
              <span style="font-size: 0.72rem; color: #fbbf24; font-weight: 700;">👑 Acesso irrestrito (DevCine Matriz + todas as regionais)</span>
            </div>`
         : `<div class="admin-profile-bases-bar">
-             <span style="font-size: 0.72rem; color: ${linkedList.length > 0 ? '#a8a29e' : '#fca5a5'}; font-weight: 600;">
-               ${linkedList.length === 0 ? '🔒 Sem bases vinculadas' : `🔗 ${linkedList.length} base(s) liberada(s)`}
+             <span style="font-size: 0.72rem; color: ${isInactive ? '#fca5a5' : (linkedList.length > 0 ? '#a8a29e' : '#fca5a5')}; font-weight: 600;">
+               ${isInactive ? '⛔ Conta inativada (acesso bloqueado)' : (linkedList.length === 0 ? '🔒 Sem bases vinculadas' : `🔗 ${linkedList.length} base(s) liberada(s)`)}
              </span>
              <div class="admin-base-toggles">
                ${manageableUnits.map((u) => {
@@ -8601,11 +8733,12 @@ document.addEventListener('DOMContentLoaded', () => {
                  }
                  return `<button type="button" class="admin-tenant-link-btn ${isLinked ? 'is-linked' : ''}" data-user="${p.username}" data-slug="${u.slug}" data-linked="${isLinked ? '1' : '0'}">${isLinked ? '✓ ' : '+ '}${shortName}</button>`;
                }).join('')}
+               ${accountLifecycleHtml}
              </div>
            </div>`;
 
       return `
-        <div class="admin-profile-card">
+        <div class="admin-profile-card ${isInactive ? 'is-inactive' : ''}">
           <div class="admin-profile-main">
             <div class="admin-profile-ident">
               ${avatarHtml}
@@ -8614,6 +8747,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   <strong style="color: #fafaf9; font-size: 0.88rem;">${p.displayName || p.username}</strong>
                   <span style="color: #a8a29e; font-size: 0.76rem;">${p.username}</span>
                   ${roleBadge}
+                  ${statusBadge}
                 </div>
                 <div style="color: #78716c; font-size: 0.74rem; margin-top: 2px;">
                   ${p.email || 'Sem e-mail'}${createdStr ? ` • Criado em ${createdStr}` : ''}
