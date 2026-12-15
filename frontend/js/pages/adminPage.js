@@ -1196,7 +1196,7 @@ export const template = `
       </section>
 
       <!-- Seção: Criar Novo Login -->
-      <section class="sa-panel" id="admin-section-create">
+      <section class="sa-panel hidden" id="admin-section-create">
         <div id="admin-create-login-card" class="admin-create-card" style="margin-bottom: 0; border: none; background: transparent; padding: 0;">
           <div class="admin-create-card-top">
             <div>
@@ -1215,7 +1215,7 @@ export const template = `
       </section>
 
       <!-- Seção: Contas, Bases & Controle de Acesso -->
-      <section class="sa-panel" id="admin-section-accounts">
+      <section class="sa-panel hidden" id="admin-section-accounts">
         <div class="admin-section-header">
           <div>
             <h4 class="admin-section-title">
@@ -1237,7 +1237,7 @@ export const template = `
       </section>
 
       <!-- Seção: Comercial, Receita, Top Filmes & Locações -->
-      <section class="sa-panel" id="admin-section-analytics">
+      <section class="sa-panel hidden" id="admin-section-analytics">
         <div class="sa-mini-kpis" id="admin-section-kpis">
           <div class="kpi-card">
             <span class="kpi-card-label">Faturamento Avulso</span>
@@ -1449,18 +1449,23 @@ export async function mount() {
       renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
     }
 
-    const showAllDash = view === 'dashboard';
-    if (sectionHeroKpis) sectionHeroKpis.classList.toggle('hidden', !showAllDash && view !== 'commercial');
-    if (sectionDistribution) sectionDistribution.classList.toggle('hidden', !showAllDash);
+    const isDash = view === 'dashboard';
+    if (sectionHeroKpis) sectionHeroKpis.classList.toggle('hidden', !isDash && view !== 'commercial');
+    if (sectionDistribution) sectionDistribution.classList.toggle('hidden', !isDash);
     if (sectionUnits) sectionUnits.classList.toggle('hidden', view !== 'units');
-    if (sectionCreate) sectionCreate.classList.toggle('hidden', !showAllDash && view !== 'create');
-    if (sectionAccounts) sectionAccounts.classList.toggle('hidden', !showAllDash && view !== 'accounts' && view !== 'pending');
-    if (sectionAnalytics) sectionAnalytics.classList.toggle('hidden', !showAllDash && view !== 'commercial' && view !== 'analytics');
+    if (sectionCreate) sectionCreate.classList.toggle('hidden', view !== 'create');
+    if (sectionAccounts) sectionAccounts.classList.toggle('hidden', view !== 'accounts' && view !== 'pending');
+    if (sectionAnalytics) sectionAnalytics.classList.toggle('hidden', view !== 'commercial' && view !== 'analytics');
   }
 
   document.querySelectorAll('[data-sa-view]').forEach((navBtn) => {
     navBtn.addEventListener('click', () => {
       const view = navBtn.getAttribute('data-sa-view') || 'dashboard';
+      if (view === 'accounts' && activeAdminBaseFilter === 'inactive') {
+        activeAdminBaseFilter = 'all';
+        renderAdminBasesOverview();
+        renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+      }
       setActiveSidebarView(view);
     });
   });
@@ -1534,12 +1539,10 @@ export async function mount() {
         donutSvg.querySelectorAll('[data-donut-filter]').forEach((sliceEl) => {
           sliceEl.addEventListener('click', () => {
             const picked = sliceEl.getAttribute('data-donut-filter') || 'all';
-            activeAdminBaseFilter = activeAdminBaseFilter === picked ? 'all' : picked;
+            activeAdminBaseFilter = picked;
             renderAdminBasesOverview();
             renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
-            if (sectionAccounts && !sectionAccounts.classList.contains('hidden') && sectionAccounts.scrollIntoView) {
-              sectionAccounts.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
+            setActiveSidebarView('accounts');
           });
         });
       }
@@ -1569,9 +1572,10 @@ export async function mount() {
       distRowsEl.querySelectorAll('[data-dist-filter]').forEach((rowBtn) => {
         rowBtn.addEventListener('click', () => {
           const picked = rowBtn.getAttribute('data-dist-filter') || 'all';
-          activeAdminBaseFilter = activeAdminBaseFilter === picked ? 'all' : picked;
+          activeAdminBaseFilter = picked;
           renderAdminBasesOverview();
           renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+          setActiveSidebarView('accounts');
         });
       });
     }
