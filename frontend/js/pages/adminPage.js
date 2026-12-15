@@ -5,7 +5,7 @@ import {
   getCurrentSessionUser,
   hasSuperAdminAccess,
   hasBaseAdminAccess,
-  hasAnyAdminAccess,
+  getUserAdminTenants,
   canManageTenantUsers,
   getActiveTenant,
   fetchUserAllowedTenants,
@@ -19,7 +19,7 @@ import {
   registerManagedUserAccount
 } from '../db.js';
 
-export const title = 'DevCine — Central Super Admin';
+export const title = 'DevCine — Painel do Superadmin';
 export const bodyClass = 'bases-body admin-workspace-body';
 
 export const template = `
@@ -29,44 +29,48 @@ export const template = `
     body.admin-workspace-body {
       min-height: 100vh;
       margin: 0;
-      background: #141312;
+      background: #121110;
       color: #f5f5f4;
       font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
     }
 
-    .admin-page-shell {
+    .sa-shell {
       position: relative;
       z-index: 2;
-      max-width: 1220px;
-      margin: 0 auto;
-      padding: 1.35rem 1.5rem 3.5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.35rem;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 262px minmax(0, 1fr);
+      transition: grid-template-columns 0.22s ease;
     }
 
-    .admin-topbar {
+    .sa-shell.is-collapsed {
+      grid-template-columns: 76px minmax(0, 1fr);
+    }
+
+    /* Sidebar fixa estilo SaaS moderno em Cinza Queimado */
+    .sa-sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, rgba(22, 20, 19, 0.98) 0%, rgba(15, 14, 13, 0.99) 100%);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 1rem 0.85rem;
+      box-sizing: border-box;
+      overflow-y: auto;
+      z-index: 20;
+    }
+
+    .sa-sidebar-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-      padding: 0.75rem 1rem;
-      border-radius: 16px;
-      background: rgba(25, 24, 23, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      gap: 8px;
+      padding: 0.25rem 0.35rem 0.9rem;
     }
 
-    .admin-topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-
-    .admin-brand-link {
+    .sa-brand {
       display: inline-flex;
       align-items: center;
       gap: 9px;
@@ -74,210 +78,752 @@ export const template = `
       color: #fafaf9;
       font-family: 'Outfit', sans-serif;
       font-weight: 800;
-      font-size: 1.05rem;
-      letter-spacing: 0.06em;
+      font-size: 1.08rem;
+      letter-spacing: 0.05em;
+      overflow: hidden;
+      white-space: nowrap;
     }
 
-    .admin-brand-icon {
+    .sa-brand-mark {
       width: 32px;
       height: 32px;
       border-radius: 9px;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(168, 162, 158, 0.14));
+      border: 1px solid rgba(251, 191, 36, 0.36);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: #e7e5e4;
+      color: #fbbf24;
+      flex-shrink: 0;
     }
 
-    .admin-nav-pills {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px;
-      border-radius: 999px;
-      background: rgba(12, 11, 10, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      flex-wrap: wrap;
-    }
-
-    .admin-nav-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 13px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
+    .sa-pin-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.03);
       color: #a8a29e;
-      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      flex-shrink: 0;
+    }
+
+    .sa-pin-btn:hover {
+      color: #fafaf9;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .sa-shell.is-collapsed .sa-brand-text,
+    .sa-shell.is-collapsed .sa-search-box,
+    .sa-shell.is-collapsed .sa-nav-group-label,
+    .sa-shell.is-collapsed .sa-nav-item-text,
+    .sa-shell.is-collapsed .sa-user-meta {
+      display: none;
+    }
+
+    .sa-search-box {
+      position: relative;
+      margin-bottom: 0.85rem;
+    }
+
+    .sa-search-box svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #78716c;
+      pointer-events: none;
+    }
+
+    .sa-search-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.56rem 0.75rem 0.56rem 2.15rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(10, 9, 9, 0.65);
+      color: #f5f5f4;
+      font-size: 0.8rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.16s ease;
+    }
+
+    .sa-search-input:focus {
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    .sa-search-input::placeholder {
+      color: #78716c;
+    }
+
+    .sa-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      flex: 1;
+    }
+
+    .sa-nav-primary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: #d6d3d1;
+      font-size: 0.86rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
       transition: all 0.16s ease;
     }
 
-    .admin-nav-link:hover {
-      color: #f5f5f4;
-      background: rgba(255, 255, 255, 0.06);
+    .sa-nav-primary:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: #fafaf9;
     }
 
-    .admin-nav-link.active {
-      background: rgba(251, 191, 36, 0.16);
-      color: #fbbf24;
-      border: 1px solid rgba(251, 191, 36, 0.34);
+    .sa-nav-primary.active {
+      background: linear-gradient(90deg, rgba(251, 191, 36, 0.14), rgba(251, 191, 36, 0.03));
+      color: #fde68a;
+      border-bottom-color: #fbbf24;
     }
 
-    .admin-topbar-right {
+    .sa-nav-group {
+      margin-top: 0.55rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.055);
+      padding-top: 0.6rem;
+    }
+
+    .sa-nav-group-btn {
+      width: 100%;
       display: flex;
       align-items: center;
-      gap: 0.65rem;
+      justify-content: space-between;
+      padding: 0.35rem 0.6rem;
+      background: transparent;
+      border: none;
+      color: #78716c;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .sa-nav-group-btn:hover {
+      color: #d6d3d1;
+    }
+
+    .sa-nav-group-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 4px;
+    }
+
+    .sa-nav-group.is-closed .sa-nav-group-list {
+      display: none;
+    }
+
+    .sa-nav-group.is-closed .sa-group-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .sa-group-chevron {
+      transition: transform 0.18s ease;
+    }
+
+    .sa-nav-btn,
+    .sa-nav-anchor {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.52rem 0.78rem;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #a8a29e;
+      font-size: 0.81rem;
+      font-weight: 600;
+      font-family: inherit;
+      text-decoration: none;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+
+    .sa-nav-btn:hover,
+    .sa-nav-anchor:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: #fafaf9;
+    }
+
+    .sa-nav-btn.active {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(251, 191, 36, 0.28);
+      color: #fde68a;
+      font-weight: 700;
+    }
+
+    .sa-nav-btn.is-hidden-search,
+    .sa-nav-anchor.is-hidden-search {
+      display: none;
+    }
+
+    .sa-sidebar-footer {
+      margin-top: 1rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sa-user-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .sa-user-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fbbf24, #b45309);
+      color: #141312;
+      font-weight: 800;
+      font-size: 0.82rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .sa-user-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .sa-user-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .sa-user-name {
+      font-size: 0.81rem;
+      font-weight: 700;
+      color: #fafaf9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sa-user-role {
+      font-size: 0.7rem;
+      color: #a8a29e;
+    }
+
+    .sa-logout-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(248, 113, 113, 0.25);
+      background: rgba(239, 68, 68, 0.09);
+      color: #fca5a5;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+
+    .sa-logout-icon-btn:hover {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fff;
+    }
+
+    /* Main Workspace */
+    .sa-main {
+      min-width: 0;
+      padding: 1.25rem 1.65rem 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .sa-header-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 1.25rem 1.45rem;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(28, 26, 24, 0.96), rgba(18, 17, 16, 0.98));
+      border: 1px solid rgba(255, 255, 255, 0.085);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42);
+    }
+
+    .sa-header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.95rem;
+      min-width: 0;
+    }
+
+    .sa-header-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #38bdf8;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sa-header-title {
+      margin: 0;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.42rem;
+      font-weight: 800;
+      color: #fafaf9;
+      display: flex;
+      align-items: center;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
-    .admin-unit-chip {
+    .sa-header-sub {
+      margin: 0.25rem 0 0;
+      font-size: 0.82rem;
+      color: #a8a29e;
+      line-height: 1.45;
+    }
+
+    .sa-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .sa-unit-chip {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.72rem;
       font-weight: 700;
-      padding: 5px 10px;
+      padding: 6px 11px;
       border-radius: 999px;
       background: rgba(16, 185, 129, 0.12);
       border: 1px solid rgba(52, 211, 153, 0.28);
       color: #34d399;
     }
 
-    .admin-user-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 4px 12px 4px 5px;
-      border-radius: 999px;
+    .sa-mobile-menu-btn {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
       background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      font-size: 0.8rem;
-      font-weight: 700;
-      color: #f5f5f4;
+      color: #fafaf9;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
     }
 
-    .admin-user-avatar {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: #292524;
+    /* 3 Big Hero KPI Cards */
+    .sa-hero-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .sa-hero-kpi-card {
+      text-align: left;
+      padding: 1.2rem 1.35rem;
+      border-radius: 16px;
+      background: linear-gradient(155deg, rgba(28, 26, 24, 0.94), rgba(18, 17, 16, 0.97));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.34);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      font-family: inherit;
+    }
+
+    .sa-hero-kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.18);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+    }
+
+    .sa-kpi-head {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .sa-kpi-icon-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.75rem;
-      overflow: hidden;
+      flex-shrink: 0;
     }
 
-    .admin-user-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .sa-kpi-icon-box.is-blue {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #eff6ff;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
     }
 
-    .admin-logout-btn {
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: rgba(239, 68, 68, 0.1);
-      border: 1px solid rgba(248, 113, 113, 0.25);
-      color: #fca5a5;
-      font-size: 0.76rem;
+    .sa-kpi-icon-box.is-green {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ecfdf5;
+      box-shadow: 0 8px 18px rgba(16, 185, 129, 0.28);
+    }
+
+    .sa-kpi-icon-box.is-amber {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #fffbeb;
+      box-shadow: 0 8px 18px rgba(245, 158, 11, 0.28);
+    }
+
+    .sa-kpi-title {
+      display: block;
+      font-size: 0.94rem;
       font-weight: 700;
-      cursor: pointer;
-      transition: all 0.16s ease;
+      color: #fafaf9;
     }
 
-    .admin-logout-btn:hover {
-      background: rgba(239, 68, 68, 0.22);
-      color: #fff;
+    .sa-kpi-subtitle {
+      display: block;
+      font-size: 0.74rem;
+      color: #a8a29e;
+      margin-top: 1px;
     }
 
-    .admin-hero-bar {
+    .sa-kpi-number {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      color: #fafaf9;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+    }
+
+    .sa-kpi-foot {
+      font-size: 0.76rem;
+      color: #78716c;
+      font-weight: 600;
+    }
+
+    /* Donut & Distribution Card */
+    .sa-panel {
+      padding: 1.3rem 1.45rem;
+      border-radius: 16px;
+      background: linear-gradient(155deg, rgba(26, 24, 23, 0.94), rgba(16, 15, 14, 0.97));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.36);
+    }
+
+    .sa-dist-header {
       display: flex;
-      align-items: flex-end;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 1rem;
       flex-wrap: wrap;
-      padding: 1.35rem 1.5rem;
-      border-radius: 18px;
-      background: linear-gradient(155deg, rgba(29, 28, 26, 0.94), rgba(18, 17, 16, 0.96));
-      border: 1px solid rgba(255, 255, 255, 0.085);
-      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.45);
+      padding-bottom: 1.1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     }
 
-    .admin-hero-title {
-      margin: 0;
-      font-family: 'Outfit', sans-serif;
-      font-size: 1.65rem;
-      font-weight: 800;
-      color: #fbbf24;
+    .sa-dist-title-wrap {
       display: flex;
-      align-items: center;
-      gap: 10px;
+      align-items: flex-start;
+      gap: 0.85rem;
+      max-width: 680px;
     }
 
-    .admin-hero-desc {
-      margin: 0.35rem 0 0;
-      font-size: 0.86rem;
-      color: #a8a29e;
-    }
-
-    .admin-subtabs {
+    .sa-dist-badge-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #38bdf8;
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 4px;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sa-dist-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fafaf9;
+    }
+
+    .sa-dist-desc {
+      margin: 0.25rem 0 0;
+      font-size: 0.78rem;
+      color: #a8a29e;
+      line-height: 1.45;
+    }
+
+    .sa-total-pill-box {
+      padding: 0.6rem 1.05rem;
       border-radius: 12px;
       background: rgba(12, 11, 10, 0.65);
       border: 1px solid rgba(255, 255, 255, 0.08);
-      flex-wrap: wrap;
+      text-align: right;
     }
 
-    .admin-subtab-btn {
-      padding: 7px 14px;
-      border-radius: 9px;
-      border: none;
-      background: transparent;
-      color: #a8a29e;
-      font-size: 0.79rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.16s ease;
+    .sa-total-pill-label {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #78716c;
+      text-transform: uppercase;
     }
 
-    .admin-subtab-btn:hover {
+    .sa-total-pill-val {
+      display: block;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 800;
       color: #fafaf9;
-      background: rgba(255, 255, 255, 0.05);
+      margin-top: 2px;
     }
 
-    .admin-subtab-btn.active {
-      background: #fafaf9;
-      color: #141312;
+    .sa-dist-grid {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: center;
+      padding-top: 1.15rem;
     }
 
-    .admin-workspace-panel {
-      padding: 1.35rem 1.5rem;
-      border-radius: 18px;
-      background: linear-gradient(160deg, rgba(24, 23, 22, 0.94), rgba(16, 15, 14, 0.96));
-      border: 1px solid rgba(255, 255, 255, 0.085);
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.4);
+    .sa-donut-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.75rem;
     }
 
-    .admin-analytics-grid {
+    .sa-col-overline {
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #78716c;
+    }
+
+    .sa-donut-wrap {
+      width: 196px;
+      height: 196px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+    }
+
+    .sa-donut-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      overflow: visible;
+    }
+
+    .sa-donut-slice {
+      cursor: pointer;
+      transition: opacity 0.16s ease, stroke-width 0.16s ease;
+    }
+
+    .sa-donut-slice:hover,
+    .sa-donut-slice.is-active {
+      opacity: 0.92;
+      stroke-width: 25;
+    }
+
+    .sa-donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    .sa-donut-center strong {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #fafaf9;
+      line-height: 1;
+    }
+
+    .sa-donut-center span {
+      font-size: 0.68rem;
+      color: #a8a29e;
+      margin-top: 3px;
+    }
+
+    .sa-dist-table-wrap {
+      min-width: 0;
+    }
+
+    .sa-dist-hint {
+      font-size: 0.74rem;
+      color: #78716c;
+      margin-bottom: 0.65rem;
+    }
+
+    .sa-dist-table-head,
+    .sa-dist-row {
+      display: grid;
+      grid-template-columns: minmax(150px, 1.3fr) minmax(130px, 1.5fr) 72px 80px;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .sa-dist-table-head {
+      padding: 0.45rem 0.6rem;
+      font-size: 0.67rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #78716c;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .sa-dist-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 4px;
+    }
+
+    .sa-dist-row {
+      width: 100%;
+      padding: 0.62rem 0.6rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #e7e5e4;
+      font-family: inherit;
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .sa-dist-row:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .sa-dist-row.is-active {
+      background: rgba(251, 191, 36, 0.08);
+      border-color: rgba(251, 191, 36, 0.26);
+    }
+
+    .sa-dist-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      min-width: 0;
+    }
+
+    .sa-dist-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .sa-dist-bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+
+    .sa-dist-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .sa-dist-num {
+      text-align: right;
+      font-weight: 700;
+      color: #fafaf9;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sa-dist-pct {
+      text-align: right;
+      font-weight: 600;
+      color: #a8a29e;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Extra Financial / Operations Grid */
+    .sa-mini-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.1rem;
+    }
+
+    .sa-analytics-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 1.25rem;
     }
 
-    .admin-panel-subtitle {
+    .sa-panel-subtitle {
       margin: 0 0 10px;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: #d6d3d1;
     }
 
-    .admin-list-scroll {
+    .sa-list-scroll {
       max-height: 360px;
       overflow-y: auto;
       display: flex;
@@ -286,8 +832,8 @@ export const template = `
       padding-right: 3px;
     }
 
-    .admin-page-profiles-list {
-      max-height: 560px;
+    .sa-page-profiles-list {
+      max-height: 580px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -295,7 +841,27 @@ export const template = `
       padding-right: 3px;
     }
 
-    .admin-toast-fixed {
+    .sa-units-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .sa-unit-op-card {
+      padding: 1rem 1.1rem;
+      border-radius: 14px;
+      background: rgba(14, 13, 12, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .sa-unit-op-card.is-matriz {
+      border-color: rgba(251, 191, 36, 0.34);
+    }
+
+    .sa-toast-fixed {
       position: fixed;
       bottom: 22px;
       right: 22px;
@@ -306,7 +872,7 @@ export const template = `
       pointer-events: none;
     }
 
-    .admin-toast-item {
+    .sa-toast-item {
       pointer-events: auto;
       padding: 0.75rem 1rem;
       border-radius: 12px;
@@ -319,184 +885,390 @@ export const template = `
       backdrop-filter: blur(12px);
     }
 
-    .admin-toast-item.is-success {
+    .sa-toast-item.is-success {
       border-color: rgba(52, 211, 153, 0.45);
       color: #a7f3d0;
     }
 
-    .admin-toast-item.is-error {
+    .sa-toast-item.is-error {
       border-color: rgba(248, 113, 113, 0.45);
       color: #fecaca;
     }
 
-    @media (max-width: 720px) {
-      .admin-page-shell {
-        padding: 0.9rem 0.85rem 2.5rem;
+    @media (max-width: 980px) {
+      .sa-shell,
+      .sa-shell.is-collapsed {
+        grid-template-columns: 1fr;
       }
-      .admin-hero-bar,
-      .admin-workspace-panel {
-        padding: 1rem;
+      .sa-sidebar {
+        display: none;
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: 268px;
+        z-index: 100;
+      }
+      .sa-sidebar.is-mobile-open {
+        display: flex;
+      }
+      .sa-mobile-menu-btn {
+        display: inline-flex;
+      }
+      .sa-hero-kpis {
+        grid-template-columns: 1fr;
+      }
+      .sa-dist-grid {
+        grid-template-columns: 1fr;
       }
     }
   </style>
 
-  <div class="admin-page-shell">
-    <!-- Barra de Navegação Superior -->
-    <header class="admin-topbar">
-      <div class="admin-topbar-left">
-        <a href="#/dashboard" class="admin-brand-link">
-          <span class="admin-brand-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="2" y="2" width="20" height="20" rx="4"></rect>
-              <path d="M7 2v20"></path><path d="M17 2v20"></path><path d="M2 12h20"></path>
+  <div class="sa-shell" id="sa-shell">
+    <!-- Sidebar Lateral Moderna -->
+    <aside class="sa-sidebar" id="sa-sidebar" aria-label="Menu do Superadmin">
+      <div class="sa-sidebar-top">
+        <a href="#/dashboard" class="sa-brand">
+          <span class="sa-brand-mark">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 17l2-10 5 4 3-6 3 6 5-4 2 10H2z"></path>
+              <line x1="2" y1="20" x2="22" y2="20"></line>
             </svg>
           </span>
-          <span>DEVCINE</span>
+          <span class="sa-brand-text">DEVCINE</span>
         </a>
-
-        <nav class="admin-nav-pills" aria-label="Abas do Sistema">
-          <a href="#/dashboard" class="admin-nav-link" id="admin-nav-catalogo">Catálogo</a>
-          <a href="#/bases" class="admin-nav-link">Unidades</a>
-          <a href="#/blogfilm" class="admin-nav-link">BlogFilm</a>
-          <a href="#/admin" class="admin-nav-link active" id="admin-nav-tab-self">👑 Super Admin</a>
-        </nav>
-      </div>
-
-      <div class="admin-topbar-right">
-        <span class="admin-unit-chip" id="admin-page-unit-chip">devcine</span>
-        <div class="admin-user-chip">
-          <span class="admin-user-avatar" id="admin-page-user-avatar">A</span>
-          <span id="admin-page-user-handle">@flaviohub7</span>
-        </div>
-        <button type="button" class="admin-logout-btn" id="admin-page-logout-btn">Sair</button>
-      </div>
-    </header>
-
-    <!-- Cabeçalho Hero da Aba Admin -->
-    <section class="admin-hero-bar">
-      <div>
-        <h1 class="admin-hero-title" id="admin-page-title">
-          <span>👑</span> Central Super Admin
-        </h1>
-        <p class="admin-hero-desc" id="admin-page-subtitle">
-          Gerencie contas, libere ou inative acessos, promova Admins por base, crie logins e acompanhe a locadora.
-        </p>
-      </div>
-
-      <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
-        <div class="admin-subtabs" role="tablist">
-          <button type="button" class="admin-subtab-btn active" data-admin-view="all">Todas as Funções</button>
-          <button type="button" class="admin-subtab-btn" data-admin-view="accounts">Contas &amp; Bases</button>
-          <button type="button" class="admin-subtab-btn" data-admin-view="create">Criar Login</button>
-          <button type="button" class="admin-subtab-btn" data-admin-view="analytics">Locadora &amp; Logs</button>
-        </div>
-        <button type="button" class="admin-refresh-btn" id="btn-admin-refresh-stats" title="Recarregar dados do MySQL">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-          <span>Atualizar</span>
+        <button type="button" class="sa-pin-btn" id="sa-sidebar-toggle" title="Recolher / Expandir barra lateral">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
         </button>
       </div>
-    </section>
 
-    <div id="admin-api-sync-banner" class="admin-api-warning-banner hidden">
-      <span>⚠️</span>
-      <div>
-        <strong>Sem conexão com o banco MySQL online:</strong> os vínculos e alterações feitas agora ficaram apenas neste navegador e serão sincronizados quando a API responder.
+      <div class="sa-search-box">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="search" id="sa-menu-search" class="sa-search-input" placeholder="Buscar página..." autocomplete="off">
       </div>
-    </div>
 
-    <!-- KPIs -->
-    <section class="admin-workspace-panel" id="admin-section-kpis">
-      <div class="locadora-admin-kpis" style="margin-bottom: 0;">
-        <div class="kpi-card">
-          <span class="kpi-card-label">Perfis no Site</span>
-          <span class="kpi-card-val" id="admin-stat-total-profiles" style="color: #a78bfa;">0</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-card-label">Faturamento Total</span>
-          <span class="kpi-card-val" id="admin-stat-total-revenue" style="color: #34d399;">R$ 0,00</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-card-label">Faturamento Avulso</span>
-          <span class="kpi-card-val" id="admin-stat-rental-revenue" style="color: #6ee7b7;">R$ 0,00</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-card-label">Faturamento Planos</span>
-          <span class="kpi-card-val" id="admin-stat-sub-revenue" style="color: #fbbf24;">R$ 0,00</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-card-label">Total de Locações</span>
-          <span class="kpi-card-val" id="admin-stat-total-rentals">0</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-card-label">Locações Ativas</span>
-          <span class="kpi-card-val" id="admin-stat-active-rentals" style="color: #d6d3d1;">0</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-card-label">Filmes Devolvidos</span>
-          <span class="kpi-card-val" id="admin-stat-returned-rentals">0</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-card-label">Reembolsos (30m)</span>
-          <span class="kpi-card-val" id="admin-stat-refunded-rentals" style="color: #38bdf8;">0</span>
-        </div>
-      </div>
-    </section>
+      <nav class="sa-nav" id="sa-nav">
+        <button type="button" class="sa-nav-primary active" data-sa-view="dashboard">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+          <span class="sa-nav-item-text">Dashboard</span>
+        </button>
 
-    <!-- Criar Novo Login -->
-    <section class="admin-workspace-panel" id="admin-section-create">
-      <div id="admin-create-login-card" class="admin-create-card" style="margin-bottom: 0;">
-        <div class="admin-create-card-top">
-          <div>
-            <strong class="admin-create-title">➕ Criar Novo Login &amp; Vincular</strong>
-            <span class="admin-create-sub" id="admin-create-sub">Crie uma conta e já libere o acesso às unidades desejadas.</span>
+        <div class="sa-nav-group" data-sa-group="cadastros">
+          <button type="button" class="sa-nav-group-btn">
+            <span class="sa-nav-group-label">Cadastros</span>
+            <svg class="sa-group-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="sa-nav-group-list">
+            <button type="button" class="sa-nav-btn" data-sa-view="accounts" data-search-terms="contas perfis usuarios vincular excluir inativar">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <span class="sa-nav-item-text">Contas &amp; Perfis</span>
+            </button>
+            <button type="button" class="sa-nav-btn" data-sa-view="create" data-search-terms="criar login novo usuario cadastrar vincular">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+              <span class="sa-nav-item-text">Criar Login</span>
+            </button>
+            <button type="button" class="sa-nav-btn" id="sa-nav-pending" data-sa-view="pending" data-search-terms="inativas bloqueadas sem vinculo pendentes">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
+              <span class="sa-nav-item-text">Inativas &amp; Sem Vínculo</span>
+            </button>
           </div>
-          <div id="admin-create-target-bases" class="admin-create-targets"></div>
         </div>
-        <form id="admin-create-login-form" class="admin-create-form-grid">
-          <input type="text" id="admin-new-username" class="admin-create-input" placeholder="@usuario (ex: maria)" required>
-          <input type="email" id="admin-new-email" class="admin-create-input" placeholder="e-mail@exemplo.com" required>
-          <input type="password" id="admin-new-password" class="admin-create-input" placeholder="Senha (mín. 6 dígitos)" minlength="6" required>
-          <button type="submit" id="btn-admin-create-login" class="admin-create-submit-btn">Criar &amp; Vincular</button>
-        </form>
-      </div>
-    </section>
 
-    <!-- Rede Multi-Bases, Vínculos, Admin da Base, Inativar e Excluir -->
-    <section class="admin-workspace-panel" id="admin-section-accounts">
-      <div class="admin-section-header">
-        <div>
-          <h4 class="admin-section-title">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
-            <span>Contas, Bases &amp; Controle de Acesso</span>
-          </h4>
-          <p class="admin-section-sub">Vincule bases, promova Admins por unidade (👑), inative ou exclua contas não usadas.</p>
+        <div class="sa-nav-group" data-sa-group="comercial">
+          <button type="button" class="sa-nav-group-btn">
+            <span class="sa-nav-group-label">Comercial</span>
+            <svg class="sa-group-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="sa-nav-group-list">
+            <button type="button" class="sa-nav-btn" data-sa-view="commercial" data-search-terms="comercial faturamento receita locacoes planos reembolsos">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+              <span class="sa-nav-item-text">Receita &amp; Locações</span>
+            </button>
+            <button type="button" class="sa-nav-btn" data-sa-view="analytics" data-search-terms="ranking filmes alugados logs historico">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+              <span class="sa-nav-item-text">Top Filmes &amp; Logs</span>
+            </button>
+          </div>
         </div>
-        <div class="admin-section-actions">
-          <input type="search" id="admin-profiles-search" class="admin-profiles-search" placeholder="Buscar por nome, @usuario ou e-mail...">
+
+        <div class="sa-nav-group" data-sa-group="operacao">
+          <button type="button" class="sa-nav-group-btn">
+            <span class="sa-nav-group-label">Operação</span>
+            <svg class="sa-group-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="sa-nav-group-list">
+            <button type="button" class="sa-nav-btn" data-sa-view="units" data-search-terms="unidades bases matriz iraja olaria ramos admins coroa">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+              <span class="sa-nav-item-text">Unidades &amp; Admins</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sa-nav-group" data-sa-group="plataforma">
+          <button type="button" class="sa-nav-group-btn">
+            <span class="sa-nav-group-label">Plataforma</span>
+            <svg class="sa-group-chevron" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+          <div class="sa-nav-group-list">
+            <a href="#/bases" class="sa-nav-anchor" data-search-terms="trocar base unidades">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6"></path><path d="M10 14L21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>
+              <span class="sa-nav-item-text">Escolher Unidade</span>
+            </a>
+            <a href="#/dashboard" class="sa-nav-anchor" id="admin-nav-catalogo" data-search-terms="catalogo filmes inicio">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="4"></rect><path d="M7 2v20"></path><path d="M17 2v20"></path><path d="M2 12h20"></path></svg>
+              <span class="sa-nav-item-text">Catálogo de Filmes</span>
+            </a>
+            <a href="#/blogfilm" class="sa-nav-anchor" data-search-terms="blogfilm forum comunidade">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+              <span class="sa-nav-item-text">BlogFilm</span>
+            </a>
+          </div>
+        </div>
+      </nav>
+
+      <div class="sa-sidebar-footer">
+        <div class="sa-user-card">
+          <span class="sa-user-avatar" id="admin-page-user-avatar">A</span>
+          <div class="sa-user-meta">
+            <span class="sa-user-name" id="admin-page-user-handle">@flaviohub7</span>
+            <span class="sa-user-role" id="admin-nav-tab-self">Superadmin</span>
+          </div>
+        </div>
+        <button type="button" class="sa-logout-icon-btn" id="admin-page-logout-btn" title="Sair da Conta">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="sa-main">
+      <!-- Header Banner estilo SaaS -->
+      <header class="sa-header-card">
+        <div class="sa-header-left">
+          <button type="button" class="sa-mobile-menu-btn" id="sa-mobile-menu-btn" aria-label="Abrir menu">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+          <span class="sa-header-icon">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          </span>
+          <div>
+            <h1 class="sa-header-title" id="admin-page-title">Painel do Superadmin</h1>
+            <p class="sa-header-sub" id="admin-page-subtitle">
+              Controle total da plataforma DevCine. Gerencie usuários, unidades regionais, administradores e locações com poder administrativo completo.
+            </p>
+          </div>
+        </div>
+
+        <div class="sa-header-actions">
+          <span class="sa-unit-chip" id="admin-page-unit-chip">devcine</span>
+          <button type="button" class="admin-refresh-btn" id="btn-admin-refresh-stats" title="Recarregar dados do MySQL">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            <span>Atualizar</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="admin-api-sync-banner" class="admin-api-warning-banner hidden">
+        <span>⚠️</span>
+        <div>
+          <strong>Sem conexão com o banco MySQL online:</strong> os vínculos e alterações feitas agora ficaram apenas neste navegador e serão sincronizados quando a API responder.
         </div>
       </div>
 
-      <div id="admin-bases-overview" class="admin-bases-overview"></div>
-      <div id="admin-profiles-list" class="admin-page-profiles-list"></div>
-    </section>
+      <!-- 3 Cards Hero KPI -->
+      <section class="sa-hero-kpis" id="admin-section-hero-kpis">
+        <button type="button" class="sa-hero-kpi-card" data-sa-jump="accounts">
+          <div class="sa-kpi-head">
+            <span class="sa-kpi-icon-box is-blue">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </span>
+            <div>
+              <span class="sa-kpi-title">Usuários Ativos</span>
+              <span class="sa-kpi-subtitle">Gerenciar contas</span>
+            </div>
+          </div>
+          <div class="sa-kpi-number" id="admin-stat-total-profiles">0</div>
+          <span class="sa-kpi-foot" id="sa-kpi-users-foot">Total de usuários cadastrados</span>
+        </button>
 
-    <!-- Top Filmes & Locações Recentes -->
-    <section class="admin-workspace-panel" id="admin-section-analytics">
-      <div class="admin-analytics-grid">
-        <div>
-          <h4 class="admin-panel-subtitle">🏆 Filmes Mais Alugados</h4>
-          <div id="admin-top-movies-list" class="admin-list-scroll"></div>
+        <button type="button" class="sa-hero-kpi-card" data-sa-jump="units">
+          <div class="sa-kpi-head">
+            <span class="sa-kpi-icon-box is-green">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V7l8-4v18"></path><path d="M19 21V11l-6-4"></path><path d="M9 9h.01"></path><path d="M9 12h.01"></path><path d="M9 15h.01"></path></svg>
+            </span>
+            <div>
+              <span class="sa-kpi-title">Unidades / Bases</span>
+              <span class="sa-kpi-subtitle">Organizações ativas</span>
+            </div>
+          </div>
+          <div class="sa-kpi-number" id="admin-stat-units-count">4</div>
+          <span class="sa-kpi-foot" id="sa-kpi-units-foot">Bases conectadas na rede DevCine</span>
+        </button>
+
+        <button type="button" class="sa-hero-kpi-card" data-sa-jump="commercial">
+          <div class="sa-kpi-head">
+            <span class="sa-kpi-icon-box is-amber">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+            </span>
+            <div>
+              <span class="sa-kpi-title">Faturamento &amp; Locações</span>
+              <span class="sa-kpi-subtitle">Receita disponível</span>
+            </div>
+          </div>
+          <div class="sa-kpi-number" id="admin-stat-total-revenue">R$ 0,00</div>
+          <span class="sa-kpi-foot" id="sa-kpi-revenue-foot">0 locações computadas na rede</span>
+        </button>
+      </section>
+
+      <!-- Card Donut & Distribuição por Unidade -->
+      <section class="sa-panel" id="admin-section-distribution">
+        <div class="sa-dist-header">
+          <div class="sa-dist-title-wrap">
+            <span class="sa-dist-badge-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"></circle><path d="M20 21a8 8 0 1 0-16 0"></path></svg>
+            </span>
+            <div>
+              <h3 class="sa-dist-title" id="sa-dist-title">Contas vinculadas por unidade da rede</h3>
+              <p class="sa-dist-desc" id="sa-dist-desc">
+                Distribuição de acessos entre Matriz, Irajá, Olaria, Ramos e contas pendentes. Percentuais calculados sobre o total de perfis cadastrados.
+              </p>
+            </div>
+          </div>
+          <div class="sa-total-pill-box">
+            <span class="sa-total-pill-label">Total de Perfis</span>
+            <span class="sa-total-pill-val" id="admin-donut-total">0</span>
+          </div>
         </div>
-        <div>
-          <h4 class="admin-panel-subtitle">🕒 Locações Recentes</h4>
-          <div id="admin-recent-rentals-list" class="admin-list-scroll"></div>
+
+        <div class="sa-dist-grid">
+          <div class="sa-donut-col">
+            <span class="sa-col-overline">Distribuição</span>
+            <div class="sa-donut-wrap">
+              <svg class="sa-donut-svg" viewBox="0 0 180 180" id="admin-donut-chart" role="img" aria-label="Gráfico de distribuição por unidade"></svg>
+              <div class="sa-donut-center">
+                <strong id="admin-donut-center-val">0</strong>
+                <span>perfis</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sa-dist-table-wrap">
+            <div class="sa-dist-hint">Clique em uma fatia do gráfico ou linha abaixo para filtrar as contas.</div>
+            <div class="sa-dist-table-head">
+              <span>Unidade / Status</span>
+              <span>Participação</span>
+              <span style="text-align: right;">Perfis</span>
+              <span style="text-align: right;">% do Total</span>
+            </div>
+            <div class="sa-dist-rows" id="admin-dist-rows"></div>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <!-- Seção: Operação de Unidades & Admins de Base -->
+      <section class="sa-panel hidden" id="admin-section-units">
+        <div class="admin-section-header">
+          <div>
+            <h4 class="admin-section-title">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 17l2-10 5 4 3-6 3 6 5-4 2 10H2z"></path><line x1="2" y1="20" x2="22" y2="20"></line></svg>
+              <span>Unidades Operacionais &amp; Admins Regionais</span>
+            </h4>
+            <p class="admin-section-sub">Visão das bases DevCine e respectivos administradores responsáveis.</p>
+          </div>
+        </div>
+        <div class="sa-units-grid" id="admin-units-op-grid"></div>
+      </section>
+
+      <!-- Seção: Criar Novo Login -->
+      <section class="sa-panel" id="admin-section-create">
+        <div id="admin-create-login-card" class="admin-create-card" style="margin-bottom: 0; border: none; background: transparent; padding: 0;">
+          <div class="admin-create-card-top">
+            <div>
+              <strong class="admin-create-title">➕ Criar Novo Login &amp; Vincular</strong>
+              <span class="admin-create-sub" id="admin-create-sub">Crie uma conta e já libere o acesso às unidades desejadas.</span>
+            </div>
+            <div id="admin-create-target-bases" class="admin-create-targets"></div>
+          </div>
+          <form id="admin-create-login-form" class="admin-create-form-grid">
+            <input type="text" id="admin-new-username" class="admin-create-input" placeholder="@usuario (ex: maria)" required>
+            <input type="email" id="admin-new-email" class="admin-create-input" placeholder="e-mail@exemplo.com" required>
+            <input type="password" id="admin-new-password" class="admin-create-input" placeholder="Senha (mín. 6 dígitos)" minlength="6" required>
+            <button type="submit" id="btn-admin-create-login" class="admin-create-submit-btn">Criar &amp; Vincular</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Seção: Contas, Bases & Controle de Acesso -->
+      <section class="sa-panel" id="admin-section-accounts">
+        <div class="admin-section-header">
+          <div>
+            <h4 class="admin-section-title">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+              <span>Contas, Bases &amp; Controle de Acesso</span>
+            </h4>
+            <p class="admin-section-sub">Vincule bases, promova Admins por unidade (👑), inative ou exclua contas não usadas.</p>
+          </div>
+          <div class="admin-section-actions">
+            <input type="search" id="admin-profiles-search" class="admin-profiles-search" placeholder="Buscar por nome, @usuario ou e-mail...">
+          </div>
+        </div>
+
+        <div id="admin-bases-overview" class="admin-bases-overview"></div>
+        <div id="admin-profiles-list" class="sa-page-profiles-list"></div>
+      </section>
+
+      <!-- Seção: Comercial, Receita, Top Filmes & Locações -->
+      <section class="sa-panel" id="admin-section-analytics">
+        <div class="sa-mini-kpis" id="admin-section-kpis">
+          <div class="kpi-card">
+            <span class="kpi-card-label">Faturamento Avulso</span>
+            <span class="kpi-card-val" id="admin-stat-rental-revenue" style="color: #6ee7b7;">R$ 0,00</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-card-label">Faturamento Planos</span>
+            <span class="kpi-card-val" id="admin-stat-sub-revenue" style="color: #fbbf24;">R$ 0,00</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-card-label">Total de Locações</span>
+            <span class="kpi-card-val" id="admin-stat-total-rentals">0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-card-label">Locações Ativas</span>
+            <span class="kpi-card-val" id="admin-stat-active-rentals" style="color: #d6d3d1;">0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-card-label">Filmes Devolvidos</span>
+            <span class="kpi-card-val" id="admin-stat-returned-rentals">0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-card-label">Reembolsos (30m)</span>
+            <span class="kpi-card-val" id="admin-stat-refunded-rentals" style="color: #38bdf8;">0</span>
+          </div>
+        </div>
+
+        <div class="sa-analytics-grid">
+          <div>
+            <h4 class="sa-panel-subtitle">🏆 Filmes Mais Alugados</h4>
+            <div id="admin-top-movies-list" class="sa-list-scroll"></div>
+          </div>
+          <div>
+            <h4 class="sa-panel-subtitle">🕒 Locações Recentes</h4>
+            <div id="admin-recent-rentals-list" class="sa-list-scroll"></div>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 
-  <div class="admin-toast-fixed" id="admin-toast-stack" aria-live="polite"></div>
+  <div class="sa-toast-fixed" id="admin-toast-stack" aria-live="polite"></div>
 `;
+
+const DONUT_PALETTE = {
+  devcine: '#fbbf24',
+  'devcine-iraja': '#f43f5e',
+  'devcine-olaria': '#10b981',
+  'devcine-ramos': '#8b5cf6',
+  none: '#38bdf8',
+  inactive: '#78716c'
+};
 
 export async function mount() {
   if (localStorage.getItem('lexcine_theme') === 'light') {
@@ -513,7 +1285,7 @@ export async function mount() {
     const stack = document.getElementById('admin-toast-stack');
     if (!stack) return;
     const item = document.createElement('div');
-    item.className = `admin-toast-item ${type === 'success' ? 'is-success' : (type === 'error' ? 'is-error' : '')}`;
+    item.className = `sa-toast-item ${type === 'success' ? 'is-success' : (type === 'error' ? 'is-error' : '')}`;
     item.textContent = message;
     stack.appendChild(item);
     setTimeout(() => item.remove(), 3800);
@@ -532,12 +1304,12 @@ export async function mount() {
 
   let activeTenant = getActiveTenant(currentUser);
   const isSuper = hasSuperAdminAccess(currentUser);
-  const isBaseAdmin = !isSuper && activeTenant && !activeTenant.noAccess && hasBaseAdminAccess(activeTenant.slug, currentUser);
+  const adminTenants = getUserAdminTenants(currentUser);
 
-  if (!isSuper && !isBaseAdmin) {
-    // Se for admin de outra base mas estava sem base ativa admin, verifica se administra alguma
-    const adminAllowed = hasAnyAdminAccess(currentUser);
-    if (!adminAllowed) {
+  if (!isSuper && (!activeTenant || activeTenant.noAccess || !hasBaseAdminAccess(activeTenant.slug, currentUser))) {
+    if (adminTenants.length > 0 && TENANT_UNITS[adminTenants[0]]) {
+      activeTenant = TENANT_UNITS[adminTenants[0]];
+    } else {
       window.location.hash = '#/bases';
       return;
     }
@@ -551,9 +1323,13 @@ export async function mount() {
   const userHandleEl = document.getElementById('admin-page-user-handle');
   const userAvatarEl = document.getElementById('admin-page-user-avatar');
   const catalogoLinkEl = document.getElementById('admin-nav-catalogo');
+  const navPendingBtn = document.getElementById('sa-nav-pending');
 
   if (catalogoLinkEl && (!activeTenant || activeTenant.noAccess)) {
     catalogoLinkEl.style.display = 'none';
+  }
+  if (navPendingBtn && !isSuper) {
+    navPendingBtn.style.display = 'none';
   }
   if (unitChipEl) {
     unitChipEl.textContent = activeTenant?.dbName || activeTenant?.slug || 'devcine';
@@ -565,8 +1341,8 @@ export async function mount() {
   if (!isSuper && activeTenant) {
     const shortUnit = activeTenant.name.replace('DevCine ', '');
     if (pageTitleEl) pageTitleEl.innerHTML = `<span>🛡️</span> Gestão da Base — ${activeTenant.name}`;
-    if (pageSubEl) pageSubEl.textContent = `Você é Admin da unidade ${activeTenant.name}. Crie logins e gerencie usuários vinculados a ela.`;
-    if (navSelfEl) navSelfEl.textContent = `🛡️ Admin ${shortUnit}`;
+    if (pageSubEl) pageSubEl.textContent = `Você é Admin da unidade ${activeTenant.name}. Crie logins e gerencie usuários vinculados a ela com segurança.`;
+    if (navSelfEl) navSelfEl.textContent = `Admin ${shortUnit}`;
   }
 
   getUserProfile(currentUser.username).then((prof) => {
@@ -589,21 +1365,42 @@ export async function mount() {
     });
   }
 
-  // Sub-abas internas da página Admin
-  const sectionKpis = document.getElementById('admin-section-kpis');
-  const sectionCreate = document.getElementById('admin-section-create');
-  const sectionAccounts = document.getElementById('admin-section-accounts');
-  const sectionAnalytics = document.getElementById('admin-section-analytics');
-  document.querySelectorAll('[data-admin-view]').forEach((tabBtn) => {
-    tabBtn.addEventListener('click', () => {
-      const view = tabBtn.getAttribute('data-admin-view');
-      document.querySelectorAll('[data-admin-view]').forEach((b) => b.classList.toggle('active', b === tabBtn));
-      if (sectionKpis) sectionKpis.classList.toggle('hidden', view !== 'all' && view !== 'analytics');
-      if (sectionCreate) sectionCreate.classList.toggle('hidden', view !== 'all' && view !== 'create');
-      if (sectionAccounts) sectionAccounts.classList.toggle('hidden', view !== 'all' && view !== 'accounts');
-      if (sectionAnalytics) sectionAnalytics.classList.toggle('hidden', view !== 'all' && view !== 'analytics');
+  // Sidebar collapse & mobile drawer
+  const shellEl = document.getElementById('sa-shell');
+  const sidebarEl = document.getElementById('sa-sidebar');
+  const sidebarToggleBtn = document.getElementById('sa-sidebar-toggle');
+  const mobileMenuBtn = document.getElementById('sa-mobile-menu-btn');
+  if (sidebarToggleBtn && shellEl) {
+    sidebarToggleBtn.addEventListener('click', () => {
+      shellEl.classList.toggle('is-collapsed');
+    });
+  }
+  if (mobileMenuBtn && sidebarEl) {
+    mobileMenuBtn.addEventListener('click', () => {
+      sidebarEl.classList.toggle('is-mobile-open');
+    });
+  }
+
+  // Sidebar collapsible groups
+  document.querySelectorAll('.sa-nav-group-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const grp = btn.closest('.sa-nav-group');
+      if (grp) grp.classList.toggle('is-closed');
     });
   });
+
+  // Sidebar search filter
+  const menuSearchInput = document.getElementById('sa-menu-search');
+  if (menuSearchInput) {
+    menuSearchInput.addEventListener('input', (e) => {
+      const q = (e.target.value || '').trim().toLowerCase();
+      document.querySelectorAll('#sa-nav .sa-nav-btn, #sa-nav .sa-nav-anchor').forEach((item) => {
+        const text = (item.textContent || '').toLowerCase();
+        const terms = (item.getAttribute('data-search-terms') || '').toLowerCase();
+        item.classList.toggle('is-hidden-search', Boolean(q && !text.includes(q) && !terms.includes(q)));
+      });
+    });
+  }
 
   let cachedAdminProfiles = [];
   let activeAdminBaseFilter = 'all';
@@ -611,6 +1408,48 @@ export async function mount() {
 
   const adminProfilesListEl = document.getElementById('admin-profiles-list');
   const adminProfilesSearchInput = document.getElementById('admin-profiles-search');
+
+  const sectionHeroKpis = document.getElementById('admin-section-hero-kpis');
+  const sectionDistribution = document.getElementById('admin-section-distribution');
+  const sectionUnits = document.getElementById('admin-section-units');
+  const sectionCreate = document.getElementById('admin-section-create');
+  const sectionAccounts = document.getElementById('admin-section-accounts');
+  const sectionAnalytics = document.getElementById('admin-section-analytics');
+
+  function setActiveSidebarView(view) {
+    document.querySelectorAll('[data-sa-view]').forEach((el) => {
+      el.classList.toggle('active', el.getAttribute('data-sa-view') === view);
+    });
+    if (sidebarEl) sidebarEl.classList.remove('is-mobile-open');
+
+    if (view === 'pending' && isSuper) {
+      activeAdminBaseFilter = 'inactive';
+      renderAdminBasesOverview();
+      renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+    }
+
+    const showAllDash = view === 'dashboard';
+    if (sectionHeroKpis) sectionHeroKpis.classList.toggle('hidden', !showAllDash && view !== 'commercial');
+    if (sectionDistribution) sectionDistribution.classList.toggle('hidden', !showAllDash);
+    if (sectionUnits) sectionUnits.classList.toggle('hidden', view !== 'units');
+    if (sectionCreate) sectionCreate.classList.toggle('hidden', !showAllDash && view !== 'create');
+    if (sectionAccounts) sectionAccounts.classList.toggle('hidden', !showAllDash && view !== 'accounts' && view !== 'pending');
+    if (sectionAnalytics) sectionAnalytics.classList.toggle('hidden', !showAllDash && view !== 'commercial' && view !== 'analytics');
+  }
+
+  document.querySelectorAll('[data-sa-view]').forEach((navBtn) => {
+    navBtn.addEventListener('click', () => {
+      const view = navBtn.getAttribute('data-sa-view') || 'dashboard';
+      setActiveSidebarView(view);
+    });
+  });
+
+  document.querySelectorAll('[data-sa-jump]').forEach((cardBtn) => {
+    cardBtn.addEventListener('click', () => {
+      const targetView = cardBtn.getAttribute('data-sa-jump');
+      if (targetView) setActiveSidebarView(targetView);
+    });
+  });
 
   function renderAdminCreateLoginControls() {
     const targetsWrap = document.getElementById('admin-create-target-bases');
@@ -636,9 +1475,123 @@ export async function mount() {
     }
   }
 
+  function renderDonutAndDistribution(segments, totalProfiles) {
+    const donutSvg = document.getElementById('admin-donut-chart');
+    const distRowsEl = document.getElementById('admin-dist-rows');
+    const totalEl = document.getElementById('admin-donut-total');
+    const centerEl = document.getElementById('admin-donut-center-val');
+
+    if (totalEl) totalEl.textContent = totalProfiles;
+    if (centerEl) centerEl.textContent = totalProfiles;
+
+    const sumSlices = segments.reduce((acc, s) => acc + s.count, 0);
+
+    if (donutSvg) {
+      const radius = 64;
+      const circumference = 2 * Math.PI * radius;
+      if (sumSlices === 0) {
+        donutSvg.innerHTML = `
+          <circle cx="90" cy="90" r="${radius}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="22"></circle>
+        `;
+      } else {
+        let offset = 0;
+        const baseRing = `<circle cx="90" cy="90" r="${radius}" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="22"></circle>`;
+        const arcs = segments
+          .filter((s) => s.count > 0)
+          .map((s) => {
+            const len = (s.count / sumSlices) * circumference;
+            const gap = sumSlices > s.count ? 2.5 : 0;
+            const dash = Math.max(0, len - gap);
+            const activeClass = activeAdminBaseFilter === s.key ? 'is-active' : '';
+            const arc = `<circle class="sa-donut-slice ${activeClass}" data-donut-filter="${s.key}" cx="90" cy="90" r="${radius}" fill="none" stroke="${s.color}" stroke-width="22" stroke-dasharray="${dash.toFixed(2)} ${(circumference - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"><title>${s.name}: ${s.count}</title></circle>`;
+            offset += len;
+            return arc;
+          })
+          .join('');
+        donutSvg.innerHTML = baseRing + arcs;
+
+        donutSvg.querySelectorAll('[data-donut-filter]').forEach((sliceEl) => {
+          sliceEl.addEventListener('click', () => {
+            activeAdminBaseFilter = sliceEl.getAttribute('data-donut-filter') || 'all';
+            renderAdminBasesOverview();
+            renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+            if (sectionAccounts && !sectionAccounts.classList.contains('hidden') && sectionAccounts.scrollIntoView) {
+              sectionAccounts.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          });
+        });
+      }
+    }
+
+    if (distRowsEl) {
+      const denom = Math.max(1, totalProfiles);
+      distRowsEl.innerHTML = segments.map((s) => {
+        const pct = Math.min(100, (s.count / denom) * 100);
+        const pctStr = `${pct.toFixed(1).replace('.', ',')}%`;
+        const isActive = activeAdminBaseFilter === s.key ? 'is-active' : '';
+        return `
+          <button type="button" class="sa-dist-row ${isActive}" data-dist-filter="${s.key}">
+            <span class="sa-dist-name">
+              <span class="sa-dist-dot" style="background: ${s.color};"></span>
+              <span>${s.name}</span>
+            </span>
+            <span class="sa-dist-bar-track">
+              <span class="sa-dist-bar-fill" style="width: ${pct}%; background: ${s.color};"></span>
+            </span>
+            <span class="sa-dist-num">${s.count}</span>
+            <span class="sa-dist-pct">${pctStr}</span>
+          </button>
+        `;
+      }).join('');
+
+      distRowsEl.querySelectorAll('[data-dist-filter]').forEach((rowBtn) => {
+        rowBtn.addEventListener('click', () => {
+          activeAdminBaseFilter = rowBtn.getAttribute('data-dist-filter') || 'all';
+          renderAdminBasesOverview();
+          renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+        });
+      });
+    }
+  }
+
+  function renderOperationalUnitsGrid(visibleProfiles) {
+    const gridEl = document.getElementById('admin-units-op-grid');
+    if (!gridEl) return;
+
+    const units = isSuper
+      ? Object.values(TENANT_UNITS)
+      : Object.values(TENANT_UNITS).filter((u) => !u.requiresSuperAdmin && u.slug === activeSlug);
+
+    gridEl.innerHTML = units.map((u) => {
+      const linkedCount = visibleProfiles.filter((p) =>
+        p.status !== 'inactive' && (
+          u.isMatriz
+            ? p.role === 'super_admin'
+            : (p.role === 'super_admin' || (Array.isArray(p.linkedTenants) && p.linkedTenants.includes(u.slug)))
+        )
+      ).length;
+      const admins = u.isMatriz
+        ? visibleProfiles.filter((p) => p.role === 'super_admin').map((p) => p.username)
+        : visibleProfiles.filter((p) => Array.isArray(p.adminTenants) && p.adminTenants.includes(u.slug)).map((p) => p.username);
+
+      return `
+        <div class="sa-unit-op-card ${u.isMatriz ? 'is-matriz' : ''}">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <strong style="color: #fafaf9; font-size: 0.94rem;">${u.name}</strong>
+            <span style="font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #34d399;">Online</span>
+          </div>
+          <div style="font-size: 0.76rem; color: #a8a29e;">${u.subtitle} • <code style="color: #d6d3d1;">${u.dbName}</code></div>
+          <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #d6d3d1; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
+            <span>Contas vinculadas: <strong>${linkedCount}</strong></span>
+            <span style="color: #fbbf24;">${admins.length > 0 ? `👑 ${admins.join(', ')}` : 'Sem Admin regional'}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
   function renderAdminBasesOverview() {
     const overviewEl = document.getElementById('admin-bases-overview');
-    if (!overviewEl) return;
 
     const managedUnits = isSuper
       ? Object.values(TENANT_UNITS)
@@ -653,6 +1606,32 @@ export async function mount() {
     ).length;
     const inactiveCount = visibleProfiles.filter((p) => p.status === 'inactive').length;
 
+    const unitSegments = managedUnits.map((u) => {
+      const count = visibleProfiles.filter((p) =>
+        p.status !== 'inactive' && (
+          u.isMatriz
+            ? p.role === 'super_admin'
+            : (p.role === 'super_admin' || (Array.isArray(p.linkedTenants) && p.linkedTenants.includes(u.slug)))
+        )
+      ).length;
+      return {
+        key: u.slug,
+        name: u.name,
+        meta: u.dbName,
+        count,
+        isMatriz: Boolean(u.isMatriz),
+        color: DONUT_PALETTE[u.slug] || '#a8a29e'
+      };
+    });
+
+    const donutSegments = [
+      ...unitSegments,
+      ...(isSuper ? [
+        { key: 'none', name: 'Sem Vínculo', meta: 'aguardando', count: noBaseCount, isMatriz: false, color: DONUT_PALETTE.none },
+        { key: 'inactive', name: 'Inativas', meta: 'bloqueadas', count: inactiveCount, isMatriz: false, color: DONUT_PALETTE.inactive }
+      ] : [])
+    ];
+
     const cards = [
       {
         key: 'all',
@@ -661,43 +1640,28 @@ export async function mount() {
         count: visibleProfiles.length,
         isMatriz: false
       },
-      ...managedUnits.map((u) => {
-        const count = visibleProfiles.filter((p) =>
-          p.status !== 'inactive' && (
-            u.isMatriz
-              ? p.role === 'super_admin'
-              : (p.role === 'super_admin' || (Array.isArray(p.linkedTenants) && p.linkedTenants.includes(u.slug)))
-          )
-        ).length;
-        return {
-          key: u.slug,
-          name: u.name,
-          meta: u.dbName,
-          count,
-          isMatriz: Boolean(u.isMatriz)
-        };
-      }),
-      ...(isSuper ? [
-        {
-          key: 'none',
-          name: 'Sem Vínculo',
-          meta: 'aguardando',
-          count: noBaseCount,
-          isMatriz: false
-        },
-        {
-          key: 'inactive',
-          name: 'Inativas',
-          meta: 'bloqueadas',
-          count: inactiveCount,
-          isMatriz: false
-        }
-      ] : [])
+      ...donutSegments
     ];
 
     if (!isSuper && activeAdminBaseFilter !== 'all' && activeAdminBaseFilter !== activeSlug) {
       activeAdminBaseFilter = 'all';
     }
+
+    const unitsCountEl = document.getElementById('admin-stat-units-count');
+    if (unitsCountEl) unitsCountEl.textContent = managedUnits.length;
+
+    const usersFootEl = document.getElementById('sa-kpi-users-foot');
+    if (usersFootEl) {
+      const activeCnt = visibleProfiles.filter((p) => p.status !== 'inactive').length;
+      usersFootEl.textContent = isSuper
+        ? `${activeCnt} ativa(s) • ${noBaseCount} sem base • ${inactiveCount} inativa(s)`
+        : `${activeCnt} conta(s) visíveis nesta unidade`;
+    }
+
+    renderDonutAndDistribution(donutSegments, visibleProfiles.length);
+    renderOperationalUnitsGrid(visibleProfiles);
+
+    if (!overviewEl) return;
 
     overviewEl.innerHTML = cards.map((c) => `
       <button type="button" class="admin-base-stat-card ${activeAdminBaseFilter === c.key ? 'active' : ''} ${c.isMatriz ? 'is-matriz' : ''}" data-admin-base-filter="${c.key}">
@@ -851,6 +1815,10 @@ export async function mount() {
     if (el('admin-stat-active-rentals')) el('admin-stat-active-rentals').textContent = stats.activeRentals || 0;
     if (el('admin-stat-returned-rentals')) el('admin-stat-returned-rentals').textContent = stats.returnedRentals || 0;
     if (el('admin-stat-refunded-rentals')) el('admin-stat-refunded-rentals').textContent = stats.refundedRentals || 0;
+
+    if (el('sa-kpi-revenue-foot')) {
+      el('sa-kpi-revenue-foot').textContent = `${stats.totalRentals || 0} locação(ões) • ${stats.activeRentals || 0} ativa(s)`;
+    }
 
     const syncBanner = el('admin-api-sync-banner');
     if (syncBanner && typeof stats.cloudApiSynced === 'boolean') {
