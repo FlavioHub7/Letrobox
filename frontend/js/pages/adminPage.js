@@ -1685,6 +1685,10 @@ export const template = `
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
               <span class="sa-nav-item-text">Financeiro por Base</span>
             </button>
+            <button type="button" class="sa-nav-btn" data-sa-view="recurring" data-search-terms="cobrancas recorrentes mensalidade em dia devendo vencimento planos">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              <span class="sa-nav-item-text">Cobranças Recorrentes</span>
+            </button>
             <button type="button" class="sa-nav-btn" data-sa-view="analytics" data-search-terms="ranking filmes alugados logs historico">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
               <span class="sa-nav-item-text">Top Filmes &amp; Logs</span>
@@ -1989,42 +1993,6 @@ export const template = `
 
         <div class="sa-finance-grid" id="admin-finance-bases-grid"></div>
 
-        <!-- Cobranças Recorrentes Mensais -->
-        <div class="sa-rec-box" id="admin-section-recurring">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
-            <div>
-              <h4 class="sa-panel-subtitle" style="margin: 0;">🔄 Cobranças Recorrentes Mensais (Em dia vs Devendo)</h4>
-              <p class="admin-section-sub" style="margin: 3px 0 0;">Vencimento no mesmo dia do mês seguinte à assinatura. Passou do dia sem renovar, entra em <strong>Devendo</strong>.</p>
-            </div>
-            <div id="admin-rec-status-filters" class="sa-quick-filters" style="margin-bottom: 0;">
-              <button type="button" class="sa-quick-pill active" data-rec-filter="all">Todos</button>
-              <button type="button" class="sa-quick-pill" data-rec-filter="overdue">⚠️ Devendo</button>
-              <button type="button" class="sa-quick-pill" data-rec-filter="up_to_date">✅ Em dia</button>
-            </div>
-          </div>
-
-          <div class="sa-rec-kpis">
-            <div class="sa-rec-kpi">
-              <span class="sa-rec-kpi-label">Em dia</span>
-              <span class="sa-rec-kpi-val" id="sa-rec-up-count" style="color: #6ee7b7;">0</span>
-            </div>
-            <div class="sa-rec-kpi">
-              <span class="sa-rec-kpi-label">Devendo</span>
-              <span class="sa-rec-kpi-val" id="sa-rec-overdue-count" style="color: #fca5a5;">0</span>
-            </div>
-            <div class="sa-rec-kpi">
-              <span class="sa-rec-kpi-label">Mensalidade Ativa (MRR)</span>
-              <span class="sa-rec-kpi-val" id="sa-rec-mrr-val" style="color: #fbbf24;">R$ 0,00</span>
-            </div>
-            <div class="sa-rec-kpi">
-              <span class="sa-rec-kpi-label">Total em Atraso</span>
-              <span class="sa-rec-kpi-val" id="sa-rec-overdue-val" style="color: #fca5a5;">R$ 0,00</span>
-            </div>
-          </div>
-
-          <div id="admin-finance-recurring-list" class="sa-list-scroll" style="max-height: 360px;"></div>
-        </div>
-
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
           <div id="admin-finance-type-filters" class="sa-quick-filters" style="margin-bottom: 0;">
             <button type="button" class="sa-quick-pill active" data-fin-type="all">Todos</button>
@@ -2043,6 +2011,56 @@ export const template = `
           <span style="text-align: right;">Valor</span>
         </div>
         <div id="admin-finance-payments-list" class="sa-page-profiles-list"></div>
+      </section>
+
+      <!-- Seção separada: Cobranças Recorrentes Mensais -->
+      <section class="sa-panel hidden" id="admin-section-recurring">
+        <div class="sa-accounts-head">
+          <div class="sa-accounts-title-group">
+            <div class="sa-accounts-title-row">
+              <h4 class="admin-section-title" style="margin: 0;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                <span>Cobranças Recorrentes Mensais (Em dia vs Devendo)</span>
+              </h4>
+              <span class="sa-accounts-badge-count" id="sa-rec-total-chip">0 assinaturas</span>
+            </div>
+            <p class="admin-section-sub" style="margin: 0;">Vencimento no mesmo dia do mês seguinte à assinatura. Passou do dia sem renovar, entra em <strong>Devendo</strong>.</p>
+          </div>
+          <div class="sa-accounts-search-wrap">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="search" id="admin-rec-search" class="sa-accounts-search-input" placeholder="Buscar por @usuário, plano ou base..." autocomplete="off">
+          </div>
+        </div>
+
+        <div class="sa-rec-kpis" style="margin-top: 0;">
+          <div class="sa-rec-kpi">
+            <span class="sa-rec-kpi-label">Em dia</span>
+            <span class="sa-rec-kpi-val" id="sa-rec-up-count" style="color: #6ee7b7;">0</span>
+          </div>
+          <div class="sa-rec-kpi">
+            <span class="sa-rec-kpi-label">Devendo</span>
+            <span class="sa-rec-kpi-val" id="sa-rec-overdue-count" style="color: #fca5a5;">0</span>
+          </div>
+          <div class="sa-rec-kpi">
+            <span class="sa-rec-kpi-label">Mensalidade Ativa (MRR)</span>
+            <span class="sa-rec-kpi-val" id="sa-rec-mrr-val" style="color: #fbbf24;">R$ 0,00</span>
+          </div>
+          <div class="sa-rec-kpi">
+            <span class="sa-rec-kpi-label">Total em Atraso</span>
+            <span class="sa-rec-kpi-val" id="sa-rec-overdue-val" style="color: #fca5a5;">R$ 0,00</span>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
+          <div id="admin-rec-status-filters" class="sa-quick-filters" style="margin-bottom: 0;">
+            <button type="button" class="sa-quick-pill active" data-rec-filter="all">Todos</button>
+            <button type="button" class="sa-quick-pill" data-rec-filter="overdue">⚠️ Devendo</button>
+            <button type="button" class="sa-quick-pill" data-rec-filter="up_to_date">✅ Em dia</button>
+          </div>
+          <div id="admin-rec-base-filters" class="sa-quick-filters" style="margin-bottom: 0;"></div>
+        </div>
+
+        <div id="admin-finance-recurring-list" class="sa-page-profiles-list"></div>
       </section>
     </main>
   </div>
@@ -2219,6 +2237,7 @@ export async function mount() {
   const sectionAccounts = document.getElementById('admin-section-accounts');
   const sectionAnalytics = document.getElementById('admin-section-analytics');
   const sectionFinance = document.getElementById('admin-section-finance');
+  const sectionRecurring = document.getElementById('admin-section-recurring');
 
   function setActiveSidebarView(view) {
     const safeView = (!isSuper && !['accounts', 'create', 'base-home'].includes(view)) ? 'base-home' : view;
@@ -2242,6 +2261,7 @@ export async function mount() {
     if (sectionAccounts) sectionAccounts.classList.toggle('hidden', !isBaseHome && safeView !== 'accounts' && (!isSuper || safeView !== 'pending'));
     if (sectionAnalytics) sectionAnalytics.classList.toggle('hidden', !isSuper || (safeView !== 'commercial' && safeView !== 'analytics'));
     if (sectionFinance) sectionFinance.classList.toggle('hidden', !isSuper || safeView !== 'finance');
+    if (sectionRecurring) sectionRecurring.classList.toggle('hidden', !isSuper || safeView !== 'recurring');
   }
 
   if (!isSuper) {
@@ -2688,7 +2708,9 @@ export async function mount() {
   let activeFinanceBaseFilter = 'all';
   let activeFinanceTypeFilter = 'all';
   let activeRecurringFilter = 'all';
+  let activeRecurringBaseFilter = 'all';
   const adminFinanceSearchInput = document.getElementById('admin-finance-search');
+  const adminRecSearchInput = document.getElementById('admin-rec-search');
 
   function renderRecurringBillingsSection() {
     if (!isSuper) return;
@@ -2708,12 +2730,26 @@ export async function mount() {
     if (mrrEl) mrrEl.textContent = fmtBRL(cachedRecurringSummary.mrrTotal);
     if (ovValEl) ovValEl.textContent = fmtBRL(cachedRecurringSummary.overdueTotal);
 
+    const recBaseFiltersEl = document.getElementById('admin-rec-base-filters');
+    if (recBaseFiltersEl) {
+      const units = [{ slug: 'all', label: 'Todas Bases' }, ...Object.values(TENANT_UNITS).map((u) => ({ slug: u.slug, label: u.name.replace('DevCine ', '') }))];
+      recBaseFiltersEl.innerHTML = units.map((u) => `
+        <button type="button" class="sa-quick-pill ${activeRecurringBaseFilter === u.slug ? 'active' : ''}" data-rec-base="${u.slug}">${u.label}</button>
+      `).join('');
+      recBaseFiltersEl.querySelectorAll('[data-rec-base]').forEach((b) => {
+        b.addEventListener('click', () => {
+          activeRecurringBaseFilter = b.getAttribute('data-rec-base') || 'all';
+          renderRecurringBillingsSection();
+        });
+      });
+    }
+
     const listEl = document.getElementById('admin-finance-recurring-list');
     if (!listEl) return;
 
-    const q = (adminFinanceSearchInput?.value || '').trim().toLowerCase();
+    const q = (adminRecSearchInput?.value || '').trim().toLowerCase();
     const filtered = cachedRecurringBillings.filter((r) => {
-      if (activeFinanceBaseFilter !== 'all' && r.tenantSlug !== activeFinanceBaseFilter) return false;
+      if (activeRecurringBaseFilter !== 'all' && r.tenantSlug !== activeRecurringBaseFilter) return false;
       if (activeRecurringFilter !== 'all' && r.billingStatus !== activeRecurringFilter) return false;
       if (!q) return true;
       return (
@@ -2722,6 +2758,11 @@ export async function mount() {
         (r.planName || '').toLowerCase().includes(q)
       );
     });
+
+    const totalChip = document.getElementById('sa-rec-total-chip');
+    if (totalChip) {
+      totalChip.textContent = `${filtered.length} ${filtered.length === 1 ? 'assinatura' : 'assinaturas'}`;
+    }
 
     if (filtered.length === 0) {
       listEl.innerHTML = `<div style="color: #a8a29e; font-size: 0.82rem; padding: 14px 6px; text-align: center;">Nenhuma cobrança recorrente encontrada para este filtro.</div>`;
@@ -2824,7 +2865,6 @@ export async function mount() {
         cardBtn.addEventListener('click', () => {
           const picked = cardBtn.getAttribute('data-fin-base') || 'all';
           activeFinanceBaseFilter = activeFinanceBaseFilter === picked ? 'all' : picked;
-          renderRecurringBillingsSection();
           renderFinanceSection();
         });
       });
@@ -2904,15 +2944,19 @@ export async function mount() {
   if (clearFinBaseBtn) {
     clearFinBaseBtn.addEventListener('click', () => {
       activeFinanceBaseFilter = 'all';
-      renderRecurringBillingsSection();
       renderFinanceSection();
     });
   }
 
   if (adminFinanceSearchInput) {
     adminFinanceSearchInput.addEventListener('input', () => {
-      renderRecurringBillingsSection();
       renderFinanceSection();
+    });
+  }
+
+  if (adminRecSearchInput) {
+    adminRecSearchInput.addEventListener('input', () => {
+      renderRecurringBillingsSection();
     });
   }
 
