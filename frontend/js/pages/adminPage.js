@@ -15,7 +15,8 @@ import {
   setUserBaseAdmin,
   setUserAccountStatus,
   deleteUserAccountPermanently,
-  registerManagedUserAccount
+  registerManagedUserAccount,
+  registerRecurringPayment
 } from '../db.js';
 
 export const title = 'DevCine — Painel do Superadmin';
@@ -1380,6 +1381,118 @@ export const template = `
       margin-bottom: 6px;
     }
 
+    /* Cobranças Recorrentes */
+    .sa-rec-box {
+      padding: 1.05rem 1.15rem;
+      border-radius: 14px;
+      background: rgba(14, 13, 12, 0.66);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 1.25rem;
+    }
+
+    .sa-rec-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.65rem;
+      margin: 0.85rem 0 0.9rem;
+    }
+
+    .sa-rec-kpi {
+      padding: 0.7rem 0.85rem;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .sa-rec-kpi-label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #78716c;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .sa-rec-kpi-val {
+      display: block;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fafaf9;
+      margin-top: 2px;
+    }
+
+    .sa-rec-row {
+      display: grid;
+      grid-template-columns: minmax(150px, 1.3fr) 120px 135px 135px 150px 138px;
+      gap: 0.7rem;
+      align-items: center;
+      padding: 0.75rem 0.9rem;
+      border-radius: 12px;
+      background: rgba(25, 23, 22, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 0.79rem;
+    }
+
+    .sa-rec-row.is-overdue {
+      border-color: rgba(248, 113, 113, 0.35);
+      background: linear-gradient(145deg, rgba(239, 68, 68, 0.08), rgba(24, 22, 21, 0.9));
+    }
+
+    .sa-rec-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.71rem;
+      font-weight: 800;
+      width: fit-content;
+    }
+
+    .sa-rec-status.is-ok {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      color: #6ee7b7;
+    }
+
+    .sa-rec-status.is-overdue {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: #fca5a5;
+    }
+
+    .sa-rec-status.is-cancelled {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #a8a29e;
+    }
+
+    .sa-rec-renew-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sa-rec-renew-btn:hover {
+      background: rgba(16, 185, 129, 0.25);
+      color: #ecfdf5;
+    }
+
+    @media (max-width: 1080px) {
+      .sa-rec-row {
+        grid-template-columns: 1fr;
+        gap: 0.45rem;
+      }
+    }
+
     @media (max-width: 900px) {
       .sa-finance-table-head {
         display: none;
@@ -1875,6 +1988,42 @@ export const template = `
         </div>
 
         <div class="sa-finance-grid" id="admin-finance-bases-grid"></div>
+
+        <!-- Cobranças Recorrentes Mensais -->
+        <div class="sa-rec-box" id="admin-section-recurring">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+            <div>
+              <h4 class="sa-panel-subtitle" style="margin: 0;">🔄 Cobranças Recorrentes Mensais (Em dia vs Devendo)</h4>
+              <p class="admin-section-sub" style="margin: 3px 0 0;">Vencimento no mesmo dia do mês seguinte à assinatura. Passou do dia sem renovar, entra em <strong>Devendo</strong>.</p>
+            </div>
+            <div id="admin-rec-status-filters" class="sa-quick-filters" style="margin-bottom: 0;">
+              <button type="button" class="sa-quick-pill active" data-rec-filter="all">Todos</button>
+              <button type="button" class="sa-quick-pill" data-rec-filter="overdue">⚠️ Devendo</button>
+              <button type="button" class="sa-quick-pill" data-rec-filter="up_to_date">✅ Em dia</button>
+            </div>
+          </div>
+
+          <div class="sa-rec-kpis">
+            <div class="sa-rec-kpi">
+              <span class="sa-rec-kpi-label">Em dia</span>
+              <span class="sa-rec-kpi-val" id="sa-rec-up-count" style="color: #6ee7b7;">0</span>
+            </div>
+            <div class="sa-rec-kpi">
+              <span class="sa-rec-kpi-label">Devendo</span>
+              <span class="sa-rec-kpi-val" id="sa-rec-overdue-count" style="color: #fca5a5;">0</span>
+            </div>
+            <div class="sa-rec-kpi">
+              <span class="sa-rec-kpi-label">Mensalidade Ativa (MRR)</span>
+              <span class="sa-rec-kpi-val" id="sa-rec-mrr-val" style="color: #fbbf24;">R$ 0,00</span>
+            </div>
+            <div class="sa-rec-kpi">
+              <span class="sa-rec-kpi-label">Total em Atraso</span>
+              <span class="sa-rec-kpi-val" id="sa-rec-overdue-val" style="color: #fca5a5;">R$ 0,00</span>
+            </div>
+          </div>
+
+          <div id="admin-finance-recurring-list" class="sa-list-scroll" style="max-height: 360px;"></div>
+        </div>
 
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
           <div id="admin-finance-type-filters" class="sa-quick-filters" style="margin-bottom: 0;">
@@ -2443,6 +2592,20 @@ export async function mount() {
       const planBadge = p.planName
         ? `<span class="sa-metric-tag is-plan">${p.planName}</span>`
         : `<span class="sa-metric-tag">Avulso</span>`;
+      const billingBadge = isSuper && p.billing
+        ? (() => {
+            const nextShort = p.billing.nextBillingDate
+              ? new Date(p.billing.nextBillingDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+              : '';
+            if (p.billing.billingStatus === 'overdue') {
+              return `<span class="sa-rec-status is-overdue">⚠️ Devendo (${nextShort})</span>`;
+            }
+            if (p.billing.billingStatus === 'cancelled') {
+              return `<span class="sa-rec-status is-cancelled">Cancelada</span>`;
+            }
+            return `<span class="sa-rec-status is-ok">✅ Em dia (Próx ${nextShort})</span>`;
+          })()
+        : '';
 
       const createdStr = p.createdAt ? new Date(p.createdAt).toLocaleDateString('pt-BR') : '';
       const walletStr = isSuper && p.walletBalance !== null && p.walletBalance !== undefined
@@ -2507,6 +2670,7 @@ export async function mount() {
             </div>
             ${isSuper ? `<div class="sa-acc-metrics">
               ${planBadge}
+              ${billingBadge}
               <span class="sa-metric-tag">${p.rentalsCount || 0} locação(ões)</span>
               ${walletStr ? `<span class="sa-metric-tag is-wallet">${walletStr}</span>` : ''}
             </div>` : ''}
@@ -2519,9 +2683,96 @@ export async function mount() {
 
   let cachedPaymentsLog = [];
   let cachedBaseFinanceSummary = [];
+  let cachedRecurringBillings = [];
+  let cachedRecurringSummary = { totalCount: 0, overdueCount: 0, upToDateCount: 0, cancelledCount: 0, overdueTotal: 0, mrrTotal: 0 };
   let activeFinanceBaseFilter = 'all';
   let activeFinanceTypeFilter = 'all';
+  let activeRecurringFilter = 'all';
   const adminFinanceSearchInput = document.getElementById('admin-finance-search');
+
+  function renderRecurringBillingsSection() {
+    if (!isSuper) return;
+    const fmtBRL = (val) => `R$ ${(Number(val) || 0).toFixed(2).replace('.', ',')}`;
+    const fmtShortDate = (iso) => {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString('pt-BR');
+    };
+
+    const upEl = document.getElementById('sa-rec-up-count');
+    const ovEl = document.getElementById('sa-rec-overdue-count');
+    const mrrEl = document.getElementById('sa-rec-mrr-val');
+    const ovValEl = document.getElementById('sa-rec-overdue-val');
+    if (upEl) upEl.textContent = cachedRecurringSummary.upToDateCount || 0;
+    if (ovEl) ovEl.textContent = cachedRecurringSummary.overdueCount || 0;
+    if (mrrEl) mrrEl.textContent = fmtBRL(cachedRecurringSummary.mrrTotal);
+    if (ovValEl) ovValEl.textContent = fmtBRL(cachedRecurringSummary.overdueTotal);
+
+    const listEl = document.getElementById('admin-finance-recurring-list');
+    if (!listEl) return;
+
+    const q = (adminFinanceSearchInput?.value || '').trim().toLowerCase();
+    const filtered = cachedRecurringBillings.filter((r) => {
+      if (activeFinanceBaseFilter !== 'all' && r.tenantSlug !== activeFinanceBaseFilter) return false;
+      if (activeRecurringFilter !== 'all' && r.billingStatus !== activeRecurringFilter) return false;
+      if (!q) return true;
+      return (
+        (r.userHandle || '').toLowerCase().includes(q) ||
+        (r.tenantName || '').toLowerCase().includes(q) ||
+        (r.planName || '').toLowerCase().includes(q)
+      );
+    });
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div style="color: #a8a29e; font-size: 0.82rem; padding: 14px 6px; text-align: center;">Nenhuma cobrança recorrente encontrada para este filtro.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((r) => {
+      const baseColor = DONUT_PALETTE[r.tenantSlug] || '#a8a29e';
+      const statusHtml = r.billingStatus === 'overdue'
+        ? `<div>
+             <span class="sa-rec-status is-overdue">⚠️ Devendo</span>
+             <div style="color: #fca5a5; font-size: 0.7rem; margin-top: 3px;">Atraso de ${r.daysOverdue} dia(s)</div>
+           </div>`
+        : (r.billingStatus === 'cancelled'
+          ? `<div><span class="sa-rec-status is-cancelled">Cancelada</span></div>`
+          : `<div>
+               <span class="sa-rec-status is-ok">✅ Em dia</span>
+               <div style="color: #a8a29e; font-size: 0.7rem; margin-top: 3px;">${r.daysRemaining === 0 ? 'Vence hoje' : `Vence em ${r.daysRemaining} dia(s)`}</div>
+             </div>`);
+
+      return `
+        <div class="sa-rec-row ${r.billingStatus === 'overdue' ? 'is-overdue' : ''}">
+          <div>
+            <strong style="color: #fafaf9;">${r.userHandle}</strong>
+            <div style="color: #a8a29e; font-size: 0.72rem; margin-top: 2px;">Plano ${r.planName} • <strong style="color:#fafaf9;">${fmtBRL(r.amount)}/mês</strong></div>
+          </div>
+          <div>
+            <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.73rem; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); color: #fafaf9;">
+              <span style="width: 7px; height: 7px; border-radius: 50%; background: ${baseColor};"></span>
+              <span>${r.tenantName.replace('DevCine ', '')}</span>
+            </span>
+          </div>
+          <div>
+            <span style="display:block; color:#78716c; font-size:0.68rem;">Último pagamento</span>
+            <strong style="color:#e7e5e4;">${fmtShortDate(r.lastPaidAt)}</strong>
+            <span style="display:block; color:#78716c; font-size:0.69rem;">Todo dia ${r.billingDay}</span>
+          </div>
+          <div>
+            <span style="display:block; color:#78716c; font-size:0.68rem;">Próxima cobrança</span>
+            <strong style="color:${r.billingStatus === 'overdue' ? '#fca5a5' : '#6ee7b7'};">${fmtShortDate(r.nextBillingDate)}</strong>
+          </div>
+          ${statusHtml}
+          <div style="text-align: right;">
+            <button type="button" class="sa-rec-renew-btn" data-renew-user="${r.username}" data-renew-plan="${r.planId}" data-renew-plan-name="${r.planName}" data-renew-amount="${r.amount}" data-renew-tenant="${r.tenantSlug}">
+              ${r.billingStatus === 'overdue' ? 'Quitar (+1 mês)' : 'Renovar (+1 mês)'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
 
   function renderFinanceSection() {
     if (!isSuper) return;
@@ -2573,6 +2824,7 @@ export async function mount() {
         cardBtn.addEventListener('click', () => {
           const picked = cardBtn.getAttribute('data-fin-base') || 'all';
           activeFinanceBaseFilter = activeFinanceBaseFilter === picked ? 'all' : picked;
+          renderRecurringBillingsSection();
           renderFinanceSection();
         });
       });
@@ -2652,13 +2904,56 @@ export async function mount() {
   if (clearFinBaseBtn) {
     clearFinBaseBtn.addEventListener('click', () => {
       activeFinanceBaseFilter = 'all';
+      renderRecurringBillingsSection();
       renderFinanceSection();
     });
   }
 
   if (adminFinanceSearchInput) {
     adminFinanceSearchInput.addEventListener('input', () => {
+      renderRecurringBillingsSection();
       renderFinanceSection();
+    });
+  }
+
+  document.querySelectorAll('[data-rec-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeRecurringFilter = btn.getAttribute('data-rec-filter') || 'all';
+      document.querySelectorAll('[data-rec-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderRecurringBillingsSection();
+    });
+  });
+
+  const recurringListEl = document.getElementById('admin-finance-recurring-list');
+  if (recurringListEl) {
+    recurringListEl.addEventListener('click', async (event) => {
+      const renewBtn = event.target.closest('.sa-rec-renew-btn');
+      if (!renewBtn || renewBtn.disabled || !isSuper) return;
+      const targetUser = renewBtn.getAttribute('data-renew-user');
+      if (!targetUser) return;
+
+      renewBtn.disabled = true;
+      renewBtn.style.opacity = '0.6';
+      const res = await registerRecurringPayment(targetUser, {
+        adminUser: currentUser,
+        planId: renewBtn.getAttribute('data-renew-plan') || undefined,
+        planName: renewBtn.getAttribute('data-renew-plan-name') || undefined,
+        amount: renewBtn.getAttribute('data-renew-amount') ? Number(renewBtn.getAttribute('data-renew-amount')) : undefined,
+        tenantSlug: renewBtn.getAttribute('data-renew-tenant') || undefined
+      });
+      if (!res.success) {
+        renewBtn.disabled = false;
+        renewBtn.style.opacity = '1';
+        showAdminToast(res.message || 'Erro ao registrar pagamento recorrente.', 'error');
+        return;
+      }
+      showAdminToast(
+        `Pagamento de @${targetUser} registrado! Próxima cobrança em ${new Date(res.nextBillingDate).toLocaleDateString('pt-BR')}.`,
+        'success'
+      );
+      lastAdminMutationAt = Date.now();
+      const liveStats = await getLocadoraAdminStatsAsync();
+      renderAdminStatsUI(liveStats);
     });
   }
 
@@ -2696,6 +2991,9 @@ export async function mount() {
     if (isSuper) {
       cachedPaymentsLog = Array.isArray(stats.paymentsLog) ? stats.paymentsLog : [];
       cachedBaseFinanceSummary = Array.isArray(stats.baseFinanceSummary) ? stats.baseFinanceSummary : [];
+      cachedRecurringBillings = Array.isArray(stats.recurringBillings) ? stats.recurringBillings : [];
+      cachedRecurringSummary = stats.recurringSummary || { totalCount: 0, overdueCount: 0, upToDateCount: 0, cancelledCount: 0, overdueTotal: 0, mrrTotal: 0 };
+      renderRecurringBillingsSection();
       renderFinanceSection();
     }
 

@@ -2052,6 +2052,116 @@ export function getUserWallet(username) {
   return wallet;
 }
 
+function addMonthsSameDay(dateInput, months = 1) {
+  const src = dateInput ? new Date(dateInput) : new Date();
+  const base = Number.isNaN(src.getTime()) ? new Date() : new Date(src.getTime());
+  const origDay = base.getDate();
+  const targetMonthIndex = base.getMonth() + months;
+  const targetYear = base.getFullYear() + Math.floor(targetMonthIndex / 12);
+  const normalizedMonth = ((targetMonthIndex % 12) + 12) % 12;
+  const lastDayOfTargetMonth = new Date(targetYear, normalizedMonth + 1, 0).getDate();
+  base.setFullYear(targetYear, normalizedMonth, Math.min(origDay, lastDayOfTargetMonth));
+  return base;
+}
+
+function buildRecurringBillingRecord({
+  username,
+  planId = '',
+  planName = 'DevCine Pass',
+  amount = 0,
+  method = 'Carteira',
+  lastPaidAt = null,
+  nextBillingDate = null,
+  tenantSlug = 'devcine',
+  tenantName = 'DevCine Matriz',
+  status = 'active',
+  linkedSlugs = []
+} = {}) {
+  const clean = getCleanHandle(username);
+  if (!clean) return null;
+
+  const paidDate = lastPaidAt ? new Date(lastPaidAt) : new Date();
+  const validPaid = Number.isNaN(paidDate.getTime()) ? new Date() : paidDate;
+  const computedNext = nextBillingDate ? new Date(nextBillingDate) : addMonthsSameDay(validPaid, 1);
+  const validNext = Number.isNaN(computedNext.getTime()) ? addMonthsSameDay(validPaid, 1) : computedNext;
+
+  let resolvedSlug = tenantSlug && TENANT_UNITS[tenantSlug] ? tenantSlug : null;
+  if (!resolvedSlug) {
+    if (isSuperAdmin(clean)) resolvedSlug = 'devcine';
+    else if (Array.isArray(linkedSlugs)) {
+      const reg = linkedSlugs.find((s) => TENANT_UNITS[s] && !TENANT_UNITS[s].requiresSuperAdmin);
+      if (reg) resolvedSlug = reg;
+    }
+  }
+  const unit = resolvedSlug ? TENANT_UNITS[resolvedSlug] : TENANT_UNITS.devcine;
+
+  const nowMs = Date.now();
+  const nextMs = validNext.getTime();
+  let billingStatus = 'up_to_date';
+  let statusLabel = 'Em dia';
+  let daysOverdue = 0;
+  let daysRemaining = Math.max(0, Math.ceil((nextMs - nowMs) / 86400000));
+
+  if (status === 'cancelled') {
+    billingStatus = 'cancelled';
+    statusLabel = 'Cancelada';
+  } else if (nowMs > nextMs) {
+    billingStatus = 'overdue';
+    statusLabel = 'Devendo';
+    daysOverdue = Math.max(1, Math.floor((nowMs - nextMs) / 86400000));
+    daysRemaining = 0;
+  }
+
+  return {
+    username: clean,
+    userHandle: `@${clean}`,
+    planId,
+    planName,
+    amount: Math.max(0, Number(amount) || 0),
+    method: method || 'Carteira',
+    tenantSlug: resolvedSlug || 'devcine',
+    tenantName: tenantName || unit?.name || 'DevCine Matriz',
+    lastPaidAt: validPaid.toISOString(),
+    nextBillingDate: validNext.toISOString(),
+    billingDay: validPaid.getDate(),
+    billingStatus,
+    statusLabel,
+    daysOverdue,
+    daysRemaining
+  };
+}
+
+function summarizeRecurringBillings(list = []) {
+  const priority = { overdue: 0, up_to_date: 1, cancelled: 2 };
+  const sorted = [...list].sort((a, b) => {
+    const pa = priority[a.billingStatus] ?? 9;
+    const pb = priority[b.billingStatus] ?? 9;
+    if (pa !== pb) return pa - pb;
+    if (a.billingStatus === 'overdue') return (b.daysOverdue || 0) - (a.daysOverdue || 0);
+    return new Date(a.nextBillingDate || 0) - new Date(b.nextBillingDate || 0);
+  });
+
+  const overdueList = sorted.filter((r) => r.billingStatus === 'overdue');
+  const upToDateList = sorted.filter((r) => r.billingStatus === 'up_to_date');
+  const cancelledList = sorted.filter((r) => r.billingStatus === 'cancelled');
+
+  return {
+    recurringBillings: sorted,
+    recurringSummary: {
+      totalCount: sorted.length,
+      overdueCount: overdueList.length,
+      upToDateCount: upToDateList.length,
+      cancelledCount: cancelledList.length,
+      overdueTotal: Math.round(overdueList.reduce((acc, r) => acc + (r.amount || 0), 0) * 100) / 100,
+      mrrTotal: Math.round(
+        sorted
+          .filter((r) => r.billingStatus !== 'cancelled')
+          .reduce((acc, r) => acc + (r.amount || 0), 0) * 100
+      ) / 100
+    }
+  };
+}
+
 function resolvePaymentTenantContext(username = '') {
   try {
     const active = getActiveTenant(getCurrentSessionUser());
@@ -2750,6 +2860,34 @@ export function getLocadoraAdminStats() {
     const localAdminTenantsMap = getLocalUserAdminTenantsMap();
     const localStatusMap = getLocalUserStatusMap();
     const localPaymentMap = new Map();
+    const recurringMap = new Map();
+
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('lexcine_sub_')) continue;
+      const u = getCleanHandle(k.replace('lexcine_sub_', ''));
+      if (!u || u.startsWith('__acl_') || u.startsWith('__auth_')) continue;
+      try {
+        const sub = JSON.parse(localStorage.getItem(k) || 'null');
+        if (sub && (sub.planName || sub.planId)) {
+          const userLinked = Array.isArray(localTenantsMap[u]) ? localTenantsMap[u] : [];
+          const rec = buildRecurringBillingRecord({
+            username: u,
+            planId: sub.planId || '',
+            planName: sub.planName || 'DevCine Pass',
+            amount: Number(sub.price) || 0,
+            method: sub.paymentMethod || 'Carteira',
+            lastPaidAt: sub.lastPaidAt || sub.subscribedAt,
+            nextBillingDate: sub.nextBillingDate || sub.expiresAt,
+            tenantSlug: sub.tenantSlug,
+            tenantName: sub.tenantName,
+            status: sub.status || 'active',
+            linkedSlugs: userLinked
+          });
+          if (rec) recurringMap.set(u, rec);
+        }
+      } catch (_) {}
+    }
 
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -2767,6 +2905,29 @@ export function getLocadoraAdminStats() {
             localPaymentMap.set(entry.id, entry);
           }
         });
+        if (!recurringMap.has(u)) {
+          const subTxs = txs
+            .filter((tx) => typeof tx?.description === 'string' && tx.description.includes('Assinatura DevCine Pass'))
+            .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+          if (subTxs.length > 0) {
+            const latest = subTxs[0];
+            const planMatch = String(latest.description || '').match(/Plano\s+([^(]+)/i);
+            const rec = buildRecurringBillingRecord({
+              username: u,
+              planId: latest.planId || '',
+              planName: latest.planName || (planMatch ? planMatch[1].trim() : 'DevCine Pass'),
+              amount: Math.abs(Number(latest.amount) || 0),
+              method: latest.method || 'Pix / Carteira',
+              lastPaidAt: latest.date,
+              nextBillingDate: latest.nextBillingDate || null,
+              tenantSlug: latest.tenantSlug,
+              tenantName: latest.tenantName,
+              status: 'active',
+              linkedSlugs: userLinked
+            });
+            if (rec) recurringMap.set(u, rec);
+          }
+        }
       } catch (_) {}
     }
 
@@ -2774,11 +2935,13 @@ export function getLocadoraAdminStats() {
       (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
     );
     const baseFinanceSummary = buildBaseFinanceSummary(paymentsLog);
+    const { recurringBillings, recurringSummary } = summarizeRecurringBillings(Array.from(recurringMap.values()));
 
     const localProfiles = Array.from(profileSet)
       .filter((u) => !u.startsWith('__acl_') && !u.startsWith('__auth_') && localStatusMap[u] !== 'deleted')
       .map((u) => {
         const pIsSuper = isSuperAdmin(u);
+        const rec = recurringMap.get(u) || null;
         return {
           username: `@${u}`,
           displayName: u,
@@ -2791,7 +2954,8 @@ export function getLocadoraAdminStats() {
           createdAt: null,
           rentalsCount: allRentals.filter((r) => getCleanHandle(r.username || r.userHandle || '') === u).length,
           walletBalance: null,
-          planName: null
+          planName: rec?.planName || null,
+          billing: rec
         };
       });
     return {
@@ -2808,7 +2972,9 @@ export function getLocadoraAdminStats() {
       topMovies,
       recentRentals: allRentals.slice(0, 25),
       paymentsLog: paymentsLog.slice(0, 200),
-      baseFinanceSummary
+      baseFinanceSummary,
+      recurringBillings,
+      recurringSummary
     };
   } catch (_) {
     return {
@@ -2824,7 +2990,9 @@ export function getLocadoraAdminStats() {
       topMovies: [],
       recentRentals: [],
       paymentsLog: [],
-      baseFinanceSummary: buildBaseFinanceSummary([])
+      baseFinanceSummary: buildBaseFinanceSummary([]),
+      recurringBillings: [],
+      recurringSummary: { totalCount: 0, overdueCount: 0, upToDateCount: 0, cancelledCount: 0, overdueTotal: 0, mrrTotal: 0 }
     };
   }
 }
@@ -2891,6 +3059,7 @@ export async function getLocadoraAdminStatsAsync() {
     const aclAdminByUser = {};
     const aclStatusByUser = {};
     const rawWalletTxsByUser = {};
+    const subTxByUser = {};
 
     await Promise.all(
       usernames.map(async (u) => {
@@ -2921,14 +3090,16 @@ export async function getLocadoraAdminStatsAsync() {
                 : (Array.isArray(wallet.transacoes) ? wallet.transacoes : []));
             rawWalletTxsByUser[u] = txs;
             if (Array.isArray(txs)) {
-              const subTx = txs.find(
-                (tx) => typeof tx.description === 'string' && tx.description.includes('Assinatura DevCine Pass')
-              );
-              if (subTx) {
+              const subTxs = txs
+                .filter((tx) => typeof tx?.description === 'string' && tx.description.includes('Assinatura DevCine Pass'))
+                .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+              if (subTxs.length > 0) {
+                const subTx = subTxs[0];
+                subTxByUser[u] = subTx;
                 cloudSubCount++;
                 cloudSubRevenue += Math.abs(Number(subTx.amount) || 0);
                 const planMatch = subTx.description.match(/Plano\s+([^(]+)/i);
-                planByUser[u] = planMatch ? planMatch[1].trim() : 'DevCine Pass';
+                planByUser[u] = subTx.planName || (planMatch ? planMatch[1].trim() : 'DevCine Pass');
               }
             }
           }
@@ -2955,6 +3126,11 @@ export async function getLocadoraAdminStatsAsync() {
     const localTenantsMap = getLocalUserTenantsMap();
     const localAdminTenantsMap = getLocalUserAdminTenantsMap();
     const localStatusMap = getLocalUserStatusMap();
+    const localRecurringLookup = new Map(
+      (Array.isArray(localStats.recurringBillings) ? localStats.recurringBillings : []).map((r) => [r.username, r])
+    );
+    const enrichedRecurringList = [];
+
     const enrichedProfiles = profiles
       .filter((p) => {
         const clean = getCleanHandle(p.username || p.usuario || '');
@@ -2980,6 +3156,34 @@ export async function getLocadoraAdminStatsAsync() {
           localAdminTenantsMap[clean] = aclAdminByUser[clean] || [];
           localStatusMap[clean] = status;
         }
+
+        let billing = null;
+        const cloudSubTx = subTxByUser[clean];
+        const localRec = localRecurringLookup.get(clean);
+        if (cloudSubTx) {
+          const useLocalDate = localRec && new Date(localRec.lastPaidAt || 0) >= new Date(cloudSubTx.date || 0);
+          billing = buildRecurringBillingRecord({
+            username: clean,
+            planId: (useLocalDate ? localRec.planId : cloudSubTx.planId) || '',
+            planName: (useLocalDate ? localRec.planName : planByUser[clean]) || 'DevCine Pass',
+            amount: Math.abs(Number(useLocalDate ? localRec.amount : cloudSubTx.amount) || 0),
+            method: (useLocalDate ? localRec.method : cloudSubTx.method) || 'Carteira',
+            lastPaidAt: useLocalDate ? localRec.lastPaidAt : cloudSubTx.date,
+            nextBillingDate: useLocalDate ? localRec.nextBillingDate : (cloudSubTx.nextBillingDate || null),
+            tenantSlug: useLocalDate ? localRec.tenantSlug : cloudSubTx.tenantSlug,
+            tenantName: useLocalDate ? localRec.tenantName : cloudSubTx.tenantName,
+            status: useLocalDate && localRec.billingStatus === 'cancelled' ? 'cancelled' : 'active',
+            linkedSlugs: linkedTenants
+          });
+        } else if (localRec) {
+          billing = buildRecurringBillingRecord({
+            ...localRec,
+            status: localRec.billingStatus === 'cancelled' ? 'cancelled' : 'active',
+            linkedSlugs: linkedTenants
+          });
+        }
+        if (billing) enrichedRecurringList.push(billing);
+
         return {
           username: `@${clean}`,
           displayName: p.display_name || p.nome_exibicao || clean,
@@ -2992,7 +3196,8 @@ export async function getLocadoraAdminStatsAsync() {
           createdAt: p.created_at || p.criado_em || null,
           rentalsCount: rentalsCountByUser[clean] || 0,
           walletBalance: walletByUser[clean] !== undefined ? walletByUser[clean] : null,
-          planName: planByUser[clean] || null
+          planName: planByUser[clean] || billing?.planName || null,
+          billing
         };
       });
     saveLocalUserTenantsMap(localTenantsMap);
@@ -3048,6 +3253,7 @@ export async function getLocadoraAdminStatsAsync() {
       (a, b) => new Date(b.date || 0) - new Date(a.date || 0)
     );
     const baseFinanceSummary = buildBaseFinanceSummary(paymentsLog);
+    const { recurringBillings, recurringSummary } = summarizeRecurringBillings(enrichedRecurringList);
 
     return {
       cloudApiSynced: true,
@@ -3064,7 +3270,9 @@ export async function getLocadoraAdminStatsAsync() {
       topMovies,
       recentRentals: allRentals.slice(0, 25),
       paymentsLog: paymentsLog.slice(0, 250),
-      baseFinanceSummary
+      baseFinanceSummary,
+      recurringBillings,
+      recurringSummary
     };
   } catch (_) {
     return { ...localStats, cloudApiSynced: false };
@@ -3233,7 +3441,8 @@ export function subscribeUserPlan(username, planId, paymentMethod = 'Carteira') 
   }
 
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + 30 * 24 * 3600 * 1000); // 30 dias
+  const nextBillingDate = addMonthsSameDay(now, 1);
+  const expiresAt = nextBillingDate;
   const tenantCtx = resolvePaymentTenantContext(username);
 
   const subRecord = {
@@ -3249,8 +3458,11 @@ export function subscribeUserPlan(username, planId, paymentMethod = 'Carteira') 
     paymentMethod,
     tenantSlug: tenantCtx.slug,
     tenantName: tenantCtx.name,
+    billingDay: now.getDate(),
+    lastPaidAt: now.toISOString(),
     subscribedAt: now.toISOString(),
     expiresAt: expiresAt.toISOString(),
+    nextBillingDate: nextBillingDate.toISOString(),
     status: 'active'
   };
 
@@ -3269,6 +3481,9 @@ export function subscribeUserPlan(username, planId, paymentMethod = 'Carteira') 
       category: 'subscription',
       amount: plan.price,
       method: paymentMethod,
+      planId: plan.id,
+      planName: plan.name,
+      nextBillingDate: nextBillingDate.toISOString(),
       tenantSlug: tenantCtx.slug,
       tenantName: tenantCtx.name,
       description: `Assinatura DevCine Pass: Plano ${plan.name} (${paymentMethod})`,
@@ -3303,5 +3518,111 @@ export function cancelUserSubscription(username) {
     }
   } catch (_) {}
   return { success: false, message: 'Nenhuma assinatura ativa para cancelar.' };
+}
+
+/**
+ * Registra pagamento mensal recorrente (baixa / renovação de mensalidade) pelo Super Admin
+ */
+export async function registerRecurringPayment(username, options = {}) {
+  const adminUser = options?.adminUser || getCurrentSessionUser();
+  if (!hasSuperAdminAccess(adminUser)) {
+    return { success: false, message: 'Apenas o Super Admin pode registrar baixa de cobrança recorrente.' };
+  }
+  const clean = getCleanHandle(username);
+  if (!clean) {
+    return { success: false, message: 'Usuário inválido.' };
+  }
+
+  const now = new Date();
+  const nextBillingDate = addMonthsSameDay(now, 1);
+  const subKey = `lexcine_sub_${clean}`;
+  let existingSub = null;
+  try {
+    existingSub = JSON.parse(localStorage.getItem(subKey) || 'null');
+  } catch (_) {}
+
+  const planObj = SUBSCRIPTION_PLANS[existingSub?.planId || options?.planId || 'padrao']
+    || Object.values(SUBSCRIPTION_PLANS).find((p) => p.name.toLowerCase() === String(options?.planName || '').toLowerCase())
+    || SUBSCRIPTION_PLANS.padrao;
+
+  const amount = Number(options?.amount ?? existingSub?.price ?? planObj.price) || planObj.price;
+  const planName = options?.planName || existingSub?.planName || planObj.name;
+  const method = options?.method || existingSub?.paymentMethod || 'Pix Recorrente';
+  const tenantSlug = options?.tenantSlug && TENANT_UNITS[options.tenantSlug]
+    ? options.tenantSlug
+    : (existingSub?.tenantSlug || resolvePaymentTenantContext(clean).slug);
+  const tenantName = TENANT_UNITS[tenantSlug]?.name || 'DevCine Matriz';
+
+  const updatedSub = {
+    ...(existingSub || {}),
+    planId: existingSub?.planId || planObj.id,
+    planName,
+    price: amount,
+    paymentMethod: method,
+    tenantSlug,
+    tenantName,
+    billingDay: now.getDate(),
+    lastPaidAt: now.toISOString(),
+    subscribedAt: existingSub?.subscribedAt || now.toISOString(),
+    expiresAt: nextBillingDate.toISOString(),
+    nextBillingDate: nextBillingDate.toISOString(),
+    status: 'active'
+  };
+
+  try {
+    localStorage.setItem(subKey, JSON.stringify(updatedSub));
+  } catch (_) {}
+
+  let wallet = getUserWallet(clean);
+  try {
+    const cloudWallet = await apiRequest(`/api/wallets/${encodeURIComponent(clean)}`);
+    if (cloudWallet && Array.isArray(cloudWallet.transactions)) {
+      wallet = {
+        balance: Number(cloudWallet.balance ?? wallet.balance ?? 0),
+        transactions: cloudWallet.transactions
+      };
+    }
+  } catch (_) {}
+
+  if (!Array.isArray(wallet.transactions)) wallet.transactions = [];
+  wallet.transactions.unshift({
+    id: `tx_sub_ren_${Date.now()}`,
+    type: 'debit',
+    category: 'subscription',
+    amount,
+    method,
+    planId: updatedSub.planId,
+    planName,
+    nextBillingDate: nextBillingDate.toISOString(),
+    tenantSlug,
+    tenantName,
+    description: `Assinatura DevCine Pass: Plano ${planName} (Renovação ${method})`,
+    date: now.toISOString()
+  });
+
+  try {
+    localStorage.setItem(`lexcine_wallet_${clean}`, JSON.stringify(wallet));
+  } catch (_) {}
+
+  await syncSubscriptionToSupabase(clean, updatedSub).catch(() => {});
+  await syncWalletToSupabase(clean, wallet).catch(() => {});
+
+  return {
+    success: true,
+    subscription: updatedSub,
+    nextBillingDate: nextBillingDate.toISOString(),
+    billing: buildRecurringBillingRecord({
+      username: clean,
+      planId: updatedSub.planId,
+      planName,
+      amount,
+      method,
+      lastPaidAt: now.toISOString(),
+      nextBillingDate: nextBillingDate.toISOString(),
+      tenantSlug,
+      tenantName,
+      status: 'active'
+    })
+  };
 }
 
