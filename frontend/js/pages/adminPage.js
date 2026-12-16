@@ -2634,8 +2634,6 @@ export async function mount() {
         </div>
       `;
     }).join('');
-
-    hydrateMissingInventoryPosters(filtered);
   }
 
   function renderAdminBasesOverview() {
@@ -2910,8 +2908,6 @@ export async function mount() {
         </div>
       `;
     }).join('');
-
-    hydrateMissingInventoryPosters(filtered);
   }
 
   let cachedPaymentsLog = [];
@@ -3026,8 +3022,6 @@ export async function mount() {
         </div>
       `;
     }).join('');
-
-    hydrateMissingInventoryPosters(filtered);
   }
 
   function renderFinanceSection() {
@@ -3145,8 +3139,6 @@ export async function mount() {
         </div>
       `;
     }).join('');
-
-    hydrateMissingInventoryPosters(filtered);
   }
 
   document.querySelectorAll('[data-fin-type]').forEach((btn) => {
