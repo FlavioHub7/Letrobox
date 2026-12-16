@@ -51,7 +51,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Mistério • Suspense Psicológico',
     moods: ['mindfuck'],
     blurb: 'Um homem sem memória de curto prazo usa fotos e tatuagens para rastrear o assassino de sua esposa em uma narrativa reversa.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMGQ3Y2Q4NjktN2E4Ny00Y2Q2LTliZDUtZTNiNjRhY2I0NGIyXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg'
   },
   {
     title: 'O Grande Truque',
@@ -64,7 +64,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Mistério • Drama • Ficção',
     moods: ['mindfuck'],
     blurb: 'Dois mágicos rivais em Londres entram em uma disputa obsessiva para criar a ilusão suprema — a qualquer custo.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BM2Y0YmM5MWYtZTYzNi00ZjU5LTlmOGYtZDQ4ODQyMjAzNjQ2XkEyXkFqcGc@._V1_QL75_UX380_CR0,2,380,562_.jpg'
   },
   {
     title: 'Ilha do Medo',
@@ -77,7 +77,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Mistério • Suspense Psicológico',
     moods: ['mindfuck', 'thriller'],
     blurb: 'Um agente federal investiga o desaparecimento de uma paciente em um hospital psiquiátrico isolado e começa a duvidar da própria sanidade.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BN2FjNWExYzEtY2YzOC00YjNlLTllMTQtNmIwM2Q1YzBhOWM1XkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'Clube da Luta',
@@ -103,7 +103,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Ficção Científica • Ação',
     moods: ['mindfuck', 'action'],
     blurb: 'Um programador descobre que a realidade é uma simulação criada por máquinas e se junta à rebelião para libertar a humanidade.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BN2NmN2VhMTQtMDNiOS00NDlhLTliMjgtODE2ZTY0ODQyNDRhXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg'
   },
   {
     title: 'A Chegada (Arrival)',
@@ -116,7 +116,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Ficção Científica • Mistério',
     moods: ['mindfuck'],
     blurb: 'Uma linguista é recrutada para decifrar o idioma de visitantes extraterrestres e descobre algo que altera sua percepção do tempo.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMTExMzU0ODcxNDheQTJeQWpwZ15BbWU4MDE1OTI4MzAy._V1_QL75_UX380_CR0,16,380,562_.jpg'
   },
   {
     title: 'Ex Machina: Instinto Artificial',
@@ -129,7 +129,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Ficção Científica • Suspense',
     moods: ['mindfuck'],
     blurb: 'Um jovem programador é escolhido para testar a consciência humana de uma inteligência artificial avançada em uma casa isolada.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMTUxNzc0OTIxMV5BMl5BanBnXkFtZTgwNDI3NzU2NDE@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'Donnie Darko',
@@ -142,7 +142,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Ficção Científica • Mistério',
     moods: ['mindfuck'],
     blurb: 'Após escapar de um acidente bizarro, um adolescente tem visões de um coelho gigante que prevê o fim do mundo em 28 dias.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMWE3NTYzZmEtM2U5MS00MDZhLTk2ZTQtZTgzNjg0ZGQ5ZjM0XkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg'
   },
   {
     title: 'Brilho Eterno de uma Mente Sem Lembranças',
@@ -155,7 +155,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Ficção Científica • Romance • Drama',
     moods: ['mindfuck', 'cry'],
     blurb: 'Após o término, um casal passa por um procedimento para apagar todas as memórias um do outro — mas o coração resiste.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMTY4NzcwODg3Nl5BMl5BanBnXkFtZTcwNTEwOTMyMw@@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
 
   // === PURA ADRENALINA (action) ===
@@ -170,7 +170,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Ação • Aventura • Ficção',
     moods: ['action'],
     blurb: 'Em um deserto pós-apocalíptico, Max e Imperatriz Furiosa lideram uma perseguição implacável em alta velocidade pela liberdade.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BZDRkODJhOTgtOTc1OC00NTgzLTk4NjItNDgxZDY4YjlmNDY2XkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'John Wick: De Volta ao Jogo',
@@ -183,7 +183,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Ação • Policial',
     moods: ['action'],
     blurb: 'Um lendário assassino aposentado sai das sombras para uma vingança implacável depois que gângsteres tiram tudo o que lhe restava.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMTU2NjA1ODgzMF5BMl5BanBnXkFtZTgwMTM2MTI4MjE@._V1_QL75_UX380_CR0,4,380,562_.jpg'
   },
   {
     title: 'Gladiador',
@@ -235,7 +235,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Ação • Aventura',
     moods: ['action'],
     blurb: 'Após mais de 30 anos na ativa, Maverick retorna para treinar pilotos de elite em uma missão aérea quase impossível.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMDBkZDNjMWEtOTdmMi00NmExLTg5MmMtNTFlYTJlNWY5YTdmXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'Kill Bill: Volume 1',
@@ -248,7 +248,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Ação • Artes Marciais',
     moods: ['action'],
     blurb: 'Após acordar de um coma de quatro anos, uma ex-assassina parte em uma jornada estilizada e brutal atrás de sua antiga equipe.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BZmMyYzJlZmYtY2I3NC00NjAyLTkyZWItZjdjZDI1YTYyYTEwXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg'
   },
   {
     title: 'Missão: Impossível - Efeito Fallout',
@@ -261,7 +261,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Ação • Espionagem',
     moods: ['action'],
     blurb: 'Ethan Hunt e sua equipe correm contra o tempo em perseguições eletrizantes por Paris e Caxemira após uma missão dar errado.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BZmUwZTg2YmMtMmZjOS00ZDYwLWI2ZDgtZDcyY2ZmMWMwZDdlXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'O Exterminador do Futuro 2',
@@ -274,7 +274,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Ação • Ficção Científica',
     moods: ['action'],
     blurb: 'Um ciborgue reprogramado volta no tempo para proteger o jovem John Connor de um exterminador avançado de metal líquido.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNGMyMGNkMDUtMjc2Ni00NWFlLTgyODEtZTY2MzBiZTg0OWZiXkEyXkFqcGc@._V1_QL75_UX380_CR0,1,380,562_.jpg'
   },
   {
     title: 'Duro de Matar',
@@ -287,7 +287,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Ação • Suspense',
     moods: ['action'],
     blurb: 'Um policial de Nova York enfrenta sozinho um grupo de terroristas que invadiu um arranha-céu em Los Angeles na véspera de Natal.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMGNlYmM1NmQtYWExMS00NmRjLTg5ZmEtMmYyYzJkMzljYWMxXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg'
   },
 
   // === RIR E DESCONTRAIR (funny) ===
@@ -302,7 +302,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Comédia',
     moods: ['funny'],
     blurb: 'Dois amigos inseparáveis tentam aproveitar a última festa antes da faculdade em uma noite repleta de confusões hilárias.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNjk0MzdlZGEtNTRkOC00ZDRiLWJkYjAtMzUzYTRiNzk1YTViXkEyXkFqcGc@._V1_QL75_UX380_CR0,2,380,562_.jpg'
   },
   {
     title: 'Se Beber, Não Case!',
@@ -315,7 +315,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Comédia',
     moods: ['funny'],
     blurb: 'Três padrinhos acordam em Las Vegas sem lembrar de nada da noite anterior — e precisam encontrar o noivo desaparecido antes do casamento.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNDI2MzBhNzgtOWYyOS00NDM2LWE0OGYtOGQ0M2FjMTI2NTllXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'O Grande Hotel Budapeste',
@@ -328,7 +328,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Comédia • Aventura',
     moods: ['funny'],
     blurb: 'As aventuras excêntricas de um lendário concierge e seu fiel mensageiro envolvidos no roubo de um valioso quadro renascentista.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMzM5NjUxOTEyMl5BMl5BanBnXkFtZTgwNjEyMDM0MDE@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'De Volta Para o Futuro',
@@ -341,7 +341,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Comédia • Aventura • Ficção',
     moods: ['funny'],
     blurb: 'Marty McFly viaja acidentalmente para 1955 no DeLorean de Doc Brown e precisa garantir que seus pais se apaixonem.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BZmM3ZjE0NzctNjBiOC00MDZmLTgzMTUtNGVlOWFlOTNiZDJiXkEyXkFqcGc@._V1_QL75_UX380_CR0,14,380,562_.jpg'
   },
   {
     title: 'Shrek',
@@ -354,7 +354,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Comédia • Animação',
     moods: ['funny'],
     blurb: 'Um ogro rabugento e um burro tagarela embarcam em uma missão cheia de humor ácido para resgatar a princesa Fiona.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BN2FkMTRkNTUtYTI0NC00ZjI4LWI5MzUtMDFmOGY0NmU2OGY1XkEyXkFqcGc@._V1_QL75_UX380_CR0,2,380,562_.jpg'
   },
   {
     title: 'O Auto da Compadecida',
@@ -367,7 +367,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Comédia • Aventura',
     moods: ['funny'],
     blurb: 'As peripécias geniais de João Grilo e Chicó no sertão nordestino, enganando poderosos, cangaceiros e até o próprio destino.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BYzE4YzlmNjctNGFmOC00Nzg3LWFlOWQtMDU4YTA0MTJhODY3XkEyXkFqcGc@._V1_QL75_UY562_CR9,0,380,562_.jpg'
   },
   {
     title: 'Escola de Rock',
@@ -380,7 +380,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Comédia • Musical',
     moods: ['funny'],
     blurb: 'Um guitarrista expulso da própria banda se passa por professor substituto e transforma sua turma em uma banda de rock.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BOTg2NDU4Mjg2NV5BMl5BanBnXkFtZTgwNjQ0MDIyMDI@._V1_QL75_UY562_CR1,0,380,562_.jpg'
   },
   {
     title: 'Curtindo a Vida Adoidado',
@@ -393,7 +393,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Comédia',
     moods: ['funny'],
     blurb: 'Um estudante carismático decide matar aula para viver o dia perfeito em Chicago enquanto despista o diretor da escola.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BZWYwMjUxNjMtMzE0MC00NDM3LWIxMmQtYmEyNWVjNjdlZGZjXkEyXkFqcGc@._V1_QL75_UX380_CR0,13,380,562_.jpg'
   },
   {
     title: 'Entre Facas e Segredos',
@@ -406,7 +406,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Comédia • Mistério',
     moods: ['funny'],
     blurb: 'Um detetive excêntrico investiga a morte de um famoso escritor cercado por uma família milionária cheia de segredos hilários.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BZDU5ZTRkYmItZjg0Mi00ZTQwLThjMWItNWM3MTMxMzVjZmVjXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'Zumbilândia',
@@ -419,7 +419,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Comédia • Ação',
     moods: ['funny'],
     blurb: 'Um grupo improvável de sobreviventes cruza os Estados Unidos seguindo regras absurdas para escapar de um apocalipse zumbi.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMTU5MDg0NTQ1N15BMl5BanBnXkFtZTcwMjA4Mjg3Mg@@._V1_QL75_UY562_CR12,0,380,562_.jpg'
   },
   {
     title: 'O Lobo de Wall Street',
@@ -432,7 +432,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Comédia • Biografia • Drama',
     moods: ['funny'],
     blurb: 'A ascensão extravagante e caótica de Jordan Belfort no mercado financeiro de Nova York em uma sátira ácida e acelerada.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMjIxMjgxNTk0MF5BMl5BanBnXkFtZTgwNjIyOTg2MDE@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
 
   // === CHORAR E EMOCIONAR (cry — Dramas genuinamente emocionantes!) ===
@@ -447,7 +447,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Drama • Fantasia',
     moods: ['cry'],
     blurb: 'Um guarda do corredor da morte conhece um prisioneiro de coração puro com um dom extraordinário que transforma todos ao seu redor.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMTUxMzQyNjA5MF5BMl5BanBnXkFtZTYwOTU2NTY3._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'A Vida é Bela',
@@ -460,7 +460,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Drama • Romance',
     moods: ['cry'],
     blurb: 'Durante a Segunda Guerra, um pai usa imaginação, humor e amor incondicional para proteger a inocência do filho pequeno.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BZTBhOGYzZjQtYzE0Mi00MGIwLWE0MWYtNzMxNTM2OTFkM2NjXkEyXkFqcGc@._V1_QL75_UX380_CR0,2,380,562_.jpg'
   },
   {
     title: 'Sempre ao Seu Lado',
@@ -473,7 +473,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Drama • Família',
     moods: ['cry'],
     blurb: 'A comovente história real de um cão fiel que espera todos os dias na estação de trem pelo retorno de seu dono.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNTU5NjYyYTgtZGQ3My00MzRhLThjNGYtZmVjN2JjYjhkMjhhXkEyXkFqcGc@._V1_QL75_UX380_CR0,2,380,562_.jpg'
   },
   {
     title: 'À Procura da Felicidade',
@@ -486,7 +486,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Drama • Biografia',
     moods: ['cry'],
     blurb: 'Um pai solo enfrenta a pobreza extrema junto com o filho pequeno enquanto luta com garra por uma chance de recomeçar a vida.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMTQ5NjQ0NDI3NF5BMl5BanBnXkFtZTcwNDI0MjEzMw@@._V1_QL75_UX380_CR0,1,380,562_.jpg'
   },
   {
     title: 'A Lista de Schindler',
@@ -499,7 +499,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Drama • História',
     moods: ['cry'],
     blurb: 'A emocionante história real do empresário Oskar Schindler, que arriscou tudo para salvar mais de mil judeus durante o Holocausto.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNjM1ZDQxYWUtMzQyZS00MTE1LWJmZGYtNGUyNTdlYjM3ZmVmXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg'
   },
   {
     title: 'Forrest Gump: O Contador de Histórias',
@@ -512,7 +512,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Drama • Romance',
     moods: ['cry'],
     blurb: 'Com inocência e bondade, Forrest atravessa décadas marcantes da história enquanto guarda o grande amor de sua vida.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNDYwNzVjMTItZmU5YS00YjQ5LTljYjgtMjY2NDVmYWMyNWFmXkEyXkFqcGc@._V1_QL75_UY562_CR4,0,380,562_.jpg'
   },
   {
     title: 'Viva: A Vida é uma Festa',
@@ -525,7 +525,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Animação • Drama • Família',
     moods: ['cry'],
     blurb: 'Um garoto apaixonado por música viaja à Terra dos Mortos e descobre o valor inesquecível da memória e da família.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMDIyM2E2NTAtMzlhNy00ZGUxLWI1NjgtZDY5MzhiMDc5NGU3XkEyXkFqcGc@._V1_QL75_UY562_CR7,0,380,562_.jpg'
   },
   {
     title: 'Up: Altas Aventuras',
@@ -538,7 +538,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Animação • Drama • Aventura',
     moods: ['cry'],
     blurb: 'Um viúvo de 78 anos amarra milhares de balões à sua casa para realizar o grande sonho que prometeu à sua falecida esposa.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNmI1ZTc5MWMtMDYyOS00ZDc2LTkzOTAtNjQ4NWIxNjYyNDgzXkEyXkFqcGc@._V1_QL75_UX380_CR0,1,380,562_.jpg'
   },
   {
     title: 'Central do Brasil',
@@ -551,7 +551,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Drama',
     moods: ['cry'],
     blurb: 'Uma ex-professora cética cruza o Brasil com um menino órfão em busca do pai que ele nunca conheceu, redescobrindo a própria humanidade.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BOGFiNWMzZTUtNDI5OS00MjFlLThkNzctYjg2OGJlM2U1NjIyXkEyXkFqcGc@._V1_QL75_UY562_CR3,0,380,562_.jpg'
   },
   {
     title: 'Túmulo dos Vagalumes',
@@ -564,7 +564,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Animação • Drama • Guerra',
     moods: ['cry'],
     blurb: 'Dois irmãos lutam para sobreviver juntos no Japão durante os últimos meses da Segunda Guerra em uma das obras mais tocantes do cinema.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNTY5MmE2OGMtN2IxNC00MDY4LTkwMGEtZDUzOTYyNWE0ZTNjXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg'
   },
   {
     title: 'Um Sonho de Liberdade',
@@ -577,7 +577,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Drama',
     moods: ['cry'],
     blurb: 'Preso injustamente, um banqueiro constrói uma amizade profunda e mantém acesa a chama da esperança ao longo de décadas.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMDAyY2FhYjctNDc5OS00MDNlLThiMGUtY2UxYWVkNGY2ZjljXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg'
   },
   {
     title: 'Cinema Paradiso',
@@ -590,7 +590,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Drama • Romance',
     moods: ['cry'],
     blurb: 'Um cineasta relembra a infância em uma vila italiana e a amizade inesquecível com o projecionista que lhe ensinou a amar o cinema.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMTljNzc4YWEtYTZlMS00ODMyLWIwMTAtNWQxY2VkMDEwYTk5XkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'Titanic',
@@ -603,7 +603,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Drama • Romance',
     moods: ['cry'],
     blurb: 'Um amor intenso nasce entre dois jovens de mundos opostos a bordo da viagem inaugural do lendário e trágico transatlântico.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BYzYyN2FiZmUtYWYzMy00MzViLWJkZTMtOGY1ZjgzNWMwN2YxXkEyXkFqcGc@._V1_QL75_UX380_CR0,2,380,562_.jpg'
   },
 
   // === ROER AS UNHAS (thriller) ===
@@ -631,7 +631,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Suspense • Policial',
     moods: ['thriller'],
     blurb: 'Uma jovem agente do FBI precisa da ajuda do brilhante e perigoso Dr. Hannibal Lecter para capturar outro serial killer.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNDdhOGJhYzctYzYwZC00YmI2LWI0MjctYjg4ODdlMDExYjBlXkEyXkFqcGc@._V1_QL75_UY562_CR1,0,380,562_.jpg'
   },
   {
     title: 'Corra! (Get Out)',
@@ -644,7 +644,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Terror • Suspense • Mistério',
     moods: ['thriller'],
     blurb: 'Um jovem viaja para conhecer a família da namorada no interior, mas o fim de semana rapidamente se transforma em um pesadelo perturbador.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMjUxMDQwNjcyNl5BMl5BanBnXkFtZTgwNzcwMzc0MTI@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'Um Lugar Silencioso',
@@ -657,7 +657,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Terror • Suspense',
     moods: ['thriller'],
     blurb: 'Uma família precisa viver em silêncio absoluto para sobreviver a criaturas mortais que caçam pelo menor ruído.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMjI0MDMzNTQ0M15BMl5BanBnXkFtZTgwMTM5NzM3NDM@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'Os Suspeitos (Prisoners)',
@@ -670,7 +670,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Suspense • Policial • Mistério',
     moods: ['thriller'],
     blurb: 'Quando duas crianças desaparecem, um pai desesperado decide fazer justiça com as próprias mãos enquanto um detetive corre contra o tempo.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMTg0NTIzMjQ1NV5BMl5BanBnXkFtZTcwNDc3MzM5OQ@@._V1_QL75_UY562_CR0,0,380,562_.jpg'
   },
   {
     title: 'Garota Exemplar',
@@ -683,7 +683,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Suspense • Mistério • Drama',
     moods: ['thriller'],
     blurb: 'O desaparecimento repentino de sua esposa coloca um marido sob os holofotes da mídia em uma trama cheia de reviravoltas cruéis.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMTk0MDQ3MzAzOV5BMl5BanBnXkFtZTgwNzU1NzE3MjE@._V1_QL75_UY562_CR1,0,380,562_.jpg'
   },
   {
     title: 'Invocação do Mal',
@@ -696,7 +696,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Terror • Suspense',
     moods: ['thriller'],
     blurb: 'Os investigadores paranormais Ed e Lorraine Warren ajudam uma família aterrorizada por uma presença sombria em uma fazenda isolada.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMTM3NjA1NDMyMV5BMl5BanBnXkFtZTcwMDQzNDMzOQ@@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'O Iluminado',
@@ -709,7 +709,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Terror • Suspense Psicológico',
     moods: ['thriller'],
     blurb: 'Isolado com a família em um hotel vazio durante o inverno, um escritor mergulha lentamente na loucura sob forças sinistras.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNmM5ZThhY2ItOGRjOS00NzZiLWEwYTItNDgyMjFkOTgxMmRiXkEyXkFqcGc@._V1_QL75_UX380_CR0,8,380,562_.jpg'
   },
   {
     title: 'Hereditário',
@@ -722,7 +722,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Terror • Mistério',
     moods: ['thriller'],
     blurb: 'Após a morte da matriarca, segredos perturbadores de família vêm à tona e arrastam os parentes para um terror sufocante.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNTEyZGQwODctYWJjZi00NjFmLTg3YmEtMzlhNjljOGZhMWMyXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'Cisne Negro',
@@ -735,7 +735,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Suspense Psicológico • Drama',
     moods: ['thriller'],
     blurb: 'Uma bailarina dedicada conquista o papel principal em O Lago dos Cisnes, mas a pressão pela perfeição destrói sua mente.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNzY2NzI4OTE5MF5BMl5BanBnXkFtZTcwMjMyNDY4Mw@@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'Parasita',
@@ -748,7 +748,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Suspense • Drama',
     moods: ['thriller'],
     blurb: 'Uma família desempregada se infiltra aos poucos na rotina de uma mansão milionária, desencadeando acontecimentos imprevisíveis.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BYjk1Y2U4MjQtY2ZiNS00OWQyLWI3MmYtZWUwNmRjYWRiNWNhXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
 
   // === MAGIA & FANTASIA (magic) ===
@@ -763,7 +763,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Fantasia • Aventura Épica',
     moods: ['magic'],
     blurb: 'Um jovem hobbit e oito companheiros partem em uma jornada épica pela Terra-média para destruir o Um Anel em Mordor.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNzIxMDQ2YTctNDY4MC00ZTRhLTk4ODQtMTVlOWY4NTdiYmMwXkEyXkFqcGc@._V1_QL75_UX380_CR0,1,380,562_.jpg'
   },
   {
     title: 'Harry Potter e a Pedra Filosofal',
@@ -789,7 +789,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Fantasia • Animação • Aventura',
     moods: ['magic'],
     blurb: 'Uma menina de 10 anos entra em um mundo governado por deuses, bruxas e espíritos e precisa encontrar coragem para salvar seus pais.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNTEyNmEwOWUtYzkyOC00ZTQ4LTllZmUtMjk0Y2YwOGUzYjRiXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'Star Wars: Uma Nova Esperança',
@@ -815,7 +815,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Fantasia • Animação • Aventura',
     moods: ['magic'],
     blurb: 'Um jovem viking desafia as tradições da aldeia ao fazer amizade com Banguela, o mais raro e misterioso dos dragões.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMjA5NDQyMjc2NF5BMl5BanBnXkFtZTcwMjg5ODcyMw@@._V1_QL75_UX380_CR0,1,380,562_.jpg'
   },
   {
     title: 'O Castelo Animado',
@@ -828,7 +828,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Fantasia • Animação • Romance',
     moods: ['magic'],
     blurb: 'Amaldiçoada por uma bruxa, uma jovem encontra abrigo no castelo ambulante do enigmático mago Howl em meio a uma guerra.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMTY1OTg0MjE3MV5BMl5BanBnXkFtZTcwNTUxMTkyMQ@@._V1_QL75_UX380_CR0,0,380,562_.jpg'
   },
   {
     title: 'O Labirinto do Fauno',
@@ -841,7 +841,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Fantasia Sombria • Drama',
     moods: ['magic'],
     blurb: 'Na Espanha de 1944, uma garota sonhadora descobre um labirinto mágico onde um fauno lhe propõe três provas extraordinárias.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BOTc1NTAxMWItMWFlNy00MmU2LTkwMTMtNzMwOTg5OTQ5YTFiXkEyXkFqcGc@._V1_QL75_UX380_CR0,2,380,562_.jpg'
   },
   {
     title: 'Piratas do Caribe: A Maldição do Pérola Negra',
@@ -854,7 +854,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Fantasia • Aventura • Ação',
     moods: ['magic'],
     blurb: 'O excêntrico capitão Jack Sparrow se une a um jovem ferreiro para resgatar uma donzela sequestrada por piratas amaldiçoados.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BNDhlMzEyNzItMTA5Mi00YWRhLThlNTktYTQyMTA0MDIyNDEyXkEyXkFqcGc@._V1_QL75_UX380_CR0,2,380,562_.jpg'
   },
   {
     title: 'Avatar: O Caminho da Água',
@@ -880,7 +880,7 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Fantasia • Animação • Aventura',
     moods: ['magic'],
     blurb: 'Um jovem príncipe busca a cura para uma maldição e se vê no meio do conflito épico entre os espíritos da floresta e os humanos.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BZTcyN2Y0MDYtMGI1NC00MWQ1LWFhZGMtN2U4NTcxZGYyNjljXkEyXkFqcGc@._V1_QL75_UX380_CR0,4,380,562_.jpg'
   },
   {
     title: 'Homem-Aranha no Aranhaverso',
@@ -893,6 +893,6 @@ export const RECOMMENDER_MOVIES = [
     genre: 'Aventura • Animação • Fantasia',
     moods: ['magic', 'action'],
     blurb: 'Miles Morales ganha poderes de aranha e descobre um multiverso repleto de outras versões do herói que precisam salvar a realidade.',
-    poster: ''
+    poster: 'https://m.media-amazon.com/images/M/MV5BMjMwNDkxMTgzOF5BMl5BanBnXkFtZTgwNTkwNTQ3NjM@._V1_QL75_UX380_CR0,1,380,562_.jpg'
   }
 ];

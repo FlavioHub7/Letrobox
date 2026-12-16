@@ -4315,6 +4315,10 @@ function buildActiveRentalsCountMap(overrideRentals = null) {
   return { byId, byTitle };
 }
 
+function isRealPosterUrl(url) {
+  return Boolean(url && url !== 'N/A' && !String(url).includes('popcorn_soda'));
+}
+
 function computeMovieStockState(meta, rule, activeCountMap) {
   const key = normalizeMovieStockKey(meta.imdbID, meta.title);
   const idKey = normalizeMovieStockKey(meta.imdbID, '');
@@ -4329,6 +4333,9 @@ function computeMovieStockState(meta, rule, activeCountMap) {
   const paused = Boolean(rule?.paused);
   const availableCount = paused ? 0 : Math.max(0, totalCopies - rentedCount);
   const isAvailable = !paused && availableCount > 0;
+  const resolvedPoster = isRealPosterUrl(meta.poster)
+    ? meta.poster
+    : (isRealPosterUrl(rule?.poster) ? rule.poster : 'assets/images/popcorn_soda.jpg');
 
   return {
     key,
@@ -4336,7 +4343,7 @@ function computeMovieStockState(meta, rule, activeCountMap) {
     title: meta.title || rule?.title || 'Filme sem título',
     year: meta.year || rule?.year || '',
     genre: meta.genre || rule?.genre || 'Catálogo DevCine',
-    poster: meta.poster || rule?.poster || 'assets/images/popcorn_soda.jpg',
+    poster: resolvedPoster,
     totalCopies,
     rentedCount,
     availableCount,
@@ -4386,7 +4393,7 @@ export function buildMovieStockCatalog(overrideRentals = null) {
       title: rawMeta.title || prev.title || 'Filme sem título',
       year: rawMeta.year || prev.year || '',
       genre: rawMeta.genre || prev.genre || 'Catálogo DevCine',
-      poster: (rawMeta.poster && rawMeta.poster !== 'N/A') ? rawMeta.poster : (prev.poster || '')
+      poster: isRealPosterUrl(rawMeta.poster) ? rawMeta.poster : (isRealPosterUrl(prev.poster) ? prev.poster : '')
     });
   };
 

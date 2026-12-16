@@ -19,7 +19,8 @@ import {
   registerRecurringPayment,
   buildMovieStockCatalog,
   updateMovieStockRule,
-  addCustomMovieToStock
+  addCustomMovieToStock,
+  addCatalogMoviesToInventoryCache
 } from '../db.js';
 
 export const title = 'DevCine — Painel do Superadmin';
@@ -2633,6 +2634,8 @@ export async function mount() {
         </div>
       `;
     }).join('');
+
+    hydrateMissingInventoryPosters(filtered);
   }
 
   function renderAdminBasesOverview() {
@@ -2907,6 +2910,8 @@ export async function mount() {
         </div>
       `;
     }).join('');
+
+    hydrateMissingInventoryPosters(filtered);
   }
 
   let cachedPaymentsLog = [];
@@ -3021,6 +3026,8 @@ export async function mount() {
         </div>
       `;
     }).join('');
+
+    hydrateMissingInventoryPosters(filtered);
   }
 
   function renderFinanceSection() {
@@ -3138,6 +3145,8 @@ export async function mount() {
         </div>
       `;
     }).join('');
+
+    hydrateMissingInventoryPosters(filtered);
   }
 
   document.querySelectorAll('[data-fin-type]').forEach((btn) => {
@@ -3214,6 +3223,46 @@ export async function mount() {
   const adminInvSearchInput = document.getElementById('admin-inv-search');
   const inventoryListEl = document.getElementById('admin-inventory-list');
   const invAddForm = document.getElementById('admin-inv-add-form');
+  const attemptedPosterLookups = new Set();
+
+  async function hydrateMissingInventoryPosters(items) {
+    const missing = (items || []).filter((m) => {
+      if (!m || attemptedPosterLookups.has(m.key)) return false;
+      return !m.poster || m.poster.includes('popcorn_soda');
+    }).slice(0, 16);
+    if (missing.length === 0) return;
+
+    const KEYS = ['b9bd48a6', 'cecdc6eb', 'e9e80209', 'trilogy'];
+    const resolved = [];
+    await Promise.all(missing.map(async (m, idx) => {
+      attemptedPosterLookups.add(m.key);
+      const q = /^tt\d+$/i.test(m.imdbID)
+        ? `i=${encodeURIComponent(m.imdbID)}`
+        : `t=${encodeURIComponent(String(m.title || '').replace(/\s*\([^)]*\)\s*$/, ''))}`;
+      for (let a = 0; a < KEYS.length; a++) {
+        try {
+          const resp = await fetch(`https://www.omdbapi.com/?apikey=${KEYS[(idx + a) % KEYS.length]}&${q}`);
+          if (!resp.ok) continue;
+          const data = await resp.json();
+          if (data?.Response === 'True' && data.Poster && data.Poster !== 'N/A' && data.Poster.startsWith('http')) {
+            resolved.push({ imdbID: m.imdbID, Title: m.title, Year: m.year, Genre: m.genre, Poster: data.Poster });
+            if (inventoryListEl) {
+              const rowEl = Array.from(inventoryListEl.querySelectorAll('.sa-inv-row'))
+                .find((el) => el.getAttribute('data-inv-key') === m.key);
+              const imgEl = rowEl?.querySelector('.sa-inv-poster');
+              if (imgEl) imgEl.src = data.Poster;
+              if (rowEl) rowEl.setAttribute('data-inv-poster', data.Poster);
+            }
+            break;
+          }
+        } catch (_) {}
+      }
+    }));
+
+    if (resolved.length > 0) {
+      addCatalogMoviesToInventoryCache(resolved);
+    }
+  }
 
   function escapeInvHtml(v) {
     return String(v || '')
@@ -3292,6 +3341,8 @@ export async function mount() {
         </div>
       `;
     }).join('');
+
+    hydrateMissingInventoryPosters(filtered);
   }
 
   if (adminInvSearchInput) {
