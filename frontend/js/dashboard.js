@@ -47,6 +47,13 @@ import {
 } from './db.js';
 import sounds from './sound-effects.js';
 import { RECOMMENDER_MOVIES } from './recommender-movies.js';
+import {
+  getYouTubeVideoId,
+  buildYouTubeEmbedUrl,
+  buildYouTubeWatchUrl,
+  showTrailerFallbackOverlay,
+  hideTrailerFallbackOverlay
+} from './trailers.js';
 import QRCode from 'qrcode';
 
 
@@ -3447,223 +3454,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const trailerYoutubeIframe = document.getElementById('trailer-youtube-iframe');
   const trailerYoutubeExternalLink = document.getElementById('trailer-youtube-external-link');
 
-  const TRAILER_MAP = {
-    'interstellar': 'UpGFBQOrZmQ',
-    'interestelar': 'UpGFBQOrZmQ',
-    'inception': 'R_VX0e0PX90',
-    'a origem': 'R_VX0e0PX90',
-    'the dark knight': 'oFJ7Yry2p18',
-    'batman: o cavaleiro das trevas': 'oFJ7Yry2p18',
-    'oppenheimer': 'F3OxA9Cz17A',
-    'dune: part two': 'RK1xTZi9wb4',
-    'duna: parte 2': 'RK1xTZi9wb4',
-    'dune': 'RK1xTZi9wb4',
-    'gladiator': 'M0_pY2-48CQ',
-    'gladiador': 'M0_pY2-48CQ',
-    'fight club': 'Fs0-4NLSO2Y',
-    'clube da luta': 'Fs0-4NLSO2Y',
-    'se7en': 'dGzGUQ2CDzQ',
-    'seven': 'dGzGUQ2CDzQ',
-    'se7en: os sete crimes capitais': 'dGzGUQ2CDzQ',
-    'seven: os sete crimes capitais': 'dGzGUQ2CDzQ',
-    'seven - os sete crimes capitais': 'dGzGUQ2CDzQ',
-    'os sete crimes capitais': 'dGzGUQ2CDzQ',
-    "harry potter and the sorcerer's stone": 'o9Y03GaOCuo',
-    'harry potter e a pedra filosofal': 'o9Y03GaOCuo',
-    'harry potter': 'o9Y03GaOCuo',
-    'star wars: episode iv - a new hope': 'DM_DSnkHza4',
-    'star wars: uma nova esperança': 'DM_DSnkHza4',
-    'star wars': 'DM_DSnkHza4',
-    'pulp fiction': 'mLB0yWU2i90',
-    'the matrix': 'mPYfd6PCmYY',
-    'matrix': 'mPYfd6PCmYY',
-    'avatar: the way of water': 'x5pZI-DmtrE',
-    'avatar: o caminho da água': 'x5pZI-DmtrE',
-    'spider-man: no way home': 'CyiiEJRZjSU',
-    'homem-aranha: sem volta para casa': 'CyiiEJRZjSU',
-    'avengers: endgame': 'TcBtFtkQFiU',
-    'vingadores: ultimato': 'TcBtFtkQFiU',
-    'the godfather': 'UaVTIH8mujA',
-    'o poderoso chefão': 'UaVTIH8mujA',
-    'the shawshank redemption': 'Y22NgkErOAk',
-    'um sonho de liberdade': 'Y22NgkErOAk',
-    'forrest gump': 'vDY_uZAaU7g',
-    'titanic': 'w2p9UR9LE1Y',
-    'the lord of the rings: the fellowship of the ring': '_nZdmwHrcnw',
-    'o senhor dos anéis: a sociedade do anel': '_nZdmwHrcnw',
-    'parasite': 'xFCrQy5IXI0',
-    'parasita': 'xFCrQy5IXI0',
-    'whiplash': 'iTgk3WbTErk',
-    'joker': 'zAGVQLHvwOY',
-    'coringa': 'zAGVQLHvwOY',
-    'blade runner 2049': 'etyq4YA_oZ8',
-    'spirited away': 'ByXuk9QqQkk',
-    'a viagem de chihiro': 'ByXuk9QqQkk',
-    'django unchained': 'tivv135aGbc',
-    'django livre': 'tivv135aGbc',
-    'the batman': 'IB4Tkgo8_Lc',
-    'inglourious basterds': 'w1O5LThfp7w',
-    'bastardos inglórios': 'w1O5LThfp7w',
-    'the prestige': '7hn72YKKxt8',
-    'o grande truque': '7hn72YKKxt8',
-    'shutter island': 'gL4rP2prdfg',
-    'ilha do medo': 'gL4rP2prdfg',
-    'goodfellas': '2ilzidi_J8Q',
-    'os bons companheiros': '2ilzidi_J8Q',
-    'back to the future': 'R894dvwNo4w',
-    'de volta para o futuro': 'R894dvwNo4w',
-    'jurassic park': 'ccuMLmZRd5g',
-    'the wolf of wall street': 'sSbxgk5IEMU',
-    'o lobo de wall street': 'sSbxgk5IEMU',
-    'the silence of the lambs': '8Qsq6DrYDxE',
-    'o silêncio dos inocentes': '8Qsq6DrYDxE',
-    'leon: the professional': 'aNQqoExfQsg',
-    'top gun: maverick': '7aOCYTflp8o',
-    'john wick: chapter 4': 'gZtmzT9Wgrw',
-    'spider-man: into the spider-verse': 'SS6ABPkfmBE',
-    'homem-aranha: no aranhaverso': 'SS6ABPkfmBE',
-    'coco': 'iLmZZV-Nkuk',
-    'viva - a vida é uma festa': 'iLmZZV-Nkuk',
-    'wall-e': 'm5_lIuBXKWk',
-    'alien': 'IPMxNH2sz7E',
-    'the shining': 'FZQvIJxG9Xs',
-    'o iluminado': 'FZQvIJxG9Xs',
-    'get out': 'mDGV5UucTu8',
-    'corra!': 'mDGV5UucTu8',
-    'hereditary': 'Ui13PlmyZhQ',
-    'hereditário': 'Ui13PlmyZhQ',
-    'breaking bad': '2ir8eLkz2tQ',
-    'game of thrones': 'KPLWWIOCOOQ',
-    'stranger things': 'RMmGQNNl164',
-    'the last of us': 'IcR-6y3Q9XI',
-    'severance': 'ewAXa9LJxxw',
-    'chernobyl': 'o2YGWLQELhE',
-    'everything everywhere all at once': 'D6hD2bjEtSQ',
-    'tudo em todo o lugar ao mesmo tempo': 'D6hD2bjEtSQ',
-    'la la land': 'UD-Cb2yeAPA',
-    "schindler's list": 'GAf0nGq_FXQ',
-    'a lista de schindler': 'GAf0nGq_FXQ',
-    'saving private ryan': 'WdHJ_nLRjIA',
-    'o resgate do soldado ryan': 'WdHJ_nLRjIA',
-    'the departed': 'iojhqm0JTW4',
-    'os infiltrados': 'iojhqm0JTW4',
-    'memento': 'sHRiMXd5fos',
-    'amnesia': 'sHRiMXd5fos',
-    'the truman show': 's5Jc-7MYGhY',
-    'o show de truman': 's5Jc-7MYGhY',
-    'mad max: fury road': 'cNQGfWtaKLI',
-    'mad max: estrada da fúria': 'cNQGfWtaKLI',
-    'the green mile': 'Ki4haFrqSrw',
-    'à espera de um milagre': 'Ki4haFrqSrw',
-    'city of god': 'S42Hl1V9lLw',
-    'cidade de deus': 'S42Hl1V9lLw',
-    'your name.': '8C9TyQSvuUo',
-    'princess mononoke': '4OiMOHRDs14',
-    'princesa mononoke': '4OiMOHRDs14',
-    'no country for old men': '38A__WT3-o0',
-    'onde os fracos não têm vez': '38A__WT3-o0',
-    'catch me if you can': 's-7pyIxz8Qg',
-    'prenda-me se for capaz': 's-7pyIxz8Qg',
-    'deadpool & wolverine': 'dEbe0rS4Z2A',
-    'guardians of the galaxy': '5UVaA6SGRZA',
-    'guardiões da galáxia': '5UVaA6SGRZA',
-    'iron man': 'Xn7_WXDftQg',
-    'homem de ferro': 'Xn7_WXDftQg',
-    'the grand budapest hotel': 'sF7hAbQR7kk',
-    'o grande hotel budapeste': 'sF7hAbQR7kk',
-    'amélie': 'clAWZ_3o5yo',
-    'o fabuloso destino de amélie poulain': 'clAWZ_3o5yo',
-    'kill bill: vol. 1': '_J4Ufh8K390',
-    'terminator 2: judgment day': 'CRRlbK5w8AE',
-    'exterminador do futuro 2': 'CRRlbK5w8AE',
-    'transformers': '4UMxTqfZC-0',
-    'transformers: revenge of the fallen': 'fnXzKwUgDhg',
-    'transformers: a vingança dos derrotados': 'fnXzKwUgDhg',
-    'transformers: dark of the moon': '3H8bnKdf654',
-    'transformers: o lado oculto da lua': '3H8bnKdf654',
-    'transformers: age of extinction': 'dYDGqmxMZFI',
-    'transformers: a era da extinção': 'dYDGqmxMZFI',
-    'transformers: the last knight': 'AntcyqJ6nxk',
-    'transformers: o último cavaleiro': 'AntcyqJ6nxk',
-    'bumblebee': 'lcwmDAYt22k',
-    'transformers: rise of the beasts': 'itnqEauWQZM',
-    'transformers: o despertar das feras': 'itnqEauWQZM',
-    'transformers one': 'u2NuUWuwPCM',
-    'transformers: o início': 'u2NuUWuwPCM'
-  };
-
-  const YOUTUBE_API_KEY = 'AIzaSyCYA1SFX8EF35mTU3Hsh_KCgIxgVs2Fkzc';
-  const YOUTUBE_CACHE = {};
-
-  const STRICT_OFFICIAL_CHANNELS = [
-    'warner bros. pictures brasil', 'warner play', 'warner bros. brasil', 'universal pictures brasil',
-    'walt disney studios br', 'paramount brasil', 'sony pictures brasil', 'ingresso.com', 'netflix brasil',
-    'prime video brasil', '20th century studios brasil', 'paris filmes', 'diamond films brasil', 'max brasil',
-    'hbo max brasil', 'apple tv brasil', 'marvel brasil', 'star+ brasil', 'filmier trailers', 'playarte pictures',
-    'fã de cinema', 'imagem filmes'
-  ];
-
-  async function getYouTubeVideoId(title, year) {
-    if (!title) return 'UpGFBQOrZmQ';
-
-    const cacheKey = `${title.toLowerCase().trim()}_${year || ''}`;
-    if (YOUTUBE_CACHE[cacheKey]) {
-      return YOUTUBE_CACHE[cacheKey];
-    }
-
-    // 1. Procura no mapa verificado PT-BR por correspondência exata
-    const norm = title.toLowerCase().trim();
-    if (TRAILER_MAP[norm]) {
-      YOUTUBE_CACHE[cacheKey] = TRAILER_MAP[norm];
-      return TRAILER_MAP[norm];
-    }
-
-    // 2. Procura no mapa por correspondência segura (sub-string em ambas as direções)
-    if (norm.length >= 3) {
-      const cleanNorm = norm.replace(/[^a-z0-9]/g, '');
-      for (const [key, id] of Object.entries(TRAILER_MAP)) {
-        const cleanKey = key.replace(/[^a-z0-9]/g, '');
-        if (cleanNorm === cleanKey || (cleanNorm.length >= 4 && cleanKey.length >= 4 && (cleanNorm.includes(cleanKey) || cleanKey.includes(cleanNorm)))) {
-          YOUTUBE_CACHE[cacheKey] = id;
-          return id;
-        }
-      }
-    }
-
-    // 3. Busca dinâmica em tempo real prioritariamente em versão dublada / legendada PT-BR oficial
-    try {
-      const query = `${title} ${year || ''} trailer oficial legendado dublado brasil`;
-      const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(query)}&type=video&videoEmbeddable=true&relevanceLanguage=pt&regionCode=BR&maxResults=5&key=${YOUTUBE_API_KEY}`;
-      const res = await fetch(url);
-      const data = await res.json();
-
-      if (data && data.items && data.items.length > 0) {
-        const bestItem = data.items.find(item => {
-          const ch = (item.snippet.channelTitle || '').toLowerCase();
-          const t = (item.snippet.title || '').toLowerCase();
-          const isOfficialChannel = STRICT_OFFICIAL_CHANNELS.some(soc => ch.includes(soc));
-          const isPtBr = t.includes('legendado') || t.includes('dublado') || ch.includes('brasil') || ch.includes('ingresso');
-          const isFan = t.includes('fan made') || t.includes('concept') || t.includes('fan edit') || t.includes('cover') || ch.includes('dublagem digital');
-          return isOfficialChannel && isPtBr && !isFan;
-        }) || data.items.find(item => {
-          const ch = (item.snippet.channelTitle || '').toLowerCase();
-          const t = (item.snippet.title || '').toLowerCase();
-          const isPtBr = t.includes('legendado') || t.includes('dublado') || ch.includes('brasil') || ch.includes('ingresso');
-          const isFan = t.includes('fan made') || t.includes('concept') || t.includes('fan edit') || t.includes('cover');
-          return isPtBr && !isFan;
-        }) || data.items[0];
-
-        const videoId = bestItem.id.videoId;
-        YOUTUBE_CACHE[cacheKey] = videoId;
-        return videoId;
-      }
-    } catch (err) {
-      console.warn('Erro ao consultar YouTube Data API v3:', err);
-    }
-
-    return null;
-  }
-
   const trailerTogglePip = document.getElementById('trailer-toggle-pip');
   const pipBtnText = document.getElementById('pip-btn-text');
   const trailerLoader = document.getElementById('trailer-loader');
@@ -3671,9 +3461,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const trailerBtnRentNow = document.getElementById('trailer-btn-rent-now');
   const spotlightBtnTrailer = document.getElementById('spotlight-btn-trailer');
   let currentTrailerMovie = null;
+  let trailerLoaderTimeout = null;
+  let trailerRequestToken = 0;
 
   async function openTrailerModal(title, year) {
     if (!title) return;
+
+    const reqId = ++trailerRequestToken;
+    clearTimeout(trailerLoaderTimeout);
 
     currentTrailerMovie = { title, year };
     if (trailerModalTitle) trailerModalTitle.textContent = `${title} (${year || 'Trailer'})`;
@@ -3685,35 +3480,50 @@ document.addEventListener('DOMContentLoaded', () => {
       document.body.style.overflow = 'hidden';
     }
 
+    if (trailerYoutubeIframe) {
+      hideTrailerFallbackOverlay(trailerYoutubeIframe);
+      trailerYoutubeIframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      trailerYoutubeIframe.removeAttribute('src');
+    }
     if (trailerLoader) trailerLoader.classList.remove('hidden');
 
     const videoId = await getYouTubeVideoId(title, year);
-    const searchQuery = `${title} ${year || ''} trailer oficial dublado brasil`;
-    const externalUrl = videoId
-      ? `https://www.youtube.com/watch?v=${videoId}`
-      : `https://www.youtube.com/results?search_query=${encodeURIComponent(searchQuery)}`;
+    if (reqId !== trailerRequestToken) return;
 
+    const externalUrl = buildYouTubeWatchUrl(videoId, title, year);
     if (trailerModalTitle) trailerModalTitle.textContent = `${title} (${year || 'Trailer Oficial'})`;
     if (trailerYoutubeExternalLink) trailerYoutubeExternalLink.href = externalUrl;
 
-    const embedUrl = videoId 
-      ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&vq=hd1080&hd=1&playsinline=1&enablejsapi=1`
-      : `https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(searchQuery)}&autoplay=1&vq=hd1080&hd=1`;
+    if (!videoId) {
+      if (trailerLoader) trailerLoader.classList.add('hidden');
+      if (trailerYoutubeIframe) showTrailerFallbackOverlay(trailerYoutubeIframe, externalUrl, title);
+      return;
+    }
 
+    const embedUrl = buildYouTubeEmbedUrl(videoId);
     if (trailerYoutubeIframe) {
       trailerYoutubeIframe.onload = () => {
+        clearTimeout(trailerLoaderTimeout);
         if (trailerLoader) trailerLoader.classList.add('hidden');
       };
+      trailerLoaderTimeout = setTimeout(() => {
+        if (trailerLoader) trailerLoader.classList.add('hidden');
+      }, 3500);
       trailerYoutubeIframe.src = embedUrl;
     }
   }
 
   function closeTrailerModal() {
+    trailerRequestToken += 1;
+    clearTimeout(trailerLoaderTimeout);
     if (trailerModalBackdrop) {
       trailerModalBackdrop.classList.add('hidden');
       trailerModalBackdrop.classList.remove('pip-mode');
       if (pipBtnText) pipBtnText.textContent = 'Minimizar';
-      if (trailerYoutubeIframe) trailerYoutubeIframe.src = '';
+      if (trailerYoutubeIframe) {
+        hideTrailerFallbackOverlay(trailerYoutubeIframe);
+        trailerYoutubeIframe.src = '';
+      }
       const isMovieModalOpen = modalBackdrop && !modalBackdrop.classList.contains('hidden');
       if (!isMovieModalOpen) {
         document.body.style.overflow = '';
