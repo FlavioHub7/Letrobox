@@ -40,7 +40,10 @@ import {
   hasSuperAdminAccess,
   hasBaseAdminAccess,
   fetchUserAllowedTenants,
-  getUserAllowedTenants
+  getUserAllowedTenants,
+  addCatalogMoviesToInventoryCache,
+  getMovieStockItem,
+  syncMovieInventoryFromCloud
 } from './db.js';
 import sounds from './sound-effects.js';
 import { RECOMMENDER_MOVIES } from './recommender-movies.js';
@@ -152,6 +155,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   syncHeaderRoleBadges();
+  syncMovieInventoryFromCloud().then((updated) => {
+    if (updated && typeof renderMovies === 'function' && Array.isArray(activeMoviesList) && activeMoviesList.length > 0) {
+      renderMovies(applyFilter(activeMoviesList));
+    }
+  }).catch(() => {});
 
   async function renderHeaderUserAvatar() {
     if (!userAvatarBadgeEl) return;
@@ -1876,6 +1884,7 @@ document.addEventListener('DOMContentLoaded', () => {
         catalogMoviePool.set(m.imdbID, m);
       }
     });
+    addCatalogMoviesToInventoryCache(movies);
   }
 
   function searchLocalCatalogPool(query, type = '') {
@@ -2790,6 +2799,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const favClass = isFavorite(m.imdbID) ? 'is-favorite' : '';
     const userRating = getUserRating(m.imdbID);
+    const stockState = getMovieStockItem(m.imdbID, m.Title || m.title);
+    const stockBadgeHtml = !stockState.isAvailable
+      ? `<span style="position:absolute; top:10px; left:10px; z-index:4; padding:3px 8px; border-radius:999px; font-size:0.68rem; font-weight:800; background:rgba(127,29,29,0.92); border:1px solid rgba(248,113,113,0.45); color:#fecaca; backdrop-filter:blur(6px);">🚫 Indisponível</span>`
+      : '';
 
     const card = document.createElement('article');
     card.className = 'movie-item-card';
@@ -2801,6 +2814,7 @@ document.addEventListener('DOMContentLoaded', () => {
     card.innerHTML = `
       <div class="card-poster-wrap" data-action="details">
         ${posterHtml}
+        ${stockBadgeHtml}
         <button class="card-fav-btn ${favClass}" data-action="fav" title="Favoritar ${displayTitle}">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
             <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
@@ -3379,18 +3393,36 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
     } else {
-      const benefits = getRentalPlanBenefits(currentUser.username);
-      if (benefits.isSubscriber) {
-        if (modalRentText) modalRentText.textContent = `Alugar Grátis • ${benefits.shortPlanName} (${benefits.durationLabel})`;
-        modalBtnRent.classList.add('sub-free-rent');
+      const stockState = getMovieStockItem(currentModalMovie.imdbID, currentModalMovie.Title || currentModalMovie.title);
+      if (!stockState.isAvailable) {
+        if (modalRentText) {
+          modalRentText.textContent = stockState.paused
+            ? '🚫 Indisponível para Aluguel'
+            : '🚫 Esgotado no Estoque (0 cópias)';
+        }
+        modalBtnRent.classList.remove('sub-free-rent', 'already-rented');
+        modalBtnRent.onclick = () => {
+          showToast(
+            stockState.paused
+              ? 'Este filme está marcado como indisponível para aluguel no estoque.'
+              : 'Todas as cópias deste filme estão alugadas no momento.',
+            'warning'
+          );
+        };
       } else {
-        if (modalRentText) modalRentText.textContent = `Alugar por R$ ${DEFAULT_RENTAL_PRICE.toFixed(2).replace('.', ',')} (3 dias)`;
-        modalBtnRent.classList.remove('sub-free-rent');
+        const benefits = getRentalPlanBenefits(currentUser.username);
+        if (benefits.isSubscriber) {
+          if (modalRentText) modalRentText.textContent = `Alugar Grátis • ${benefits.shortPlanName} (${benefits.durationLabel})`;
+          modalBtnRent.classList.add('sub-free-rent');
+        } else {
+          if (modalRentText) modalRentText.textContent = `Alugar por R$ ${DEFAULT_RENTAL_PRICE.toFixed(2).replace('.', ',')} (3 dias)`;
+          modalBtnRent.classList.remove('sub-free-rent');
+        }
+        modalBtnRent.classList.remove('already-rented');
+        modalBtnRent.onclick = () => {
+          openRentConfirmModal(currentModalMovie);
+        };
       }
-      modalBtnRent.classList.remove('already-rented');
-      modalBtnRent.onclick = () => {
-        openRentConfirmModal(currentModalMovie);
-      };
     }
   }
 
@@ -4425,6 +4457,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     applyActiveTenantUI();
     syncHeaderRoleBadges();
+  syncMovieInventoryFromCloud().then((updated) => {
+    if (updated && typeof renderMovies === 'function' && Array.isArray(activeMoviesList) && activeMoviesList.length > 0) {
+      renderMovies(applyFilter(activeMoviesList));
+    }
+  }).catch(() => {});
   }).catch(() => {});
 
   // Renderiza filmes da página atual
@@ -6738,6 +6775,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Exibe botão do painel admin se for Super Admin ou Admin da base atual
     syncHeaderRoleBadges();
+  syncMovieInventoryFromCloud().then((updated) => {
+    if (updated && typeof renderMovies === 'function' && Array.isArray(activeMoviesList) && activeMoviesList.length > 0) {
+      renderMovies(applyFilter(activeMoviesList));
+    }
+  }).catch(() => {});
   }
 
   // Formata tempo restante de locação (3 dias / 72h)
@@ -6824,6 +6866,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const isSubActive = benefits.isSubscriber;
     const activeRentals = getActiveUserRentals(currentUser.username);
     const limitReached = isSubActive && benefits.maxActiveRentals && activeRentals.length >= benefits.maxActiveRentals;
+    const stockState = getMovieStockItem(movie.imdbID, movie.Title || movie.title);
+    if (!stockState.isAvailable) {
+      showToast(
+        stockState.paused
+          ? 'Este filme está indisponível para aluguel no estoque do Superadmin.'
+          : 'Todas as cópias deste filme estão alugadas no momento (0 disponíveis).',
+        'warning'
+      );
+      return;
+    }
     const price = DEFAULT_RENTAL_PRICE;
     const remaining = wallet.balance - price;
 

@@ -16,7 +16,10 @@ import {
   setUserAccountStatus,
   deleteUserAccountPermanently,
   registerManagedUserAccount,
-  registerRecurringPayment
+  registerRecurringPayment,
+  buildMovieStockCatalog,
+  updateMovieStockRule,
+  addCustomMovieToStock
 } from '../db.js';
 
 export const title = 'DevCine — Painel do Superadmin';
@@ -1594,6 +1597,134 @@ export const template = `
       color: #fecaca;
     }
 
+    /* Estoque de Filmes no Superadmin */
+    .sa-inv-add-card {
+      padding: 0.95rem 1.05rem;
+      border-radius: 14px;
+      background: rgba(16, 15, 14, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 0.9rem;
+    }
+
+    .sa-inv-add-grid {
+      display: grid;
+      grid-template-columns: minmax(180px, 1.5fr) minmax(130px, 1fr) 85px 95px 140px;
+      gap: 0.6rem;
+      align-items: end;
+    }
+
+    .sa-inv-input {
+      width: 100%;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(25, 23, 22, 0.9);
+      color: #fafaf9;
+      padding: 0 0.7rem;
+      font-size: 0.78rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .sa-inv-input:focus {
+      border-color: rgba(251, 191, 36, 0.5);
+    }
+
+    .sa-inv-row {
+      display: grid;
+      grid-template-columns: 44px minmax(180px, 1.5fr) 150px 125px 150px 142px;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.7rem 0.9rem;
+      border-radius: 13px;
+      background: rgba(25, 23, 22, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 0.79rem;
+    }
+
+    .sa-inv-row.is-unavailable {
+      border-color: rgba(248, 113, 113, 0.32);
+      background: linear-gradient(145deg, rgba(239, 68, 68, 0.07), rgba(24, 22, 21, 0.9));
+    }
+
+    .sa-inv-poster {
+      width: 44px;
+      height: 62px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .sa-inv-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 9px;
+      padding: 3px 6px;
+    }
+
+    .sa-inv-step-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f5f5f4;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.14s ease;
+    }
+
+    .sa-inv-step-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .sa-inv-toggle-btn {
+      padding: 6px 10px;
+      border-radius: 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      background: rgba(239, 68, 68, 0.13);
+      color: #fca5a5;
+      transition: all 0.15s ease;
+    }
+
+    .sa-inv-toggle-btn:hover {
+      background: rgba(239, 68, 68, 0.24);
+      color: #fee2e2;
+    }
+
+    .sa-inv-toggle-btn.is-release {
+      border-color: rgba(52, 211, 153, 0.38);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+
+    .sa-inv-toggle-btn.is-release:hover {
+      background: rgba(16, 185, 129, 0.25);
+      color: #ecfdf5;
+    }
+
+    @media (max-width: 1080px) {
+      .sa-inv-row,
+      .sa-inv-add-grid {
+        grid-template-columns: 1fr;
+        gap: 0.45rem;
+      }
+      .sa-inv-poster {
+        display: none;
+      }
+    }
+
     @media (max-width: 980px) {
       .sa-shell,
       .sa-shell.is-collapsed {
@@ -1705,6 +1836,10 @@ export const template = `
             <button type="button" class="sa-nav-btn" data-sa-view="units" data-search-terms="unidades bases matriz iraja olaria ramos admins coroa">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
               <span class="sa-nav-item-text">Unidades &amp; Admins</span>
+            </button>
+            <button type="button" class="sa-nav-btn" data-sa-view="inventory" data-search-terms="estoque filmes disponiveis indisponiveis copias locacoes catalogo">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+              <span class="sa-nav-item-text">Estoque de Filmes</span>
             </button>
           </div>
         </div>
@@ -2062,6 +2197,77 @@ export const template = `
 
         <div id="admin-finance-recurring-list" class="sa-page-profiles-list"></div>
       </section>
+
+      <!-- Seção: Estoque de Filmes da Locadora -->
+      <section class="sa-panel hidden" id="admin-section-inventory">
+        <div class="sa-accounts-head">
+          <div class="sa-accounts-title-group">
+            <div class="sa-accounts-title-row">
+              <h4 class="admin-section-title" style="margin: 0;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                <span>Estoque de Filmes &amp; Disponibilidade para Aluguel</span>
+              </h4>
+              <span class="sa-accounts-badge-count" id="sa-inv-total-chip">0 filmes</span>
+            </div>
+            <p class="admin-section-sub" style="margin: 0;">Controle quantos filmes estão no catálogo, quantas cópias estão disponíveis, em locação ativa ou indisponíveis para aluguel.</p>
+          </div>
+          <div class="sa-accounts-search-wrap">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="search" id="admin-inv-search" class="sa-accounts-search-input" placeholder="Buscar por título, gênero ou IMDb ID..." autocomplete="off">
+          </div>
+        </div>
+
+        <div class="sa-rec-kpis" style="margin-top: 0;">
+          <div class="sa-rec-kpi">
+            <span class="sa-rec-kpi-label">Total no Estoque</span>
+            <span class="sa-rec-kpi-val" id="sa-inv-total-titles">0</span>
+          </div>
+          <div class="sa-rec-kpi">
+            <span class="sa-rec-kpi-label">Disponíveis p/ Aluguel</span>
+            <span class="sa-rec-kpi-val" id="sa-inv-available-titles" style="color: #6ee7b7;">0</span>
+          </div>
+          <div class="sa-rec-kpi">
+            <span class="sa-rec-kpi-label">Indisponíveis p/ Aluguel</span>
+            <span class="sa-rec-kpi-val" id="sa-inv-unavailable-titles" style="color: #fca5a5;">0</span>
+          </div>
+          <div class="sa-rec-kpi">
+            <span class="sa-rec-kpi-label">Cópias Alugadas Agora</span>
+            <span class="sa-rec-kpi-val" id="sa-inv-rented-copies" style="color: #fbbf24;">0</span>
+          </div>
+        </div>
+
+        <form id="admin-inv-add-form" class="sa-inv-add-card">
+          <div style="font-size: 0.74rem; font-weight: 700; color: #d6d3d1; margin-bottom: 0.55rem;">+ Cadastrar Novo Filme no Estoque</div>
+          <div class="sa-inv-add-grid">
+            <div>
+              <label style="display:block;font-size:0.68rem;color:#78716c;margin-bottom:3px;">Título do Filme</label>
+              <input type="text" id="admin-inv-new-title" class="sa-inv-input" placeholder="Ex: Matrix Resurrections" required>
+            </div>
+            <div>
+              <label style="display:block;font-size:0.68rem;color:#78716c;margin-bottom:3px;">Gênero</label>
+              <input type="text" id="admin-inv-new-genre" class="sa-inv-input" placeholder="Ex: Ação • Ficção">
+            </div>
+            <div>
+              <label style="display:block;font-size:0.68rem;color:#78716c;margin-bottom:3px;">Ano</label>
+              <input type="text" id="admin-inv-new-year" class="sa-inv-input" placeholder="2024" maxlength="4">
+            </div>
+            <div>
+              <label style="display:block;font-size:0.68rem;color:#78716c;margin-bottom:3px;">Cópias</label>
+              <input type="number" id="admin-inv-new-copies" class="sa-inv-input" value="5" min="0" max="999">
+            </div>
+            <button type="submit" id="btn-admin-inv-add" class="sa-rec-renew-btn" style="height: 36px; width: 100%; border-color: rgba(251, 191, 36, 0.42); background: rgba(251, 191, 36, 0.14); color: #fde68a;">Adicionar Filme</button>
+          </div>
+        </form>
+
+        <div id="admin-inv-filters" class="sa-quick-filters" style="margin-bottom: 0.85rem;">
+          <button type="button" class="sa-quick-pill active" data-inv-filter="all">Todos</button>
+          <button type="button" class="sa-quick-pill" data-inv-filter="available">✅ Disponíveis</button>
+          <button type="button" class="sa-quick-pill" data-inv-filter="unavailable">🚫 Indisponíveis</button>
+          <button type="button" class="sa-quick-pill" data-inv-filter="rented">📀 Com Locações Ativas</button>
+        </div>
+
+        <div id="admin-inventory-list" class="sa-page-profiles-list"></div>
+      </section>
     </main>
   </div>
 
@@ -2238,6 +2444,7 @@ export async function mount() {
   const sectionAnalytics = document.getElementById('admin-section-analytics');
   const sectionFinance = document.getElementById('admin-section-finance');
   const sectionRecurring = document.getElementById('admin-section-recurring');
+  const sectionInventory = document.getElementById('admin-section-inventory');
 
   function setActiveSidebarView(view) {
     const safeView = (!isSuper && !['accounts', 'create', 'base-home'].includes(view)) ? 'base-home' : view;
@@ -2262,6 +2469,7 @@ export async function mount() {
     if (sectionAnalytics) sectionAnalytics.classList.toggle('hidden', !isSuper || (safeView !== 'commercial' && safeView !== 'analytics'));
     if (sectionFinance) sectionFinance.classList.toggle('hidden', !isSuper || safeView !== 'finance');
     if (sectionRecurring) sectionRecurring.classList.toggle('hidden', !isSuper || safeView !== 'recurring');
+    if (sectionInventory) sectionInventory.classList.toggle('hidden', !isSuper || safeView !== 'inventory');
   }
 
   if (!isSuper) {
@@ -3001,6 +3209,182 @@ export async function mount() {
     });
   }
 
+  let cachedInventoryRentals = null;
+  let activeInventoryFilter = 'all';
+  const adminInvSearchInput = document.getElementById('admin-inv-search');
+  const inventoryListEl = document.getElementById('admin-inventory-list');
+  const invAddForm = document.getElementById('admin-inv-add-form');
+
+  function escapeInvHtml(v) {
+    return String(v || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderInventorySection() {
+    if (!isSuper) return;
+    const { items, summary } = buildMovieStockCatalog(cachedInventoryRentals);
+    const el = (id) => document.getElementById(id);
+
+    if (el('sa-inv-total-titles')) el('sa-inv-total-titles').textContent = summary.totalTitles;
+    if (el('sa-inv-available-titles')) el('sa-inv-available-titles').textContent = summary.availableTitles;
+    if (el('sa-inv-unavailable-titles')) el('sa-inv-unavailable-titles').textContent = summary.unavailableTitles;
+    if (el('sa-inv-rented-copies')) el('sa-inv-rented-copies').textContent = `${summary.rentedCopies} / ${summary.totalCopies}`;
+
+    const q = (adminInvSearchInput?.value || '').trim().toLowerCase();
+    const filtered = items.filter((item) => {
+      if (activeInventoryFilter === 'available' && !item.isAvailable) return false;
+      if (activeInventoryFilter === 'unavailable' && item.isAvailable) return false;
+      if (activeInventoryFilter === 'rented' && item.rentedCount <= 0) return false;
+      if (!q) return true;
+      return (
+        (item.title || '').toLowerCase().includes(q) ||
+        (item.genre || '').toLowerCase().includes(q) ||
+        (item.imdbID || '').toLowerCase().includes(q)
+      );
+    });
+
+    if (el('sa-inv-total-chip')) {
+      el('sa-inv-total-chip').textContent = `${filtered.length} ${filtered.length === 1 ? 'filme' : 'filmes'}`;
+    }
+
+    if (!inventoryListEl) return;
+    if (filtered.length === 0) {
+      inventoryListEl.innerHTML = `<div style="color: #a8a29e; font-size: 0.85rem; padding: 18px 8px; text-align: center;">Nenhum filme encontrado no estoque para este filtro.</div>`;
+      return;
+    }
+
+    inventoryListEl.innerHTML = filtered.map((m) => {
+      const safeId = escapeInvHtml(m.imdbID);
+      const safeTitle = escapeInvHtml(m.title);
+      const safeGenre = escapeInvHtml(m.genre);
+      const safePoster = escapeInvHtml(m.poster || 'assets/images/popcorn_soda.jpg');
+      const statusHtml = m.paused || m.totalCopies === 0
+        ? `<span class="sa-rec-status is-overdue">🚫 Indisponível</span>`
+        : (m.availableCount > 0
+          ? `<span class="sa-rec-status is-ok">✅ ${m.availableCount} disponível(is)</span>`
+          : `<span class="sa-rec-status is-overdue">⚠️ Esgotado (0/${m.totalCopies})</span>`);
+
+      return `
+        <div class="sa-inv-row ${m.isAvailable ? '' : 'is-unavailable'}" data-inv-key="${escapeInvHtml(m.key)}" data-inv-id="${safeId}" data-inv-title="${safeTitle}" data-inv-year="${escapeInvHtml(m.year)}" data-inv-genre="${safeGenre}" data-inv-poster="${safePoster}" data-inv-copies="${m.totalCopies}" data-inv-paused="${m.paused ? '1' : '0'}">
+          <img class="sa-inv-poster" src="${safePoster}" alt="${safeTitle}" loading="lazy" onerror="this.onerror=null; this.src='assets/images/popcorn_soda.jpg';">
+          <div style="min-width: 0;">
+            <div style="font-weight: 700; color: #fafaf9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${safeTitle}</div>
+            <div style="color: #a8a29e; font-size: 0.72rem; margin-top: 2px;">${m.year ? `${escapeInvHtml(m.year)} • ` : ''}${safeGenre} • <code style="color:#78716c;">${safeId}</code></div>
+          </div>
+          <div>${statusHtml}</div>
+          <div style="font-size: 0.76rem; color: #d6d3d1;">
+            <span style="display:block;color:#78716c;font-size:0.68rem;">Em locação agora</span>
+            <strong style="color: ${m.rentedCount > 0 ? '#fbbf24' : '#e7e5e4'};">${m.rentedCount} alugada(s)</strong>
+          </div>
+          <div class="sa-inv-stepper" title="Ajustar total de cópias no estoque">
+            <button type="button" class="sa-inv-step-btn" data-inv-step="-1" aria-label="Diminuir cópias">−</button>
+            <span style="min-width: 58px; text-align: center; font-weight: 700; font-size: 0.76rem; color: #fafaf9;">${m.totalCopies} cópia(s)</span>
+            <button type="button" class="sa-inv-step-btn" data-inv-step="1" aria-label="Aumentar cópias">+</button>
+          </div>
+          <div style="text-align: right;">
+            <button type="button" class="sa-inv-toggle-btn ${m.paused ? 'is-release' : ''}" data-inv-toggle="1">
+              ${m.paused ? 'Liberar Aluguel' : 'Pausar Aluguel'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  if (adminInvSearchInput) {
+    adminInvSearchInput.addEventListener('input', () => renderInventorySection());
+  }
+
+  document.querySelectorAll('[data-inv-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activeInventoryFilter = btn.getAttribute('data-inv-filter') || 'all';
+      document.querySelectorAll('[data-inv-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+      renderInventorySection();
+    });
+  });
+
+  if (inventoryListEl) {
+    inventoryListEl.addEventListener('click', async (event) => {
+      const stepBtn = event.target.closest('[data-inv-step]');
+      const toggleBtn = event.target.closest('[data-inv-toggle]');
+      if (!stepBtn && !toggleBtn) return;
+
+      const row = event.target.closest('.sa-inv-row');
+      if (!row || !isSuper) return;
+
+      const movieMeta = {
+        imdbID: row.getAttribute('data-inv-id') || '',
+        title: row.getAttribute('data-inv-title') || '',
+        year: row.getAttribute('data-inv-year') || '',
+        genre: row.getAttribute('data-inv-genre') || '',
+        poster: row.getAttribute('data-inv-poster') || ''
+      };
+      const curCopies = Number(row.getAttribute('data-inv-copies') || 0);
+      const curPaused = row.getAttribute('data-inv-paused') === '1';
+
+      const patch = { adminUser: currentUser };
+      if (stepBtn) {
+        const delta = Number(stepBtn.getAttribute('data-inv-step') || 0);
+        patch.totalCopies = Math.max(0, curCopies + delta);
+      } else if (toggleBtn) {
+        patch.paused = !curPaused;
+      }
+
+      const res = await updateMovieStockRule(movieMeta, patch, cachedInventoryRentals);
+      if (!res.success) {
+        showAdminToast(res.message || 'Erro ao atualizar estoque.', 'error');
+        return;
+      }
+      renderInventorySection();
+      showAdminToast(
+        stepBtn
+          ? `Estoque de "${movieMeta.title}" ajustado para ${res.item.totalCopies} cópia(s).`
+          : (res.item.paused
+            ? `"${movieMeta.title}" marcado como indisponível para aluguel.`
+            : `"${movieMeta.title}" liberado para aluguel no catálogo!`),
+        res.item.isAvailable ? 'success' : 'info'
+      );
+    });
+  }
+
+  if (invAddForm) {
+    invAddForm.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!isSuper) return;
+      const titleEl = document.getElementById('admin-inv-new-title');
+      const genreEl = document.getElementById('admin-inv-new-genre');
+      const yearEl = document.getElementById('admin-inv-new-year');
+      const copiesEl = document.getElementById('admin-inv-new-copies');
+      const titleVal = (titleEl?.value || '').trim();
+      if (!titleVal) {
+        showAdminToast('Informe o título do filme.', 'error');
+        return;
+      }
+      const res = await addCustomMovieToStock(
+        {
+          title: titleVal,
+          genre: (genreEl?.value || '').trim() || 'Catálogo DevCine',
+          year: (yearEl?.value || '').trim(),
+          totalCopies: Number(copiesEl?.value ?? 5)
+        },
+        currentUser
+      );
+      if (!res.success) {
+        showAdminToast(res.message || 'Erro ao adicionar filme.', 'error');
+        return;
+      }
+      if (titleEl) titleEl.value = '';
+      if (genreEl) genreEl.value = '';
+      if (yearEl) yearEl.value = '';
+      if (copiesEl) copiesEl.value = '5';
+      renderInventorySection();
+      showAdminToast(`"${titleVal}" adicionado ao estoque (${res.item.totalCopies} cópias)!`, 'success');
+    });
+  }
+
   function renderAdminStatsUI(stats) {
     const fmtBRL = (val) => `R$ ${(Number(val) || 0).toFixed(2).replace('.', ',')}`;
     const el = (id) => document.getElementById(id);
@@ -3037,8 +3421,10 @@ export async function mount() {
       cachedBaseFinanceSummary = Array.isArray(stats.baseFinanceSummary) ? stats.baseFinanceSummary : [];
       cachedRecurringBillings = Array.isArray(stats.recurringBillings) ? stats.recurringBillings : [];
       cachedRecurringSummary = stats.recurringSummary || { totalCount: 0, overdueCount: 0, upToDateCount: 0, cancelledCount: 0, overdueTotal: 0, mrrTotal: 0 };
+      cachedInventoryRentals = Array.isArray(stats.allRentalsForInventory) ? stats.allRentalsForInventory : (Array.isArray(stats.recentRentals) ? stats.recentRentals : null);
       renderRecurringBillingsSection();
       renderFinanceSection();
+      renderInventorySection();
     }
 
     const topList = el('admin-top-movies-list');

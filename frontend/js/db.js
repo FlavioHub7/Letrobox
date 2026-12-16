@@ -1,3 +1,5 @@
+import { RECOMMENDER_MOVIES } from './recommender-movies.js';
+
 // ==========================================================================
 // Configuração da API REST DevCine (Node.js + MySQL no Easypanel)
 // Lê VITE_API_URL do .env (fallback para localStorage quando offline)
@@ -2947,6 +2949,18 @@ export function rentMovie(username, movie, price = DEFAULT_RENTAL_PRICE, hours =
     };
   }
 
+  // Verifica disponibilidade no estoque da locadora
+  const stockInfo = getMovieStockItem(imdbId, movie.Title || movie.title);
+  if (!stockInfo.isAvailable) {
+    return {
+      success: false,
+      reason: 'out_of_stock',
+      message: stockInfo.paused
+        ? 'Este filme foi marcado como indisponível para aluguel pelo administrador.'
+        : 'Este filme está sem cópias disponíveis no estoque no momento.'
+    };
+  }
+
   // Verifica benefícios da assinatura ativa (prazo estendido, limite simultâneo e aluguel grátis)
   const benefits = getRentalPlanBenefits(username);
   const isSubActive = benefits.isSubscriber;
@@ -2964,12 +2978,13 @@ export function rentMovie(username, movie, price = DEFAULT_RENTAL_PRICE, hours =
 
   let effectivePrice = price;
   let effectiveHours = hours;
+  let debitRes = null;
   if (isSubActive) {
     effectivePrice = 0;
     effectiveHours = benefits.durationHours || hours;
   } else {
     // Tenta debitar da carteira
-    const debitRes = deductWalletBalance(username, price, `Aluguel (3 Dias): ${movie.Title || movie.title}`);
+    debitRes = deductWalletBalance(username, price, `Aluguel (3 Dias): ${movie.Title || movie.title}`);
     if (!debitRes.success) {
       return {
         success: false,
@@ -3011,6 +3026,16 @@ export function rentMovie(username, movie, price = DEFAULT_RENTAL_PRICE, hours =
   rentals.unshift(rentalRecord);
   try {
     localStorage.setItem(key, JSON.stringify(rentals));
+    const globalKey = 'lexcine_global_rentals_log';
+    const globalLog = JSON.parse(localStorage.getItem(globalKey) || '[]');
+    if (Array.isArray(globalLog)) {
+      const idx = globalLog.findIndex((r) => r && r.id === rentalId);
+      if (idx !== -1) {
+        globalLog[idx].status = 'returned';
+        globalLog[idx].returned_at = item.returned_at;
+        localStorage.setItem(globalKey, JSON.stringify(globalLog));
+      }
+    }
   } catch (_) {}
 
   // Grava no log global da locadora (para métricas e painel do Super Admin)
@@ -3052,6 +3077,16 @@ export function returnRentedMovie(username, rentalId) {
 
   try {
     localStorage.setItem(key, JSON.stringify(rentals));
+    const globalKey = 'lexcine_global_rentals_log';
+    const globalLog = JSON.parse(localStorage.getItem(globalKey) || '[]');
+    if (Array.isArray(globalLog)) {
+      const idx = globalLog.findIndex((r) => r && r.id === rentalId);
+      if (idx !== -1) {
+        globalLog[idx].status = 'returned';
+        globalLog[idx].returned_at = item.returned_at;
+        localStorage.setItem(globalKey, JSON.stringify(globalLog));
+      }
+    }
   } catch (_) {}
 
   // Sincroniza devolução no Supabase em segundo plano
@@ -3164,6 +3199,16 @@ export function refundRentedMovie(username, rentalId, reason = 'Cancelamento e r
 
   try {
     localStorage.setItem(key, JSON.stringify(rentals));
+    const globalKey = 'lexcine_global_rentals_log';
+    const globalLog = JSON.parse(localStorage.getItem(globalKey) || '[]');
+    if (Array.isArray(globalLog)) {
+      const idx = globalLog.findIndex((r) => r && r.id === rentalId);
+      if (idx !== -1) {
+        globalLog[idx].status = 'returned';
+        globalLog[idx].returned_at = item.returned_at;
+        localStorage.setItem(globalKey, JSON.stringify(globalLog));
+      }
+    }
   } catch (_) {}
 
   // 2. Estorna o valor integral para a carteira digital do cliente
@@ -3432,6 +3477,7 @@ export function getLocadoraAdminStats() {
       refundedRentals,
       topMovies,
       recentRentals: allRentals.slice(0, 25),
+      allRentalsForInventory: allRentals,
       paymentsLog: paymentsLog.slice(0, 200),
       baseFinanceSummary,
       recurringBillings,
@@ -3463,6 +3509,7 @@ export function getLocadoraAdminStats() {
  */
 export async function getLocadoraAdminStatsAsync() {
   const localStats = getLocadoraAdminStats();
+  await syncMovieInventoryFromCloud().catch(() => {});
 
   // 1. Tenta o endpoint consolidado /api/admin/stats (se backend já estiver atualizado)
   try {
@@ -3730,6 +3777,7 @@ export async function getLocadoraAdminStatsAsync() {
       refundedRentals,
       topMovies,
       recentRentals: allRentals.slice(0, 25),
+      allRentalsForInventory: allRentals,
       paymentsLog: paymentsLog.slice(0, 250),
       baseFinanceSummary,
       recurringBillings,
@@ -4085,5 +4133,380 @@ export async function registerRecurringPayment(username, options = {}) {
       status: 'active'
     })
   };
+}
+
+// ==========================================================================
+// ESTOQUE DE FILMES DA LOCADORA (DISPONÍVEIS VS INDISPONÍVEIS)
+// ==========================================================================
+
+export const DEFAULT_MOVIE_STOCK_COPIES = 5;
+const MOVIE_STOCK_RULES_KEY = 'devcine_movie_stock_rules';
+const MOVIE_CATALOG_CACHE_KEY = 'devcine_movie_catalog_cache';
+const CLOUD_MOVIE_INVENTORY_KEY = '__movie_inventory';
+
+export function normalizeMovieStockKey(imdbId, title = '') {
+  const cleanId = String(imdbId || '').trim().toLowerCase();
+  if (cleanId && cleanId !== 'n/a') return cleanId;
+  const cleanTitle = String(title || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+  return cleanTitle ? `title:${cleanTitle}` : '';
+}
+
+export function getMovieStockRulesMap() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(MOVIE_STOCK_RULES_KEY) || '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveMovieStockRulesMapLocal(map) {
+  try {
+    localStorage.setItem(MOVIE_STOCK_RULES_KEY, JSON.stringify(map || {}));
+  } catch (_) {}
+}
+
+export function getMovieCatalogCacheMap() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(MOVIE_CATALOG_CACHE_KEY) || '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveMovieCatalogCacheMapLocal(map) {
+  try {
+    localStorage.setItem(MOVIE_CATALOG_CACHE_KEY, JSON.stringify(map || {}));
+  } catch (_) {}
+}
+
+export function addCatalogMoviesToInventoryCache(movies = []) {
+  if (!Array.isArray(movies) || movies.length === 0) return;
+  const cache = getMovieCatalogCacheMap();
+  let changed = false;
+
+  movies.forEach((m) => {
+    if (!m) return;
+    const imdbID = String(m.imdbID || m.imdb_id || '').trim();
+    const title = String(m.Title || m.title || '').trim();
+    const key = normalizeMovieStockKey(imdbID, title);
+    if (!key || !title) return;
+    const existing = cache[key];
+    const nextPoster = (m.Poster && m.Poster !== 'N/A' ? m.Poster : (m.poster || existing?.poster || ''));
+    const nextGenre = m.Genre || m.genre || existing?.genre || 'Catálogo DevCine';
+    const nextYear = m.Year || m.year || existing?.year || '';
+    if (!existing || existing.title !== title || (!existing.poster && nextPoster)) {
+      cache[key] = {
+        imdbID: imdbID || existing?.imdbID || key,
+        title,
+        year: String(nextYear || ''),
+        genre: String(nextGenre || 'Catálogo DevCine'),
+        poster: String(nextPoster || '')
+      };
+      changed = true;
+    }
+  });
+
+  if (changed) {
+    const entries = Object.entries(cache);
+    const trimmed = entries.length > 400 ? Object.fromEntries(entries.slice(-400)) : cache;
+    saveMovieCatalogCacheMapLocal(trimmed);
+  }
+}
+
+async function saveMovieInventoryToCloud(rulesMap, catalogMap) {
+  try {
+    const snapshot = [
+      {
+        type: 'movie_inventory_snapshot',
+        rules: rulesMap || getMovieStockRulesMap(),
+        catalog: catalogMap || getMovieCatalogCacheMap(),
+        updatedAt: new Date().toISOString()
+      }
+    ];
+    await apiRequest('/api/wallets', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: CLOUD_MOVIE_INVENTORY_KEY,
+        balance: 0,
+        transactions: snapshot
+      })
+    });
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+export async function syncMovieInventoryFromCloud() {
+  try {
+    const remote = await apiRequest(`/api/wallets/${encodeURIComponent(CLOUD_MOVIE_INVENTORY_KEY)}`);
+    let txs = remote?.transactions ?? remote?.transacoes ?? [];
+    if (typeof txs === 'string') {
+      try { txs = JSON.parse(txs); } catch (_) { txs = []; }
+    }
+    const snap = Array.isArray(txs) ? txs.find((t) => t && t.type === 'movie_inventory_snapshot') : null;
+    if (!snap) return false;
+
+    if (snap.rules && typeof snap.rules === 'object') {
+      const mergedRules = { ...getMovieStockRulesMap(), ...snap.rules };
+      saveMovieStockRulesMapLocal(mergedRules);
+    }
+    if (snap.catalog && typeof snap.catalog === 'object') {
+      const mergedCat = { ...getMovieCatalogCacheMap(), ...snap.catalog };
+      saveMovieCatalogCacheMapLocal(mergedCat);
+    }
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function collectActiveRentalsList(overrideRentals = null) {
+  const rentalMap = new Map();
+  const upsertItem = (r) => {
+    if (!r) return;
+    const id = r.id || `${r.username || ''}:${r.imdb_id || r.imdbID || r.title || ''}`;
+    rentalMap.set(id, r);
+  };
+
+  if (Array.isArray(overrideRentals)) {
+    overrideRentals.forEach(upsertItem);
+  } else {
+    try {
+      const globalLog = JSON.parse(localStorage.getItem('lexcine_global_rentals_log') || '[]');
+      if (Array.isArray(globalLog)) globalLog.forEach(upsertItem);
+    } catch (_) {}
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith('lexcine_rentals_')) continue;
+        const list = JSON.parse(localStorage.getItem(k) || '[]');
+        if (Array.isArray(list)) list.forEach(upsertItem);
+      }
+    } catch (_) {}
+  }
+
+  return Array.from(rentalMap.values()).filter((r) => {
+    if (!r || r.status !== 'active') return false;
+    const exp = r.expires_at ? new Date(r.expires_at).getTime() : Infinity;
+    return !Number.isFinite(exp) || Date.now() <= exp;
+  });
+}
+
+function buildActiveRentalsCountMap(overrideRentals = null) {
+  const active = collectActiveRentalsList(overrideRentals);
+  const byId = new Map();
+  const byTitle = new Map();
+
+  active.forEach((r) => {
+    const idKey = normalizeMovieStockKey(r.imdb_id || r.imdbID, '');
+    const titleKey = normalizeMovieStockKey('', r.title || r.Title);
+    if (idKey) byId.set(idKey, (byId.get(idKey) || 0) + 1);
+    if (titleKey) byTitle.set(titleKey, (byTitle.get(titleKey) || 0) + 1);
+  });
+
+  return { byId, byTitle };
+}
+
+function computeMovieStockState(meta, rule, activeCountMap) {
+  const key = normalizeMovieStockKey(meta.imdbID, meta.title);
+  const idKey = normalizeMovieStockKey(meta.imdbID, '');
+  const titleKey = normalizeMovieStockKey('', meta.title);
+  const rentedById = idKey ? (activeCountMap.byId.get(idKey) || 0) : 0;
+  const rentedByTitle = titleKey ? (activeCountMap.byTitle.get(titleKey) || 0) : 0;
+  const rentedCount = Math.max(rentedById, rentedByTitle);
+
+  const totalCopies = rule && rule.totalCopies !== undefined
+    ? Math.max(0, Number(rule.totalCopies) || 0)
+    : DEFAULT_MOVIE_STOCK_COPIES;
+  const paused = Boolean(rule?.paused);
+  const availableCount = paused ? 0 : Math.max(0, totalCopies - rentedCount);
+  const isAvailable = !paused && availableCount > 0;
+
+  return {
+    key,
+    imdbID: meta.imdbID || rule?.imdbID || key,
+    title: meta.title || rule?.title || 'Filme sem título',
+    year: meta.year || rule?.year || '',
+    genre: meta.genre || rule?.genre || 'Catálogo DevCine',
+    poster: meta.poster || rule?.poster || 'assets/images/popcorn_soda.jpg',
+    totalCopies,
+    rentedCount,
+    availableCount,
+    paused,
+    isAvailable,
+    status: paused || totalCopies === 0 ? 'paused' : (availableCount > 0 ? 'available' : 'out_of_stock'),
+    updatedAt: rule?.updatedAt || null
+  };
+}
+
+export function getMovieStockItem(imdbId, title = '', overrideRentals = null) {
+  const rulesMap = getMovieStockRulesMap();
+  const catMap = getMovieCatalogCacheMap();
+  const idKey = normalizeMovieStockKey(imdbId, '');
+  const titleKey = normalizeMovieStockKey('', title);
+
+  const rule = (idKey && rulesMap[idKey]) || (titleKey && rulesMap[titleKey]) || null;
+  const catMeta = (idKey && catMap[idKey]) || (titleKey && catMap[titleKey]) || null;
+  const recMatch = RECOMMENDER_MOVIES.find(
+    (m) => (idKey && m.imdbID.toLowerCase() === idKey) || (titleKey && normalizeMovieStockKey('', m.title) === titleKey)
+  );
+
+  const meta = {
+    imdbID: imdbId || recMatch?.imdbID || catMeta?.imdbID || idKey || titleKey,
+    title: title || recMatch?.title || catMeta?.title || 'Filme sem título',
+    year: recMatch?.year || catMeta?.year || '',
+    genre: recMatch?.genre || catMeta?.genre || 'Catálogo DevCine',
+    poster: recMatch?.poster || catMeta?.poster || ''
+  };
+
+  const countMap = buildActiveRentalsCountMap(overrideRentals);
+  return computeMovieStockState(meta, rule, countMap);
+}
+
+export function buildMovieStockCatalog(overrideRentals = null) {
+  const rulesMap = getMovieStockRulesMap();
+  const catMap = getMovieCatalogCacheMap();
+  const activeCountMap = buildActiveRentalsCountMap(overrideRentals);
+  const itemsByKey = new Map();
+
+  const registerItem = (rawMeta) => {
+    const key = normalizeMovieStockKey(rawMeta.imdbID, rawMeta.title);
+    if (!key) return;
+    const prev = itemsByKey.get(key) || {};
+    itemsByKey.set(key, {
+      imdbID: rawMeta.imdbID || prev.imdbID || key,
+      title: rawMeta.title || prev.title || 'Filme sem título',
+      year: rawMeta.year || prev.year || '',
+      genre: rawMeta.genre || prev.genre || 'Catálogo DevCine',
+      poster: (rawMeta.poster && rawMeta.poster !== 'N/A') ? rawMeta.poster : (prev.poster || '')
+    });
+  };
+
+  // 1. Filmes curados padrão (sempre presentes no catálogo)
+  RECOMMENDER_MOVIES.forEach((m) => {
+    registerItem({
+      imdbID: m.imdbID,
+      title: m.title,
+      year: m.year,
+      genre: m.genre,
+      poster: m.poster
+    });
+  });
+
+  // 2. Filmes carregados do catálogo OMDb
+  Object.values(catMap).forEach((m) => registerItem(m));
+
+  // 3. Regras personalizadas salvas manualmente no estoque
+  Object.values(rulesMap).forEach((r) => registerItem(r));
+
+  // 4. Filmes provenientes de locações registradas
+  collectActiveRentalsList(overrideRentals).forEach((r) => {
+    registerItem({
+      imdbID: r.imdb_id || r.imdbID,
+      title: r.title || r.Title,
+      year: r.year || r.Year,
+      genre: r.genre || r.Genre,
+      poster: r.poster || r.Poster
+    });
+  });
+
+  const items = Array.from(itemsByKey.values())
+    .map((meta) => {
+      const idKey = normalizeMovieStockKey(meta.imdbID, '');
+      const titleKey = normalizeMovieStockKey('', meta.title);
+      const rule = (idKey && rulesMap[idKey]) || (titleKey && rulesMap[titleKey]) || null;
+      return computeMovieStockState(meta, rule, activeCountMap);
+    })
+    .sort((a, b) => {
+      if (a.isAvailable !== b.isAvailable) return a.isAvailable ? 1 : -1;
+      if (b.rentedCount !== a.rentedCount) return b.rentedCount - a.rentedCount;
+      return a.title.localeCompare(b.title, 'pt-BR');
+    });
+
+  const summary = {
+    totalTitles: items.length,
+    availableTitles: items.filter((i) => i.isAvailable).length,
+    unavailableTitles: items.filter((i) => !i.isAvailable).length,
+    pausedTitles: items.filter((i) => i.paused || i.totalCopies === 0).length,
+    outOfStockTitles: items.filter((i) => !i.paused && i.totalCopies > 0 && i.availableCount === 0).length,
+    totalCopies: items.reduce((acc, i) => acc + i.totalCopies, 0),
+    rentedCopies: items.reduce((acc, i) => acc + i.rentedCount, 0),
+    availableCopies: items.reduce((acc, i) => acc + i.availableCount, 0)
+  };
+
+  return { items, summary };
+}
+
+export async function updateMovieStockRule(movieMeta, patch = {}, overrideRentals = null) {
+  const key = normalizeMovieStockKey(movieMeta?.imdbID, movieMeta?.title);
+  if (!key) {
+    return { success: false, message: 'Filme inválido para atualização de estoque.' };
+  }
+
+  const rulesMap = getMovieStockRulesMap();
+  const existing = rulesMap[key] || {};
+  const nextCopies = patch.totalCopies !== undefined
+    ? Math.max(0, Math.min(999, Number(patch.totalCopies) || 0))
+    : (existing.totalCopies !== undefined ? existing.totalCopies : DEFAULT_MOVIE_STOCK_COPIES);
+  const nextPaused = patch.paused !== undefined ? Boolean(patch.paused) : Boolean(existing.paused);
+
+  rulesMap[key] = {
+    imdbID: movieMeta.imdbID || existing.imdbID || key,
+    title: movieMeta.title || existing.title || 'Filme sem título',
+    year: movieMeta.year || existing.year || '',
+    genre: movieMeta.genre || existing.genre || 'Catálogo DevCine',
+    poster: movieMeta.poster || existing.poster || '',
+    totalCopies: nextCopies,
+    paused: nextPaused,
+    updatedAt: new Date().toISOString(),
+    updatedBy: patch.adminUser?.username || '@superadmin'
+  };
+
+  saveMovieStockRulesMapLocal(rulesMap);
+  const cloudSynced = await saveMovieInventoryToCloud(rulesMap, getMovieCatalogCacheMap());
+
+  return {
+    success: true,
+    cloudSynced,
+    item: getMovieStockItem(rulesMap[key].imdbID, rulesMap[key].title, overrideRentals)
+  };
+}
+
+export async function addCustomMovieToStock({ title, genre = 'Catálogo DevCine', year = '', imdbID = '', totalCopies = 5, paused = false, poster = '' }, adminUser = null) {
+  const cleanTitle = String(title || '').trim();
+  if (!cleanTitle) {
+    return { success: false, message: 'Informe o título do filme para cadastrar no estoque.' };
+  }
+  const cleanId = String(imdbID || '').trim() || `custom_${normalizeMovieStockKey('', cleanTitle).replace(/^title:/, '')}`;
+  const key = normalizeMovieStockKey(cleanId, cleanTitle);
+
+  const catalogMap = getMovieCatalogCacheMap();
+  catalogMap[key] = {
+    imdbID: cleanId,
+    title: cleanTitle,
+    year: String(year || new Date().getFullYear()),
+    genre: String(genre || 'Catálogo DevCine'),
+    poster: String(poster || 'assets/images/popcorn_soda.jpg')
+  };
+  saveMovieCatalogCacheMapLocal(catalogMap);
+
+  return updateMovieStockRule(catalogMap[key], {
+    totalCopies: Math.max(0, Number(totalCopies) || 0),
+    paused: Boolean(paused),
+    adminUser
+  });
+}
+
+export async function getMovieStockCatalogAsync(overrideRentals = null) {
+  await syncMovieInventoryFromCloud().catch(() => {});
+  return buildMovieStockCatalog(overrideRentals);
 }
 
