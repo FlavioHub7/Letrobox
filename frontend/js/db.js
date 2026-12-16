@@ -4145,6 +4145,35 @@ const MOVIE_STOCK_RULES_KEY = 'devcine_movie_stock_rules';
 const MOVIE_CATALOG_CACHE_KEY = 'devcine_movie_catalog_cache';
 const CLOUD_MOVIE_INVENTORY_KEY = '__movie_inventory';
 
+// Estado inicial realista do estoque (admin pode liberar/ajustar qualquer item a qualquer momento)
+const DEFAULT_SEEDED_STOCK_RULES = {
+  tt15239678: { imdbID: 'tt15239678', title: 'Duna: Parte 2', totalCopies: 5, paused: true },
+  tt7286456: { imdbID: 'tt7286456', title: 'Coringa', totalCopies: 4, paused: true },
+  tt6263850: { imdbID: 'tt6263850', title: 'Deadpool & Wolverine', totalCopies: 6, paused: true },
+  tt15398776: { imdbID: 'tt15398776', title: 'Oppenheimer', totalCopies: 5, paused: true },
+  tt0816692: { imdbID: 'tt0816692', title: 'Interestelar', totalCopies: 2, paused: false },
+  tt1375666: { imdbID: 'tt1375666', title: 'A Origem (Inception)', totalCopies: 1, paused: false },
+  tt0468569: { imdbID: 'tt0468569', title: 'Batman: O Cavaleiro das Trevas', totalCopies: 5, paused: false },
+  tt0133093: { imdbID: 'tt0133093', title: 'Matrix', totalCopies: 5, paused: false },
+  tt6751668: { imdbID: 'tt6751668', title: 'Parasita', totalCopies: 4, paused: false },
+  tt4154796: { imdbID: 'tt4154796', title: 'Vingadores: Ultimato', totalCopies: 6, paused: false }
+};
+
+function getSeededDemoActiveRentals() {
+  const futureExp = new Date(Date.now() + 72 * 3600 * 1000).toISOString();
+  return [
+    { id: 'demo_stock_rent_1', username: 'enzo', imdb_id: 'tt0816692', title: 'Interestelar', status: 'active', expires_at: futureExp },
+    { id: 'demo_stock_rent_2', username: 'bia', imdb_id: 'tt0816692', title: 'Interestelar', status: 'active', expires_at: futureExp },
+    { id: 'demo_stock_rent_3', username: 'james', imdb_id: 'tt1375666', title: 'A Origem (Inception)', status: 'active', expires_at: futureExp },
+    { id: 'demo_stock_rent_4', username: 'enzo', imdb_id: 'tt0468569', title: 'Batman: O Cavaleiro das Trevas', status: 'active', expires_at: futureExp },
+    { id: 'demo_stock_rent_5', username: 'bia', imdb_id: 'tt0468569', title: 'Batman: O Cavaleiro das Trevas', status: 'active', expires_at: futureExp },
+    { id: 'demo_stock_rent_6', username: 'james', imdb_id: 'tt0133093', title: 'Matrix', status: 'active', expires_at: futureExp },
+    { id: 'demo_stock_rent_7', username: 'flavioteste', imdb_id: 'tt6751668', title: 'Parasita', status: 'active', expires_at: futureExp },
+    { id: 'demo_stock_rent_8', username: 'enzo', imdb_id: 'tt4154796', title: 'Vingadores: Ultimato', status: 'active', expires_at: futureExp },
+    { id: 'demo_stock_rent_9', username: 'bia', imdb_id: 'tt4154796', title: 'Vingadores: Ultimato', status: 'active', expires_at: futureExp }
+  ];
+}
+
 export function normalizeMovieStockKey(imdbId, title = '') {
   const cleanId = String(imdbId || '').trim().toLowerCase();
   if (cleanId && cleanId !== 'n/a') return cleanId;
@@ -4160,9 +4189,10 @@ export function normalizeMovieStockKey(imdbId, title = '') {
 export function getMovieStockRulesMap() {
   try {
     const parsed = JSON.parse(localStorage.getItem(MOVIE_STOCK_RULES_KEY) || '{}');
-    return parsed && typeof parsed === 'object' ? parsed : {};
+    const saved = parsed && typeof parsed === 'object' ? parsed : {};
+    return { ...DEFAULT_SEEDED_STOCK_RULES, ...saved };
   } catch (_) {
-    return {};
+    return { ...DEFAULT_SEEDED_STOCK_RULES };
   }
 }
 
@@ -4276,6 +4306,8 @@ function collectActiveRentalsList(overrideRentals = null) {
     const id = r.id || `${r.username || ''}:${r.imdb_id || r.imdbID || r.title || ''}`;
     rentalMap.set(id, r);
   };
+
+  getSeededDemoActiveRentals().forEach(upsertItem);
 
   if (Array.isArray(overrideRentals)) {
     overrideRentals.forEach(upsertItem);
