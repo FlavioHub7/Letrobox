@@ -3032,6 +3032,15 @@ const DONUT_PALETTE = {
   inactive: '#44403c'
 };
 
+const DISTRIBUTION_CHART_PALETTE = {
+  devcine: '#fbbf24',
+  'devcine-iraja': '#38bdf8',
+  'devcine-olaria': '#34d399',
+  'devcine-ramos': '#a78bfa',
+  none: '#fb7185',
+  inactive: '#64748b'
+};
+
 export async function mount() {
   if (localStorage.getItem('lexcine_theme') === 'light') {
     document.body.classList.add('theme-light');
@@ -3491,15 +3500,15 @@ export async function mount() {
         meta: u.dbName,
         count,
         isMatriz: Boolean(u.isMatriz),
-        color: DONUT_PALETTE[u.slug] || '#a8a29e'
+        color: DISTRIBUTION_CHART_PALETTE[u.slug] || '#38bdf8'
       };
     });
 
     const donutSegments = [
       ...unitSegments,
       ...(isSuper ? [
-        { key: 'none', name: 'Sem Vínculo', meta: 'aguardando', count: noBaseCount, isMatriz: false, color: DONUT_PALETTE.none },
-        { key: 'inactive', name: 'Inativas', meta: 'bloqueadas', count: inactiveCount, isMatriz: false, color: DONUT_PALETTE.inactive }
+        { key: 'none', name: 'Sem Vínculo', meta: 'aguardando', count: noBaseCount, isMatriz: false, color: DISTRIBUTION_CHART_PALETTE.none },
+        { key: 'inactive', name: 'Inativas', meta: 'bloqueadas', count: inactiveCount, isMatriz: false, color: DISTRIBUTION_CHART_PALETTE.inactive }
       ] : [])
     ];
 
