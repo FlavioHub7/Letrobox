@@ -548,6 +548,67 @@ async function handleProfileDelete(req, res) {
   }
 }
 
+app.post('/api/admin/users/:username/reset-password', async (req, res) => {
+  try {
+    const rawAdmin = String(req.headers['x-user-handle'] || req.body?.adminUsername || '').trim();
+    const isSuper = rawAdmin ? await isHandleSuperAdmin(rawAdmin, DEFAULT_TENANT_ID) : false;
+    const isBaseAdm = !isSuper && rawAdmin ? await isHandleBaseAdmin(rawAdmin, req.empresaId) : false;
+    if (!isSuper && !isBaseAdm) {
+      return res.status(403).json({ error: 'Apenas Super Admin ou Admin da base pode redefinir senhas.' });
+    }
+
+    const rawTarget = decodeURIComponent(req.params.username || '').trim();
+    const cleanNoAt = rawTarget.toLowerCase().replace(/^@/, '');
+    const newPassword = String(req.body?.newPassword || '');
+    if (!cleanNoAt || newPassword.length < 6) {
+      return res.status(400).json({ error: 'Usuário e nova senha (mín. 6 caracteres) são obrigatórios.' });
+    }
+
+    const user = await resolveUserByIdentifier(cleanNoAt);
+    if (!user) {
+      return res.status(404).json({ error: 'Usuário não encontrado.' });
+    }
+
+    if (!isSuper) {
+      const targetIsSuper = await isHandleSuperAdmin(cleanNoAt, DEFAULT_TENANT_ID);
+      if (targetIsSuper) {
+        return res.status(403).json({ error: 'Admin regional não pode redefinir senha de Super Admin.' });
+      }
+      const [linkRows] = await pool.query(
+        'SELECT 1 FROM usuario_empresa WHERE usuario_id = ? AND empresa_id = ? AND ativo = 1 LIMIT 1',
+        [user.id, req.empresaId]
+      );
+      if (!linkRows[0]) {
+        return res.status(403).json({ error: 'Este usuário não pertence à sua base.' });
+      }
+    }
+
+    const nextHash = hashPasswordSha256(newPassword);
+    await pool.query('UPDATE usuario SET senha_hash = ? WHERE id = ?', [nextHash, user.id]);
+    await pool.query(
+      `INSERT INTO carteiras_usuario (usuario, saldo, transacoes)
+       VALUES (?, 0, ?)
+       ON DUPLICATE KEY UPDATE transacoes = VALUES(transacoes)`,
+      [
+        `__auth_${cleanNoAt}`,
+        JSON.stringify([
+          {
+            type: 'user_auth',
+            username: user.usuario,
+            email: user.email || '',
+            passwordHash: nextHash,
+            accountStatus: Number(user.ativo) === 0 ? 'inactive' : 'active',
+            updatedAt: new Date().toISOString()
+          }
+        ])
+      ]
+    );
+    res.json({ success: true, username: user.usuario });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.patch('/api/profiles/:username/status', handleProfileStatusUpdate);
 app.post('/api/profiles/status', handleProfileStatusUpdate);
 app.delete('/api/profiles/:username', handleProfileDelete);

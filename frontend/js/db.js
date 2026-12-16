@@ -1415,23 +1415,31 @@ export async function verifyUserAuthenticationAsync(identifier, inputPassword) {
   };
 
   if (localCheck.success) {
-    if (localCheck.user?.role === 'super_admin') {
-      // Se o Super Admin redefiniu a senha via código por e-mail, prioriza o hash atualizado na nuvem
-      try {
-        const superHandle = getCleanHandleLocal(localCheck.user?.username || cleanNoAt);
-        const superAuthWallet = await apiRequest(`/api/wallets/${encodeURIComponent(`__auth_${superHandle}`)}`);
-        const txs = Array.isArray(superAuthWallet?.transactions) ? superAuthWallet.transactions : [];
-        const entry = txs.find((t) => t && t.type === 'user_auth' && t.passwordHash);
-        if (entry) {
-          const inputHash = await hashPasswordForCloud(inputPassword);
-          if (entry.passwordHash !== inputHash) {
-            return { success: false, message: 'Senha de Super Admin incorreta!' };
-          }
+    const checkHandle = getCleanHandleLocal(localCheck.user?.username || cleanNoAt);
+    try {
+      const authWallet = await apiRequest(`/api/wallets/${encodeURIComponent(`__auth_${checkHandle}`)}`);
+      let txs = authWallet?.transactions ?? authWallet?.transacoes ?? [];
+      if (typeof txs === 'string') {
+        try { txs = JSON.parse(txs); } catch (_) { txs = []; }
+      }
+      const entry = Array.isArray(txs) ? txs.find((t) => t && t.type === 'user_auth' && t.passwordHash) : null;
+      if (entry) {
+        const inputHash = await hashPasswordForCloud(inputPassword);
+        if (entry.passwordHash !== inputHash) {
+          return {
+            success: false,
+            message: localCheck.user?.role === 'super_admin'
+              ? 'Senha de Super Admin incorreta!'
+              : 'Senha incorreta! Digite a senha atualizada desta conta.'
+          };
         }
-      } catch (_) {}
+      }
+    } catch (_) {}
+
+    if (localCheck.user?.role === 'super_admin') {
       return localCheck;
     }
-    const blocked = await checkRemoteStatus(localCheck.user?.username || cleanNoAt);
+    const blocked = await checkRemoteStatus(checkHandle);
     if (blocked) return blocked;
     return localCheck;
   }
@@ -1947,6 +1955,108 @@ export async function confirmPasswordResetCode({ identifier, code, newPassword }
     success: true,
     username: account.username,
     message: 'Senha redefinida com sucesso! Você já pode entrar com sua nova senha.'
+  };
+}
+
+/**
+ * Permite ao Super Admin (ou Admin de base para usuários da própria base) redefinir a senha de um usuário
+ */
+export async function adminResetUserPassword(targetUsername, newPassword, { adminUser = getCurrentSessionUser(), restrictedUnitSlug = null, email = '' } = {}) {
+  const isSuper = hasSuperAdminAccess(adminUser);
+  const canUnitAdmin = restrictedUnitSlug && hasBaseAdminAccess(restrictedUnitSlug, adminUser);
+  if (!isSuper && !canUnitAdmin) {
+    return { success: false, message: 'Permissão negada para redefinir senha de usuários.' };
+  }
+
+  const cleanHandle = getCleanHandleLocal(targetUsername);
+  if (!cleanHandle) {
+    return { success: false, message: 'Usuário inválido.' };
+  }
+  if (!isSuper && isSuperAdmin(cleanHandle)) {
+    return { success: false, message: 'Admin regional não pode alterar a senha de um Super Admin.' };
+  }
+
+  const passwordStr = String(newPassword || '');
+  if (passwordStr.length < 6) {
+    return { success: false, message: 'A nova senha deve ter no mínimo 6 caracteres.' };
+  }
+
+  let backendSynced = false;
+  try {
+    const res = await apiRequest(`/api/admin/users/${encodeURIComponent(`@${cleanHandle}`)}/reset-password`, {
+      method: 'POST',
+      headers: {
+        ...(adminUser?.username ? { 'X-User-Handle': adminUser.username } : {}),
+        ...(restrictedUnitSlug ? { 'X-Tenant-ID': restrictedUnitSlug } : {})
+      },
+      body: JSON.stringify({ newPassword: passwordStr })
+    });
+    if (res && res.success) {
+      backendSynced = true;
+    }
+  } catch (err) {
+    const msg = String(err?.message || '');
+    if (msg.includes('403')) {
+      return { success: false, message: msg || 'Permissão negada no servidor.' };
+    }
+  }
+
+  const nextPasswordHash = await hashPasswordForCloud(passwordStr);
+  const userHandle = `@${cleanHandle}`;
+
+  // Atualiza cache local (lexcine_users_db)
+  let resolvedEmail = String(email || '').trim();
+  try {
+    const accounts = JSON.parse(localStorage.getItem('lexcine_users_db') || '{}');
+    const userKey = userHandle.toLowerCase();
+    resolvedEmail = resolvedEmail || accounts[userKey]?.email || '';
+    accounts[userKey] = {
+      ...(accounts[userKey] || { username: userHandle, email: resolvedEmail, role: isSuperAdmin(cleanHandle) ? 'super_admin' : 'user' }),
+      password: passwordStr
+    };
+    localStorage.setItem('lexcine_users_db', JSON.stringify(accounts));
+  } catch (_) {}
+
+  // Garante persistência na nuvem (__auth_<handle> + /api/profiles) caso a rota dedicada ainda não esteja no servidor
+  let cloudWalletSynced = backendSynced;
+  try {
+    await apiRequest('/api/profiles', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: userHandle,
+        email: resolvedEmail,
+        password_hash: nextPasswordHash
+      })
+    });
+  } catch (_) {}
+
+  try {
+    await apiRequest('/api/wallets', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: `__auth_${cleanHandle}`,
+        balance: 0,
+        transactions: [
+          {
+            type: 'user_auth',
+            username: userHandle,
+            email: resolvedEmail,
+            passwordHash: nextPasswordHash,
+            accountStatus: 'active',
+            updatedAt: new Date().toISOString(),
+            resetByAdmin: adminUser?.username || '@superadmin'
+          }
+        ]
+      })
+    });
+    cloudWalletSynced = true;
+  } catch (_) {}
+
+  return {
+    success: true,
+    cloudSynced: cloudWalletSynced,
+    username: userHandle,
+    message: `Senha de ${userHandle} redefinida com sucesso!`
   };
 }
 

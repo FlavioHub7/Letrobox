@@ -17,6 +17,7 @@ import {
   deleteUserAccountPermanently,
   registerManagedUserAccount,
   registerRecurringPayment,
+  adminResetUserPassword,
   buildMovieStockCatalog,
   updateMovieStockRule,
   addCustomMovieToStock,
@@ -1526,6 +1527,94 @@ export const template = `
       color: #fee2e2;
     }
 
+    .sa-life-btn.is-pass {
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.28);
+      background: rgba(251, 191, 36, 0.08);
+    }
+
+    .sa-life-btn.is-pass:hover {
+      background: rgba(251, 191, 36, 0.18);
+      border-color: rgba(251, 191, 36, 0.48);
+      color: #fef3c7;
+    }
+
+    /* Modal Redefinir Senha Admin */
+    .sa-pass-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+      background: rgba(8, 7, 7, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .sa-pass-modal-backdrop.hidden {
+      display: none !important;
+    }
+
+    .sa-pass-modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 410px;
+      border-radius: 22px;
+      padding: 1.6rem 1.55rem 1.45rem;
+      background: linear-gradient(155deg, rgba(32, 30, 28, 0.96), rgba(16, 15, 14, 0.99));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 30px 72px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      color: #f5f5f4;
+    }
+
+    .sa-pass-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .sa-pass-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .sa-pass-input {
+      width: 100%;
+      height: 42px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(16, 15, 14, 0.85);
+      color: #fafaf9;
+      padding: 0 2.5rem 0 0.85rem;
+      font-size: 0.85rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .sa-pass-input:focus {
+      border-color: rgba(251, 191, 36, 0.55);
+    }
+
+    .sa-pass-eye-btn {
+      position: absolute;
+      right: 0.65rem;
+      background: transparent;
+      border: none;
+      color: #a8a29e;
+      cursor: pointer;
+      display: inline-flex;
+      padding: 4px;
+    }
+
+    .sa-pass-eye-btn:hover {
+      color: #fafaf9;
+    }
+
     .sa-filter-banner {
       display: flex;
       align-items: center;
@@ -2506,6 +2595,44 @@ export const template = `
     </main>
   </div>
 
+  <div class="sa-pass-modal-backdrop hidden" id="admin-reset-pass-modal" role="dialog" aria-modal="true" aria-labelledby="sa-reset-pass-title">
+    <div class="sa-pass-modal-card">
+      <div class="sa-pass-modal-head">
+        <div>
+          <span style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#fde68a;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.28);padding:3px 9px;border-radius:999px;margin-bottom:6px;">🔑 Controle de Acesso</span>
+          <h4 id="sa-reset-pass-title" style="margin:0;font-family:'Outfit',sans-serif;font-size:1.18rem;color:#fafaf9;">Redefinir Senha</h4>
+          <p id="admin-reset-pass-target-label" style="margin:3px 0 0;font-size:0.77rem;color:#a8a29e;">Defina uma nova senha para @usuario</p>
+        </div>
+        <button type="button" id="btn-close-admin-reset-modal" class="sa-life-btn" aria-label="Fechar" style="width:30px;height:30px;justify-content:center;border-radius:50%;padding:0;">✕</button>
+      </div>
+
+      <form id="admin-reset-pass-form" style="display:flex;flex-direction:column;gap:0.85rem;" novalidate>
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+            <label for="admin-reset-new-pass" style="font-size:0.75rem;font-weight:600;color:#d6d3d1;">Nova Senha</label>
+            <button type="button" id="btn-admin-gen-pass" style="background:transparent;border:none;color:#fbbf24;font-size:0.71rem;font-weight:700;cursor:pointer;font-family:inherit;">🎲 Gerar senha aleatória</button>
+          </div>
+          <div class="sa-pass-input-wrap">
+            <input type="password" id="admin-reset-new-pass" class="sa-pass-input" placeholder="Mínimo 6 caracteres" minlength="6" autocomplete="new-password" required>
+            <button type="button" id="btn-toggle-admin-reset-pass" class="sa-pass-eye-btn" aria-label="Mostrar senha">👁</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="admin-reset-confirm-pass" style="display:block;font-size:0.75rem;font-weight:600;color:#d6d3d1;margin-bottom:5px;">Confirmar Nova Senha</label>
+          <input type="password" id="admin-reset-confirm-pass" class="sa-pass-input" placeholder="Repita a nova senha" minlength="6" autocomplete="new-password" style="padding-right:0.85rem;" required>
+        </div>
+
+        <div id="admin-reset-pass-error" style="font-size:0.76rem;color:#fca5a5;min-height:16px;"></div>
+
+        <div style="display:flex;gap:0.6rem;justify-content:flex-end;margin-top:2px;">
+          <button type="button" id="btn-cancel-admin-reset-pass" class="sa-life-btn" style="padding:8px 14px;font-size:0.78rem;">Cancelar</button>
+          <button type="submit" id="btn-admin-save-pass" class="sa-rec-renew-btn" style="padding:8px 16px;font-size:0.78rem;border-color:rgba(251,191,36,0.45);background:rgba(251,191,36,0.16);color:#fde68a;">Salvar Nova Senha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div class="sa-toast-fixed" id="admin-toast-stack" aria-live="polite"></div>
 `;
 
@@ -3073,6 +3200,7 @@ export async function mount() {
     const pauseSvg = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>`;
     const playSvg = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`;
     const trashSvg = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>`;
+    const keySvg = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>`;
 
     adminProfilesListEl.innerHTML = filtered.map((p) => {
       const cleanHandleStr = String(p.username || '').replace(/^@/, '');
@@ -3127,10 +3255,11 @@ export async function mount() {
         ? `R$ ${Number(p.walletBalance).toFixed(2).replace('.', ',')}`
         : '';
 
-      const accountLifecycleHtml = (isSuper && p.role !== 'super_admin')
+      const accountLifecycleHtml = (p.role !== 'super_admin' && (isSuper || linkedToCurrentUnit))
         ? `<div class="sa-lifecycle-group">
-             <button type="button" class="sa-life-btn is-status admin-account-status-btn ${isInactive ? 'is-reactivate' : ''}" data-user="${p.username}" data-next-status="${isInactive ? 'active' : 'inactive'}" title="${isInactive ? 'Reativar conta' : 'Inativar conta'}">${isInactive ? `${playSvg} Reativar` : `${pauseSvg} Inativar`}</button>
-             <button type="button" class="sa-life-btn is-delete admin-account-delete-btn" data-user="${p.username}" title="Excluir conta permanentemente">${trashSvg} Excluir</button>
+             <button type="button" class="sa-life-btn is-pass admin-account-reset-pass-btn" data-user="${p.username}" data-email="${p.email || ''}" title="Redefinir senha deste usuário">${keySvg} Senha</button>
+             ${isSuper ? `<button type="button" class="sa-life-btn is-status admin-account-status-btn ${isInactive ? 'is-reactivate' : ''}" data-user="${p.username}" data-next-status="${isInactive ? 'active' : 'inactive'}" title="${isInactive ? 'Reativar conta' : 'Inativar conta'}">${isInactive ? `${playSvg} Reativar` : `${pauseSvg} Inativar`}</button>` : ''}
+             ${isSuper ? `<button type="button" class="sa-life-btn is-delete admin-account-delete-btn" data-user="${p.username}" title="Excluir conta permanentemente">${trashSvg} Excluir</button>` : ''}
            </div>`
         : '';
 
@@ -3802,8 +3931,123 @@ export async function mount() {
     }
   }
 
+  const resetPassModalEl = document.getElementById('admin-reset-pass-modal');
+  const resetPassTargetLabelEl = document.getElementById('admin-reset-pass-target-label');
+  const resetPassFormEl = document.getElementById('admin-reset-pass-form');
+  const resetNewPassInputEl = document.getElementById('admin-reset-new-pass');
+  const resetConfirmPassInputEl = document.getElementById('admin-reset-confirm-pass');
+  const resetPassErrorEl = document.getElementById('admin-reset-pass-error');
+  const btnSaveAdminPassEl = document.getElementById('btn-admin-save-pass');
+  const btnCloseAdminResetEl = document.getElementById('btn-close-admin-reset-modal');
+  const btnCancelAdminResetEl = document.getElementById('btn-cancel-admin-reset-pass');
+  const btnGenAdminPassEl = document.getElementById('btn-admin-gen-pass');
+  const btnToggleAdminPassEl = document.getElementById('btn-toggle-admin-reset-pass');
+
+  let resetTargetUsername = '';
+  let resetTargetEmail = '';
+
+  function openAdminResetPassModal(username, email = '') {
+    resetTargetUsername = username;
+    resetTargetEmail = email;
+    if (resetPassTargetLabelEl) resetPassTargetLabelEl.textContent = `Defina uma nova senha para ${username}`;
+    if (resetNewPassInputEl) {
+      resetNewPassInputEl.type = 'password';
+      resetNewPassInputEl.value = '';
+    }
+    if (resetConfirmPassInputEl) {
+      resetConfirmPassInputEl.type = 'password';
+      resetConfirmPassInputEl.value = '';
+    }
+    if (resetPassErrorEl) resetPassErrorEl.textContent = '';
+    if (resetPassModalEl) resetPassModalEl.classList.remove('hidden');
+    setTimeout(() => resetNewPassInputEl?.focus(), 50);
+  }
+
+  function closeAdminResetPassModal() {
+    if (resetPassModalEl) resetPassModalEl.classList.add('hidden');
+    resetTargetUsername = '';
+    resetTargetEmail = '';
+  }
+
+  if (btnCloseAdminResetEl) btnCloseAdminResetEl.addEventListener('click', closeAdminResetPassModal);
+  if (btnCancelAdminResetEl) btnCancelAdminResetEl.addEventListener('click', closeAdminResetPassModal);
+  if (resetPassModalEl) {
+    resetPassModalEl.addEventListener('click', (ev) => {
+      if (ev.target === resetPassModalEl) closeAdminResetPassModal();
+    });
+  }
+  if (btnToggleAdminPassEl && resetNewPassInputEl) {
+    btnToggleAdminPassEl.addEventListener('click', () => {
+      const next = resetNewPassInputEl.type === 'password' ? 'text' : 'password';
+      resetNewPassInputEl.type = next;
+      if (resetConfirmPassInputEl) resetConfirmPassInputEl.type = next;
+    });
+  }
+  if (btnGenAdminPassEl && resetNewPassInputEl) {
+    btnGenAdminPassEl.addEventListener('click', () => {
+      const randomPass = `Dev${Math.floor(100000 + Math.random() * 900000)}`;
+      resetNewPassInputEl.type = 'text';
+      resetNewPassInputEl.value = randomPass;
+      if (resetConfirmPassInputEl) {
+        resetConfirmPassInputEl.type = 'text';
+        resetConfirmPassInputEl.value = randomPass;
+      }
+      if (resetPassErrorEl) resetPassErrorEl.textContent = '';
+    });
+  }
+  if (resetPassFormEl) {
+    resetPassFormEl.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!resetTargetUsername) return;
+      if (resetPassErrorEl) resetPassErrorEl.textContent = '';
+
+      const nextPass = resetNewPassInputEl?.value || '';
+      const confPass = resetConfirmPassInputEl?.value || '';
+      if (nextPass.length < 6) {
+        if (resetPassErrorEl) resetPassErrorEl.textContent = 'A nova senha deve ter no mínimo 6 caracteres.';
+        return;
+      }
+      if (nextPass !== confPass) {
+        if (resetPassErrorEl) resetPassErrorEl.textContent = 'As senhas digitadas não conferem.';
+        return;
+      }
+
+      if (btnSaveAdminPassEl) {
+        btnSaveAdminPassEl.disabled = true;
+        btnSaveAdminPassEl.textContent = 'Salvando...';
+      }
+
+      const res = await adminResetUserPassword(resetTargetUsername, nextPass, {
+        adminUser: currentUser,
+        restrictedUnitSlug: isSuper ? null : activeSlug,
+        email: resetTargetEmail
+      });
+
+      if (btnSaveAdminPassEl) {
+        btnSaveAdminPassEl.disabled = false;
+        btnSaveAdminPassEl.textContent = 'Salvar Nova Senha';
+      }
+
+      if (!res.success) {
+        if (resetPassErrorEl) resetPassErrorEl.textContent = res.message || 'Erro ao redefinir senha.';
+        return;
+      }
+
+      closeAdminResetPassModal();
+      showAdminToast(`🔑 Senha de ${res.username} atualizada com sucesso!`, 'success');
+    });
+  }
+
   if (adminProfilesListEl) {
     adminProfilesListEl.addEventListener('click', async (event) => {
+      const resetPassBtn = event.target.closest('.admin-account-reset-pass-btn');
+      if (resetPassBtn) {
+        const targetUser = resetPassBtn.getAttribute('data-user');
+        const targetEmail = resetPassBtn.getAttribute('data-email') || '';
+        if (targetUser) openAdminResetPassModal(targetUser, targetEmail);
+        return;
+      }
+
       const statusBtn = event.target.closest('.admin-account-status-btn');
       if (statusBtn && !statusBtn.disabled) {
         if (!isSuper) {
