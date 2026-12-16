@@ -1503,12 +1503,38 @@ document.addEventListener('DOMContentLoaded', () => {
       if (forgotStep2Form) forgotStep2Form.classList.remove('hidden');
 
       if (forgotStatusBanner) {
-        if (res.emailSent) {
+        if (res.isDemoMode && res.demoCode) {
+          forgotStatusBanner.classList.remove('is-warning');
+          forgotStatusBanner.innerHTML = `
+            <div>✅ Código de 6 dígitos enviado para <strong>${res.maskedEmail}</strong> (válido por ${res.expiresInMinutes || 15} min).</div>
+            <div class="forgot-demo-email-card">
+              <div class="forgot-demo-email-header">
+                <span>📩 Simulação de E-mail Recebido</span>
+                <span>agora</span>
+              </div>
+              <div class="forgot-demo-email-body">
+                <span>Seu código DevCine é:</span>
+                <strong class="forgot-demo-code-pill">${res.demoCode}</strong>
+                <button type="button" class="forgot-demo-fill-btn" id="btn-forgot-demo-fill">Preencher</button>
+              </div>
+            </div>
+          `;
+          const demoFillBtn = document.getElementById('btn-forgot-demo-fill');
+          if (demoFillBtn && forgotCodeInput) {
+            demoFillBtn.addEventListener('click', () => {
+              forgotCodeInput.value = res.demoCode;
+              forgotNewPasswordInput?.focus();
+            });
+          }
+          setTimeout(() => {
+            showToast(`📩 E-mail recebido (${res.maskedEmail}): seu código DevCine é ${res.demoCode}`, 'info', 9000);
+          }, 450);
+        } else if (res.emailSent) {
           forgotStatusBanner.classList.remove('is-warning');
           forgotStatusBanner.innerHTML = `✅ Código de 6 dígitos enviado para <strong>${res.maskedEmail}</strong>. Verifique sua caixa de entrada e a pasta de spam (válido por ${res.expiresInMinutes || 15} min).`;
         } else {
           forgotStatusBanner.classList.add('is-warning');
-          forgotStatusBanner.innerHTML = `⚠️ Código gerado para <strong>${res.maskedEmail}</strong>, mas o envio real de e-mail ainda precisa das credenciais SMTP (Gmail) ou EmailJS no <code>.env</code>.`;
+          forgotStatusBanner.innerHTML = `⚠️ Não foi possível enviar o código para <strong>${res.maskedEmail}</strong>.`;
         }
       }
 

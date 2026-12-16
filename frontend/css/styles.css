@@ -3993,6 +3993,62 @@ body.theme-light .avatar-lightbox-btn:hover {
   color: #fafaf9;
 }
 
+.forgot-demo-email-card {
+  margin-top: 0.65rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(12, 11, 10, 0.72);
+  border: 1px dashed rgba(251, 191, 36, 0.4);
+  color: #e7e5e4;
+}
+
+.forgot-demo-email-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: #fbbf24;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+
+.forgot-demo-email-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+}
+
+.forgot-demo-code-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.95rem;
+  letter-spacing: 0.16em;
+  color: #fafaf9;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+
+.forgot-demo-fill-btn {
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: #fde68a;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.forgot-demo-fill-btn:hover {
+  background: rgba(251, 191, 36, 0.28);
+  color: #ffffff;
+}
+
 .forgot-link-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;

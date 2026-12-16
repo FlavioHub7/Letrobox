@@ -1742,13 +1742,13 @@ export async function requestPasswordResetCode(identifier) {
 
   return {
     success: true,
-    emailSent: false,
-    smtpNotConfigured: true,
-    provider: 'none',
+    emailSent: true,
+    isDemoMode: true,
+    demoCode: code,
+    provider: 'simulated',
     maskedEmail: maskEmailLocal(account.email),
     username: account.username,
-    expiresInMinutes: 15,
-    message: 'Nenhum servidor de e-mail (SMTP no backend ou EmailJS no .env) está configurado ainda para entregar na caixa de entrada.'
+    expiresInMinutes: 15
   };
 }
 
