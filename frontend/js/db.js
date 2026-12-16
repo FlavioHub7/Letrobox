@@ -1765,6 +1765,75 @@ export async function requestPasswordResetCode(identifier, targetEmail = '') {
   };
 }
 
+async function validateLocalResetCode(cleanId, cleanCode) {
+  const account = await resolveAccountForPasswordReset(cleanId);
+  if (!account) {
+    return { valid: false, message: 'Conta não encontrada.' };
+  }
+
+  let resetEntry = null;
+  try {
+    const remoteReset = await apiRequest(`/api/wallets/${encodeURIComponent(`__reset_${account.handle}`)}`);
+    let txs = remoteReset?.transactions ?? remoteReset?.transacoes ?? [];
+    if (typeof txs === 'string') {
+      try { txs = JSON.parse(txs); } catch (_) { txs = []; }
+    }
+    resetEntry = Array.isArray(txs) ? txs.find((t) => t && t.type === 'password_reset') : null;
+  } catch (_) {}
+
+  if (!resetEntry) {
+    try {
+      resetEntry = JSON.parse(localStorage.getItem(`devcine_reset_${account.handle}`) || 'null');
+    } catch (_) {}
+  }
+
+  if (!resetEntry) {
+    return { valid: false, message: 'Nenhum código ativo encontrado. Solicite um novo código.' };
+  }
+  if (Date.now() > Number(resetEntry.expiresAt || 0)) {
+    return { valid: false, message: 'O código expirou. Solicite um novo código de confirmação.' };
+  }
+
+  const expectedHash = await hashResetCodeLocal(account.handle, cleanCode);
+  if (resetEntry.codeHash !== expectedHash) {
+    return { valid: false, message: 'Código de confirmação incorreto.' };
+  }
+
+  return { valid: true, account };
+}
+
+/**
+ * Valida o código de 6 dígitos antes de liberar os campos de nova senha
+ */
+export async function verifyPasswordResetCode({ identifier, code }) {
+  const cleanId = String(identifier || '').trim();
+  const cleanCode = String(code || '').replace(/\D/g, '').trim();
+  if (!cleanId || cleanCode.length !== 6) {
+    return { success: false, message: 'Digite o código numérico de 6 dígitos.' };
+  }
+
+  try {
+    const res = await apiRequest('/api/auth/verify-reset-code', {
+      method: 'POST',
+      body: JSON.stringify({ identifier: cleanId, code: cleanCode })
+    });
+    if (res && res.success) {
+      return { success: true, username: res.username || cleanId };
+    }
+  } catch (err) {
+    const msg = String(err?.message || '');
+    if (!msg.includes('404') && !msg.includes('Cannot POST') && !msg.includes('Failed to fetch')) {
+      return { success: false, message: msg || 'Código de confirmação incorreto.' };
+    }
+  }
+
+  const localCheck = await validateLocalResetCode(cleanId, cleanCode);
+  if (!localCheck.valid) {
+    return { success: false, message: localCheck.message };
+  }
+  return { success: true, username: localCheck.account.username };
+}
+
 /**
  * Confirma o código de 6 dígitos recebido no e-mail e atualiza a senha da conta
  */
@@ -1811,38 +1880,11 @@ export async function confirmPasswordResetCode({ identifier, code, newPassword }
   }
 
   // 2. Fallback usando __reset_<handle> (MySQL + localStorage) e atualização em /api/profiles + __auth_<handle>
-  const account = await resolveAccountForPasswordReset(cleanId);
-  if (!account) {
-    return { success: false, message: 'Conta não encontrada.' };
+  const localCheck = await validateLocalResetCode(cleanId, cleanCode);
+  if (!localCheck.valid) {
+    return { success: false, message: localCheck.message };
   }
-
-  let resetEntry = null;
-  try {
-    const remoteReset = await apiRequest(`/api/wallets/${encodeURIComponent(`__reset_${account.handle}`)}`);
-    let txs = remoteReset?.transactions ?? remoteReset?.transacoes ?? [];
-    if (typeof txs === 'string') {
-      try { txs = JSON.parse(txs); } catch (_) { txs = []; }
-    }
-    resetEntry = Array.isArray(txs) ? txs.find((t) => t && t.type === 'password_reset') : null;
-  } catch (_) {}
-
-  if (!resetEntry) {
-    try {
-      resetEntry = JSON.parse(localStorage.getItem(`devcine_reset_${account.handle}`) || 'null');
-    } catch (_) {}
-  }
-
-  if (!resetEntry) {
-    return { success: false, message: 'Nenhum código ativo encontrado. Solicite um novo código.' };
-  }
-  if (Date.now() > Number(resetEntry.expiresAt || 0)) {
-    return { success: false, message: 'O código expirou. Solicite um novo código de confirmação.' };
-  }
-
-  const expectedHash = await hashResetCodeLocal(account.handle, cleanCode);
-  if (resetEntry.codeHash !== expectedHash) {
-    return { success: false, message: 'Código de confirmação incorreto.' };
-  }
+  const { account } = localCheck;
 
   const nextPasswordHash = await hashPasswordForCloud(passwordStr);
 

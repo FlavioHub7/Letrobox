@@ -1235,6 +1235,50 @@ app.post('/api/auth/forgot-password', async (req, res) => {
   }
 });
 
+async function validateStoredResetCode(handle, code) {
+  const [resetRows] = await pool.query(
+    'SELECT transacoes FROM carteiras_usuario WHERE usuario = ? LIMIT 1',
+    [`__reset_${handle}`]
+  );
+  let txs = resetRows[0]?.transacoes || [];
+  if (typeof txs === 'string') {
+    try { txs = JSON.parse(txs); } catch (_) { txs = []; }
+  }
+  const entry = Array.isArray(txs) ? txs.find((t) => t && t.type === 'password_reset') : null;
+  if (!entry) {
+    return { valid: false, error: 'Nenhum código ativo encontrado. Solicite um novo código.' };
+  }
+  if (Date.now() > Number(entry.expiresAt || 0)) {
+    return { valid: false, error: 'O código expirou. Solicite um novo código de confirmação.' };
+  }
+  if (entry.codeHash !== hashResetCode(handle, code)) {
+    return { valid: false, error: 'Código de confirmação incorreto.' };
+  }
+  return { valid: true };
+}
+
+app.post('/api/auth/verify-reset-code', async (req, res) => {
+  try {
+    const identifier = String(req.body?.identifier || '').trim();
+    const code = String(req.body?.code || '').trim();
+    if (!identifier || !code) {
+      return res.status(400).json({ error: 'Informe sua conta e o código de 6 dígitos.' });
+    }
+    const user = await resolveUserByIdentifier(identifier);
+    if (!user) {
+      return res.status(404).json({ error: 'Conta não encontrada.' });
+    }
+    const handle = String(user.usuario || '').replace(/^@/, '').toLowerCase();
+    const check = await validateStoredResetCode(handle, code);
+    if (!check.valid) {
+      return res.status(400).json({ error: check.error });
+    }
+    res.json({ success: true, username: user.usuario });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.post('/api/auth/reset-password', async (req, res) => {
   try {
     const identifier = String(req.body?.identifier || '').trim();
@@ -1251,23 +1295,9 @@ app.post('/api/auth/reset-password', async (req, res) => {
     }
     const handle = String(user.usuario || '').replace(/^@/, '').toLowerCase();
 
-    const [resetRows] = await pool.query(
-      'SELECT transacoes FROM carteiras_usuario WHERE usuario = ? LIMIT 1',
-      [`__reset_${handle}`]
-    );
-    let txs = resetRows[0]?.transacoes || [];
-    if (typeof txs === 'string') {
-      try { txs = JSON.parse(txs); } catch (_) { txs = []; }
-    }
-    const entry = Array.isArray(txs) ? txs.find((t) => t && t.type === 'password_reset') : null;
-    if (!entry) {
-      return res.status(400).json({ error: 'Nenhum código ativo encontrado. Solicite um novo código.' });
-    }
-    if (Date.now() > Number(entry.expiresAt || 0)) {
-      return res.status(400).json({ error: 'O código expirou. Solicite um novo código de confirmação.' });
-    }
-    if (entry.codeHash !== hashResetCode(handle, code)) {
-      return res.status(400).json({ error: 'Código de confirmação incorreto.' });
+    const check = await validateStoredResetCode(handle, code);
+    if (!check.valid) {
+      return res.status(400).json({ error: check.error });
     }
 
     const nextHash = hashPasswordSha256(newPassword);
