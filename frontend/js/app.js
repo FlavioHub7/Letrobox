@@ -1389,6 +1389,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const forgotStep1Form = document.getElementById('forgot-step-1-form');
     const forgotStep2Form = document.getElementById('forgot-step-2-form');
     const forgotIdentifierInput = document.getElementById('forgot-identifier-input');
+    const forgotEmailInput = document.getElementById('forgot-email-input');
     const forgotIdentifierError = document.getElementById('forgot-identifier-error');
     const btnForgotSendCode = document.getElementById('btn-forgot-send-code');
     const forgotStatusBanner = document.getElementById('forgot-status-banner');
@@ -1404,6 +1405,14 @@ document.addEventListener('DOMContentLoaded', () => {
     let activeResetIdentifier = '';
     let resendCooldownTimer = null;
 
+    function escapeForgotHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function clearForgotErrors() {
       if (forgotIdentifierError) forgotIdentifierError.textContent = '';
       if (forgotStep2Error) forgotStep2Error.textContent = '';
@@ -1417,11 +1426,22 @@ document.addEventListener('DOMContentLoaded', () => {
       if (forgotCodeInput) forgotCodeInput.value = '';
       if (forgotNewPasswordInput) forgotNewPasswordInput.value = '';
       if (forgotConfirmPasswordInput) forgotConfirmPasswordInput.value = '';
-      if (forgotIdentifierInput && usernameInput?.value?.trim()) {
-        forgotIdentifierInput.value = usernameInput.value.trim();
+      const typedLogin = usernameInput?.value?.trim() || '';
+      if (typedLogin && !typedLogin.startsWith('@') && typedLogin.includes('@')) {
+        if (forgotEmailInput) forgotEmailInput.value = typedLogin;
+        if (forgotIdentifierInput) forgotIdentifierInput.value = '';
+      } else {
+        if (forgotIdentifierInput && typedLogin) forgotIdentifierInput.value = typedLogin;
+        if (forgotEmailInput) forgotEmailInput.value = '';
       }
       forgotModalBackdrop.classList.remove('hidden');
-      setTimeout(() => forgotIdentifierInput?.focus(), 60);
+      setTimeout(() => {
+        if (forgotIdentifierInput?.value?.trim() && forgotEmailInput) {
+          forgotEmailInput.focus();
+        } else {
+          forgotIdentifierInput?.focus();
+        }
+      }, 60);
     }
 
     function closeForgotModal() {
@@ -1476,8 +1496,14 @@ document.addEventListener('DOMContentLoaded', () => {
     async function handleSendResetCode() {
       clearForgotErrors();
       const identifier = (forgotIdentifierInput?.value || '').trim();
-      if (!identifier) {
-        if (forgotIdentifierError) forgotIdentifierError.textContent = 'Informe seu @usuário ou e-mail cadastrado.';
+      const targetEmail = (forgotEmailInput?.value || '').trim();
+      if (!identifier && !targetEmail) {
+        if (forgotIdentifierError) forgotIdentifierError.textContent = 'Informe seu @usuário e o e-mail para receber o código.';
+        return;
+      }
+      if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+        if (forgotIdentifierError) forgotIdentifierError.textContent = 'Digite um e-mail válido para receber o código.';
+        forgotEmailInput?.focus();
         return;
       }
 
@@ -1487,7 +1513,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sendLabelEl) sendLabelEl.textContent = 'Enviando código...';
       }
 
-      const res = await requestPasswordResetCode(identifier);
+      const res = await requestPasswordResetCode(identifier || targetEmail, targetEmail);
 
       if (btnForgotSendCode) {
         btnForgotSendCode.disabled = false;
@@ -1499,23 +1525,26 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      activeResetIdentifier = res.username || identifier;
+      activeResetIdentifier = res.username || identifier || targetEmail;
       if (forgotStep1Form) forgotStep1Form.classList.add('hidden');
       if (forgotStep2Form) forgotStep2Form.classList.remove('hidden');
+
+      const displayEmailSafe = escapeForgotHtml(res.targetEmail || targetEmail || res.maskedEmail);
+      const demoCodeSafe = escapeForgotHtml(res.demoCode);
 
       if (forgotStatusBanner) {
         if (res.isDemoMode && res.demoCode) {
           forgotStatusBanner.classList.remove('is-warning');
           forgotStatusBanner.innerHTML = `
-            <div>✅ Código de 6 dígitos enviado para <strong>${res.maskedEmail}</strong> (válido por ${res.expiresInMinutes || 15} min).</div>
+            <div>✅ Código de 6 dígitos enviado para <strong>${displayEmailSafe}</strong> (válido por ${res.expiresInMinutes || 15} min).</div>
             <div class="forgot-demo-email-card">
               <div class="forgot-demo-email-header">
-                <span>📩 Simulação de E-mail Recebido</span>
+                <span>📩 Caixa de Entrada — ${displayEmailSafe}</span>
                 <span>agora</span>
               </div>
               <div class="forgot-demo-email-body">
                 <span>Seu código DevCine é:</span>
-                <strong class="forgot-demo-code-pill">${res.demoCode}</strong>
+                <strong class="forgot-demo-code-pill">${demoCodeSafe}</strong>
                 <button type="button" class="forgot-demo-fill-btn" id="btn-forgot-demo-fill">Preencher</button>
               </div>
             </div>
@@ -1528,14 +1557,14 @@ document.addEventListener('DOMContentLoaded', () => {
             });
           }
           setTimeout(() => {
-            showToast(`📩 E-mail recebido (${res.maskedEmail}): seu código DevCine é ${res.demoCode}`, 'info', 9000);
+            showToast(`📩 E-mail recebido em ${res.targetEmail || targetEmail || res.maskedEmail}: seu código DevCine é ${res.demoCode}`, 'info', 9000);
           }, 450);
         } else if (res.emailSent) {
           forgotStatusBanner.classList.remove('is-warning');
-          forgotStatusBanner.innerHTML = `✅ Código de 6 dígitos enviado para <strong>${res.maskedEmail}</strong>. Verifique sua caixa de entrada e a pasta de spam (válido por ${res.expiresInMinutes || 15} min).`;
+          forgotStatusBanner.innerHTML = `✅ Código de 6 dígitos enviado para <strong>${displayEmailSafe}</strong>. Verifique sua caixa de entrada e a pasta de spam (válido por ${res.expiresInMinutes || 15} min).`;
         } else {
           forgotStatusBanner.classList.add('is-warning');
-          forgotStatusBanner.innerHTML = `⚠️ Não foi possível enviar o código para <strong>${res.maskedEmail}</strong>.`;
+          forgotStatusBanner.innerHTML = `⚠️ Não foi possível enviar o código para <strong>${displayEmailSafe}</strong>.`;
         }
       }
 

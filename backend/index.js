@@ -1186,9 +1186,11 @@ app.post('/api/auth/forgot-password', async (req, res) => {
       return res.status(403).json({ error: 'Esta conta está inativa e não pode redefinir a senha.' });
     }
 
-    const targetEmail = String(user.email || '').trim();
+    const requestedEmail = String(req.body?.email || '').trim();
+    const dbEmail = String(user.email || '').trim();
+    const targetEmail = (dbEmail && dbEmail.includes('@')) ? dbEmail : requestedEmail;
     if (!targetEmail || !targetEmail.includes('@')) {
-      return res.status(400).json({ error: 'Esta conta não possui um e-mail válido cadastrado.' });
+      return res.status(400).json({ error: 'Informe um e-mail válido para receber o código.' });
     }
 
     const handle = String(user.usuario || '').replace(/^@/, '').toLowerCase();

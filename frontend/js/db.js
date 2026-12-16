@@ -1643,10 +1643,15 @@ async function sendViaEmailJsIfConfigured({ toEmail, displayName, username, code
 /**
  * Solicita código de confirmação de 6 dígitos para redefinir senha no e-mail de cadastro
  */
-export async function requestPasswordResetCode(identifier) {
+export async function requestPasswordResetCode(identifier, targetEmail = '') {
   const cleanId = String(identifier || '').trim();
-  if (!cleanId) {
-    return { success: false, message: 'Informe seu nome de usuário ou e-mail cadastrado.' };
+  const cleanTargetEmail = String(targetEmail || '').trim().toLowerCase();
+  const effectiveLookup = cleanId || cleanTargetEmail;
+  if (!effectiveLookup) {
+    return { success: false, message: 'Informe seu nome de usuário ou o e-mail para receber o código.' };
+  }
+  if (cleanTargetEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanTargetEmail)) {
+    return { success: false, message: 'Digite um endereço de e-mail válido para receber o código.' };
   }
 
   // 1. Tenta rota dedicada do backend Node.js (SMTP / Resend)
@@ -1655,13 +1660,14 @@ export async function requestPasswordResetCode(identifier) {
   try {
     backendResp = await apiRequest('/api/auth/forgot-password', {
       method: 'POST',
-      body: JSON.stringify({ identifier: cleanId })
+      body: JSON.stringify({ identifier: effectiveLookup, email: cleanTargetEmail })
     });
     if (backendResp && backendResp.success && backendResp.emailSent) {
       return {
         success: true,
         emailSent: true,
         provider: backendResp.provider || 'smtp',
+        targetEmail: cleanTargetEmail || '',
         maskedEmail: backendResp.maskedEmail,
         username: backendResp.username,
         expiresInMinutes: backendResp.expiresInMinutes || 15
@@ -1669,20 +1675,25 @@ export async function requestPasswordResetCode(identifier) {
     }
   } catch (err) {
     const msg = String(err?.message || '');
-    // Se for erro funcional explícito do backend (ex: conta não encontrada / inativa), retorna direto
-    if (!msg.includes('404') && !msg.includes('Cannot POST') && !msg.includes('Failed to fetch')) {
+    // Se a rota retornar erro HTTP (ex: 400/404 sem e-mail no banco), faz fallback local/simulado quando um e-mail destino foi informado
+    if (!cleanTargetEmail && !msg.includes('404') && !msg.includes('Cannot POST') && !msg.includes('Failed to fetch')) {
       return { success: false, message: msg || 'Não foi possível solicitar o código.' };
     }
     backendUnavailable = true;
   }
 
-  // 2. Fallback para EmailJS ou armazenamento do token em __reset_<handle> quando SMTP ainda não está no servidor
-  const account = await resolveAccountForPasswordReset(cleanId);
+  // 2. Resolve conta e usa o e-mail de destino informado pelo usuário (ou o e-mail cadastrado)
+  let account = await resolveAccountForPasswordReset(cleanId || cleanTargetEmail);
+  if (!account && cleanTargetEmail) {
+    account = await resolveAccountForPasswordReset(cleanTargetEmail);
+  }
   if (!account) {
     return { success: false, message: 'Nenhuma conta encontrada com este usuário ou e-mail.' };
   }
-  if (!account.email || !account.email.includes('@')) {
-    return { success: false, message: 'Esta conta não possui um e-mail válido cadastrado.' };
+
+  const deliveryEmail = cleanTargetEmail || String(account.email || '').trim();
+  if (!deliveryEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(deliveryEmail)) {
+    return { success: false, message: 'Informe um e-mail válido onde deseja receber o código.' };
   }
 
   const code = generateSixDigitCode();
@@ -1692,7 +1703,7 @@ export async function requestPasswordResetCode(identifier) {
     {
       type: 'password_reset',
       handle: account.handle,
-      email: account.email,
+      email: deliveryEmail,
       codeHash,
       expiresAt,
       createdAt: new Date().toISOString()
@@ -1703,7 +1714,7 @@ export async function requestPasswordResetCode(identifier) {
   let emailjsResult = { sent: false, notConfigured: true };
   try {
     emailjsResult = await sendViaEmailJsIfConfigured({
-      toEmail: account.email,
+      toEmail: deliveryEmail,
       displayName: account.displayName,
       username: account.username,
       code
@@ -1712,8 +1723,8 @@ export async function requestPasswordResetCode(identifier) {
     return { success: false, message: `Erro ao enviar e-mail de confirmação: ${ejErr.message}` };
   }
 
-  // Persiste token se o EmailJS enviou OU se o backend ainda não tinha a rota /api/auth/forgot-password
-  if (emailjsResult.sent || backendUnavailable || backendResp?.smtpNotConfigured) {
+  // Persiste token se o EmailJS enviou OU no fluxo simulado/fallback
+  if (emailjsResult.sent || backendUnavailable || backendResp?.smtpNotConfigured || cleanTargetEmail) {
     try {
       localStorage.setItem(`devcine_reset_${account.handle}`, JSON.stringify(resetPayload[0]));
     } catch (_) {}
@@ -1734,7 +1745,8 @@ export async function requestPasswordResetCode(identifier) {
       success: true,
       emailSent: true,
       provider: 'emailjs',
-      maskedEmail: maskEmailLocal(account.email),
+      targetEmail: deliveryEmail,
+      maskedEmail: maskEmailLocal(deliveryEmail),
       username: account.username,
       expiresInMinutes: 15
     };
@@ -1746,7 +1758,8 @@ export async function requestPasswordResetCode(identifier) {
     isDemoMode: true,
     demoCode: code,
     provider: 'simulated',
-    maskedEmail: maskEmailLocal(account.email),
+    targetEmail: deliveryEmail,
+    maskedEmail: maskEmailLocal(deliveryEmail),
     username: account.username,
     expiresInMinutes: 15
   };
