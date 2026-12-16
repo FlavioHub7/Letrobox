@@ -113,12 +113,12 @@ export const template = `
       width: 32px;
       height: 32px;
       border-radius: 9px;
-      background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(168, 162, 158, 0.14));
-      border: 1px solid rgba(251, 191, 36, 0.36);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(168, 162, 158, 0.08));
+      border: 1px solid rgba(255, 255, 255, 0.16);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: #fbbf24;
+      color: #e7e5e4;
       flex-shrink: 0;
     }
 
@@ -179,7 +179,7 @@ export const template = `
     }
 
     .sa-search-input:focus {
-      border-color: rgba(251, 191, 36, 0.45);
+      border-color: rgba(214, 211, 209, 0.45);
     }
 
     .sa-search-input::placeholder {
@@ -218,9 +218,9 @@ export const template = `
     }
 
     .sa-nav-primary.active {
-      background: linear-gradient(90deg, rgba(251, 191, 36, 0.14), rgba(251, 191, 36, 0.03));
-      color: #fde68a;
-      border-bottom-color: #fbbf24;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02));
+      color: #fafaf9;
+      border-bottom-color: #d6d3d1;
     }
 
     .sa-nav-group {
@@ -297,9 +297,9 @@ export const template = `
     }
 
     .sa-nav-btn.active {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(251, 191, 36, 0.28);
-      color: #fde68a;
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(214, 211, 209, 0.28);
+      color: #fafaf9;
       font-weight: 700;
     }
 
@@ -329,7 +329,7 @@ export const template = `
       width: 34px;
       height: 34px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #fbbf24, #b45309);
+      background: linear-gradient(135deg, #d6d3d1, #78716c);
       color: #141312;
       font-weight: 800;
       font-size: 0.82rem;
@@ -370,9 +370,9 @@ export const template = `
       width: 30px;
       height: 30px;
       border-radius: 8px;
-      border: 1px solid rgba(248, 113, 113, 0.25);
-      background: rgba(239, 68, 68, 0.09);
-      color: #fca5a5;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #d6d3d1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -382,7 +382,7 @@ export const template = `
     }
 
     .sa-logout-icon-btn:hover {
-      background: rgba(239, 68, 68, 0.22);
+      background: rgba(255, 255, 255, 0.12);
       color: #fff;
     }
 
@@ -419,9 +419,9 @@ export const template = `
       width: 44px;
       height: 44px;
       border-radius: 12px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      color: #38bdf8;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e7e5e4;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -460,9 +460,9 @@ export const template = `
       font-weight: 700;
       padding: 6px 11px;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(52, 211, 153, 0.28);
-      color: #34d399;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e7e5e4;
     }
 
     .sa-mobile-menu-btn {
@@ -522,22 +522,18 @@ export const template = `
       flex-shrink: 0;
     }
 
-    .sa-kpi-icon-box.is-blue {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: #eff6ff;
-      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
-    }
-
+    .sa-kpi-icon-box.is-blue,
     .sa-kpi-icon-box.is-green {
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #ecfdf5;
-      box-shadow: 0 8px 18px rgba(16, 185, 129, 0.28);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e7e5e4;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
     .sa-kpi-icon-box.is-amber {
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #fffbeb;
-      box-shadow: 0 8px 18px rgba(245, 158, 11, 0.28);
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ecfdf5;
+      box-shadow: 0 8px 18px rgba(16, 185, 129, 0.28);
     }
 
     .sa-kpi-title {
@@ -599,9 +595,9 @@ export const template = `
       width: 38px;
       height: 38px;
       border-radius: 10px;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      color: #38bdf8;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e7e5e4;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -778,8 +774,8 @@ export const template = `
     }
 
     .sa-dist-row.is-active {
-      background: rgba(251, 191, 36, 0.08);
-      border-color: rgba(251, 191, 36, 0.26);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.22);
     }
 
     .sa-dist-name {
@@ -930,8 +926,8 @@ export const template = `
     }
 
     .sa-accounts-search-input:focus {
-      border-color: rgba(251, 191, 36, 0.45);
-      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.1);
+      border-color: rgba(214, 211, 209, 0.45);
+      box-shadow: 0 0 0 3px rgba(214, 211, 209, 0.1);
     }
 
     .sa-accounts-search-input::placeholder {
@@ -969,9 +965,9 @@ export const template = `
     }
 
     .sa-quick-pill.active {
-      background: rgba(251, 191, 36, 0.13);
-      border-color: rgba(251, 191, 36, 0.35);
-      color: #fde68a;
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #fafaf9;
     }
 
     .sa-quick-pill-num {
@@ -1001,8 +997,8 @@ export const template = `
     }
 
     .sa-acc-card.is-inactive {
-      opacity: 0.76;
-      border-color: rgba(248, 113, 113, 0.22);
+      opacity: 0.65;
+      border-color: rgba(255, 255, 255, 0.1);
     }
 
     .sa-acc-top {
@@ -1056,11 +1052,11 @@ export const template = `
       height: 10px;
       border-radius: 50%;
       border: 2px solid #171614;
-      background: #10b981;
+      background: #e7e5e4;
     }
 
     .sa-acc-status-dot.is-inactive {
-      background: #ef4444;
+      background: #78716c;
     }
 
     .sa-acc-name-row {
@@ -1097,21 +1093,21 @@ export const template = `
     }
 
     .sa-role-chip.is-super {
-      background: rgba(251, 191, 36, 0.14);
-      border-color: rgba(251, 191, 36, 0.35);
-      color: #fbbf24;
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #fafaf9;
     }
 
     .sa-role-chip.is-admin {
-      background: rgba(245, 158, 11, 0.11);
-      border-color: rgba(245, 158, 11, 0.3);
-      color: #fcd34d;
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #e7e5e4;
     }
 
     .sa-role-chip.is-inactive {
-      background: rgba(239, 68, 68, 0.12);
-      border-color: rgba(248, 113, 113, 0.32);
-      color: #fca5a5;
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #a8a29e;
     }
 
     .sa-acc-meta {
@@ -1149,9 +1145,9 @@ export const template = `
     }
 
     .sa-metric-tag.is-plan {
-      background: rgba(56, 189, 248, 0.1);
-      border-color: rgba(56, 189, 248, 0.24);
-      color: #7dd3fc;
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #d6d3d1;
       font-weight: 700;
     }
 
@@ -1175,11 +1171,11 @@ export const template = `
     }
 
     .sa-acc-access-label.is-empty {
-      color: #fca5a5;
+      color: #a8a29e;
     }
 
     .sa-acc-access-label.is-ok {
-      color: #6ee7b7;
+      color: #e7e5e4;
     }
 
     .sa-acc-controls {
@@ -1216,8 +1212,8 @@ export const template = `
     }
 
     .sa-unit-pair .admin-tenant-link-btn.is-linked {
-      background: rgba(16, 185, 129, 0.18);
-      color: #6ee7b7;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fafaf9;
       font-weight: 700;
     }
 
@@ -1238,13 +1234,13 @@ export const template = `
     }
 
     .sa-unit-pair .admin-base-crown-btn:hover {
-      background: rgba(251, 191, 36, 0.12);
-      color: #fde68a;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fafaf9;
     }
 
     .sa-unit-pair .admin-base-crown-btn.is-base-admin {
-      background: rgba(245, 158, 11, 0.18);
-      color: #fbbf24;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fafaf9;
     }
 
     .sa-single-unit-btn {
@@ -1260,9 +1256,9 @@ export const template = `
     }
 
     .sa-single-unit-btn.is-linked {
-      background: rgba(16, 185, 129, 0.16);
-      border-color: rgba(52, 211, 153, 0.35);
-      color: #6ee7b7;
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #fafaf9;
     }
 
     .sa-lifecycle-group {
@@ -1290,9 +1286,9 @@ export const template = `
     }
 
     .sa-life-btn.is-status:hover {
-      background: rgba(251, 191, 36, 0.14);
-      border-color: rgba(251, 191, 36, 0.35);
-      color: #fde68a;
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #fafaf9;
     }
 
     /* Financeiro por Base */
@@ -1328,8 +1324,8 @@ export const template = `
     }
 
     .sa-finance-base-card.is-matriz.active {
-      border-color: rgba(251, 191, 36, 0.48);
-      background: linear-gradient(155deg, rgba(251, 191, 36, 0.1), rgba(18, 17, 16, 0.96));
+      border-color: rgba(16, 185, 129, 0.48);
+      background: linear-gradient(155deg, rgba(16, 185, 129, 0.1), rgba(18, 17, 16, 0.96));
     }
 
     .sa-finance-val {
@@ -1509,34 +1505,34 @@ export const template = `
     }
 
     .sa-life-btn.is-reactivate {
-      background: rgba(16, 185, 129, 0.14);
-      border-color: rgba(52, 211, 153, 0.32);
-      color: #6ee7b7;
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.22);
+      color: #fafaf9;
     }
 
     .sa-life-btn.is-delete {
-      color: #fca5a5;
-      border-color: rgba(248, 113, 113, 0.22);
-      background: rgba(239, 68, 68, 0.06);
+      color: #d6d3d1;
+      border-color: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
     }
 
     .sa-life-btn.is-delete:hover,
     .sa-life-btn.is-delete.is-confirming {
-      background: rgba(239, 68, 68, 0.22);
-      border-color: rgba(248, 113, 113, 0.45);
-      color: #fee2e2;
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #fafaf9;
     }
 
     .sa-life-btn.is-pass {
-      color: #fde68a;
-      border-color: rgba(251, 191, 36, 0.28);
-      background: rgba(251, 191, 36, 0.08);
+      color: #e7e5e4;
+      border-color: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
     }
 
     .sa-life-btn.is-pass:hover {
-      background: rgba(251, 191, 36, 0.18);
-      border-color: rgba(251, 191, 36, 0.48);
-      color: #fef3c7;
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #fafaf9;
     }
 
     /* Modal Redefinir Senha Admin */
@@ -1597,7 +1593,7 @@ export const template = `
     }
 
     .sa-pass-input:focus {
-      border-color: rgba(251, 191, 36, 0.55);
+      border-color: rgba(214, 211, 209, 0.55);
     }
 
     .sa-pass-eye-btn {
@@ -1623,10 +1619,10 @@ export const template = `
       padding: 0.5rem 0.75rem;
       margin-bottom: 0.75rem;
       border-radius: 10px;
-      background: rgba(251, 191, 36, 0.08);
-      border: 1px solid rgba(251, 191, 36, 0.25);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       font-size: 0.78rem;
-      color: #fde68a;
+      color: #e7e5e4;
     }
 
     .sa-filter-banner.hidden {
@@ -1681,7 +1677,7 @@ export const template = `
     }
 
     .sa-unit-op-card.is-matriz {
-      border-color: rgba(251, 191, 36, 0.3);
+      border-color: rgba(255, 255, 255, 0.2);
     }
 
     .sa-unit-card-head {
@@ -1738,9 +1734,9 @@ export const template = `
       font-weight: 800;
       padding: 4px 9px;
       border-radius: 999px;
-      background: rgba(16, 185, 129, 0.13);
-      border: 1px solid rgba(52, 211, 153, 0.28);
-      color: #6ee7b7;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e7e5e4;
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -1749,8 +1745,8 @@ export const template = `
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #34d399;
-      box-shadow: 0 0 8px rgba(52, 211, 153, 0.9);
+      background: #e7e5e4;
+      box-shadow: 0 0 8px rgba(231, 229, 228, 0.65);
       display: inline-block;
     }
 
@@ -1841,9 +1837,9 @@ export const template = `
       gap: 5px;
       padding: 4px 9px;
       border-radius: 999px;
-      background: rgba(251, 191, 36, 0.11);
-      border: 1px solid rgba(251, 191, 36, 0.28);
-      color: #fde68a;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e7e5e4;
       font-size: 0.72rem;
       font-weight: 700;
     }
@@ -1915,9 +1911,9 @@ export const template = `
       width: 44px;
       height: 44px;
       border-radius: 13px;
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #fbbf24;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e7e5e4;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1937,9 +1933,9 @@ export const template = `
       font-weight: 800;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: #fde68a;
-      background: rgba(251, 191, 36, 0.12);
-      border: 1px solid rgba(251, 191, 36, 0.26);
+      color: #d6d3d1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       padding: 2px 9px;
       border-radius: 999px;
     }
@@ -1973,7 +1969,7 @@ export const template = `
       background: transparent;
       border: none;
       padding: 0;
-      color: #fbbf24;
+      color: #d6d3d1;
       font-size: 0.71rem;
       font-weight: 700;
       cursor: pointer;
@@ -2030,8 +2026,8 @@ export const template = `
 
     .sa-create-input:focus {
       background: rgba(22, 20, 19, 0.96);
-      border-color: rgba(251, 191, 36, 0.55);
-      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.14);
+      border-color: rgba(214, 211, 209, 0.55);
+      box-shadow: 0 0 0 3px rgba(214, 211, 209, 0.14);
     }
 
     .sa-create-input:-webkit-autofill,
@@ -2097,9 +2093,9 @@ export const template = `
     }
 
     .sa-base-pick-card input:checked + .sa-base-pick-inner {
-      background: rgba(16, 185, 129, 0.12);
-      border-color: rgba(52, 211, 153, 0.48);
-      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.18);
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.34);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
     }
 
     .sa-base-pick-check {
@@ -2119,9 +2115,9 @@ export const template = `
     }
 
     .sa-base-pick-card input:checked + .sa-base-pick-inner .sa-base-pick-check {
-      background: #10b981;
-      border-color: #34d399;
-      color: #052e16;
+      background: #e7e5e4;
+      border-color: #fafaf9;
+      color: #141312;
     }
 
     .sa-create-footer {
@@ -2239,7 +2235,7 @@ export const template = `
     }
 
     .sa-inv-input:focus {
-      border-color: rgba(251, 191, 36, 0.5);
+      border-color: rgba(214, 211, 209, 0.5);
     }
 
     .sa-inv-row {
@@ -2255,8 +2251,8 @@ export const template = `
     }
 
     .sa-inv-row.is-unavailable {
-      border-color: rgba(248, 113, 113, 0.32);
-      background: linear-gradient(145deg, rgba(239, 68, 68, 0.07), rgba(24, 22, 21, 0.9));
+      border-color: rgba(255, 255, 255, 0.14);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.03), rgba(20, 19, 18, 0.92));
     }
 
     .sa-inv-poster {
@@ -2304,26 +2300,26 @@ export const template = `
       font-weight: 700;
       font-family: inherit;
       cursor: pointer;
-      border: 1px solid rgba(248, 113, 113, 0.35);
-      background: rgba(239, 68, 68, 0.13);
-      color: #fca5a5;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #d6d3d1;
       transition: all 0.15s ease;
     }
 
     .sa-inv-toggle-btn:hover {
-      background: rgba(239, 68, 68, 0.24);
-      color: #fee2e2;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fafaf9;
     }
 
     .sa-inv-toggle-btn.is-release {
-      border-color: rgba(52, 211, 153, 0.38);
-      background: rgba(16, 185, 129, 0.14);
-      color: #6ee7b7;
+      border-color: rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fafaf9;
     }
 
     .sa-inv-toggle-btn.is-release:hover {
-      background: rgba(16, 185, 129, 0.25);
-      color: #ecfdf5;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
     }
 
     @media (max-width: 1080px) {
@@ -2567,7 +2563,7 @@ export const template = `
               <span class="sa-kpi-subtitle">Receita disponível</span>
             </div>
           </div>
-          <div class="sa-kpi-number" id="admin-stat-total-revenue">R$ 0,00</div>
+          <div class="sa-kpi-number" id="admin-stat-total-revenue" style="color: #6ee7b7;">R$ 0,00</div>
           <span class="sa-kpi-foot" id="sa-kpi-revenue-foot">0 locações computadas na rede</span>
         </button>
       </section>
@@ -2728,7 +2724,7 @@ export const template = `
 
         <div id="sa-active-filter-bar" class="sa-filter-banner hidden">
           <span id="sa-active-filter-label">Filtro ativo</span>
-          <button type="button" id="sa-clear-base-filter" style="background: transparent; border: 1px solid rgba(251, 191, 36, 0.35); color: #fde68a; border-radius: 7px; padding: 3px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Mostrar Todos ×</button>
+          <button type="button" id="sa-clear-base-filter" style="background: transparent; border: 1px solid rgba(255, 255, 255, 0.22); color: #e7e5e4; border-radius: 7px; padding: 3px 9px; font-size: 0.74rem; font-weight: 700; cursor: pointer;">Mostrar Todos ×</button>
         </div>
         <div id="admin-profiles-list" class="sa-page-profiles-list"></div>
       </section>
@@ -2742,7 +2738,7 @@ export const template = `
           </div>
           <div class="kpi-card">
             <span class="kpi-card-label">Faturamento Planos</span>
-            <span class="kpi-card-val" id="admin-stat-sub-revenue" style="color: #fbbf24;">R$ 0,00</span>
+            <span class="kpi-card-val" id="admin-stat-sub-revenue" style="color: #6ee7b7;">R$ 0,00</span>
           </div>
           <div class="kpi-card">
             <span class="kpi-card-label">Total de Locações</span>
@@ -2758,7 +2754,7 @@ export const template = `
           </div>
           <div class="kpi-card">
             <span class="kpi-card-label">Reembolsos (30m)</span>
-            <span class="kpi-card-val" id="admin-stat-refunded-rentals" style="color: #38bdf8;">0</span>
+            <span class="kpi-card-val" id="admin-stat-refunded-rentals" style="color: #fca5a5;">0</span>
           </div>
         </div>
 
@@ -2845,7 +2841,7 @@ export const template = `
           </div>
           <div class="sa-rec-kpi">
             <span class="sa-rec-kpi-label">Mensalidade Ativa (MRR)</span>
-            <span class="sa-rec-kpi-val" id="sa-rec-mrr-val" style="color: #fbbf24;">R$ 0,00</span>
+            <span class="sa-rec-kpi-val" id="sa-rec-mrr-val" style="color: #6ee7b7;">R$ 0,00</span>
           </div>
           <div class="sa-rec-kpi">
             <span class="sa-rec-kpi-label">Total em Atraso</span>
@@ -2887,16 +2883,16 @@ export const template = `
           </div>
           <div class="sa-rec-kpi">
             <span class="sa-rec-kpi-label">Assinaturas na Base</span>
-            <span class="sa-rec-kpi-val" id="sa-bf-subs-count" style="color: #fbbf24;">0</span>
+            <span class="sa-rec-kpi-val" id="sa-bf-subs-count" style="color: #e7e5e4;">0</span>
             <span id="sa-bf-subs-sub" style="display:block;font-size:0.69rem;color:#78716c;margin-top:2px;">0 em dia • 0 devendo</span>
           </div>
           <div class="sa-rec-kpi">
             <span class="sa-rec-kpi-label">Receita em Planos</span>
-            <span class="sa-rec-kpi-val" id="sa-bf-subs-rev" style="color: #7dd3fc;">R$ 0,00</span>
+            <span class="sa-rec-kpi-val" id="sa-bf-subs-rev" style="color: #6ee7b7;">R$ 0,00</span>
           </div>
           <div class="sa-rec-kpi">
             <span class="sa-rec-kpi-label">Locações &amp; Recargas</span>
-            <span class="sa-rec-kpi-val" id="sa-bf-rentals-rev" style="color: #e7e5e4;">R$ 0,00</span>
+            <span class="sa-rec-kpi-val" id="sa-bf-rentals-rev" style="color: #6ee7b7;">R$ 0,00</span>
             <span id="sa-bf-rentals-sub" style="display:block;font-size:0.69rem;color:#78716c;margin-top:2px;">0 locação(ões) • 0 pgto(s)</span>
           </div>
         </div>
@@ -2939,15 +2935,15 @@ export const template = `
           </div>
           <div class="sa-rec-kpi">
             <span class="sa-rec-kpi-label">Disponíveis p/ Aluguel</span>
-            <span class="sa-rec-kpi-val" id="sa-inv-available-titles" style="color: #6ee7b7;">0</span>
+            <span class="sa-rec-kpi-val" id="sa-inv-available-titles" style="color: #e7e5e4;">0</span>
           </div>
           <div class="sa-rec-kpi">
             <span class="sa-rec-kpi-label">Indisponíveis p/ Aluguel</span>
-            <span class="sa-rec-kpi-val" id="sa-inv-unavailable-titles" style="color: #fca5a5;">0</span>
+            <span class="sa-rec-kpi-val" id="sa-inv-unavailable-titles" style="color: #a8a29e;">0</span>
           </div>
           <div class="sa-rec-kpi">
             <span class="sa-rec-kpi-label">Cópias Alugadas Agora</span>
-            <span class="sa-rec-kpi-val" id="sa-inv-rented-copies" style="color: #fbbf24;">0</span>
+            <span class="sa-rec-kpi-val" id="sa-inv-rented-copies" style="color: #d6d3d1;">0</span>
           </div>
         </div>
 
@@ -2970,7 +2966,7 @@ export const template = `
               <label style="display:block;font-size:0.68rem;color:#78716c;margin-bottom:3px;">Cópias</label>
               <input type="number" id="admin-inv-new-copies" class="sa-inv-input" value="5" min="0" max="999">
             </div>
-            <button type="submit" id="btn-admin-inv-add" class="sa-rec-renew-btn" style="height: 36px; width: 100%; border-color: rgba(251, 191, 36, 0.42); background: rgba(251, 191, 36, 0.14); color: #fde68a;">Adicionar Filme</button>
+            <button type="submit" id="btn-admin-inv-add" class="sa-life-btn is-release" style="height: 36px; width: 100%; justify-content: center; border-color: rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.1); color: #fafaf9;">Adicionar Filme</button>
           </div>
         </form>
 
@@ -2990,7 +2986,7 @@ export const template = `
     <div class="sa-pass-modal-card">
       <div class="sa-pass-modal-head">
         <div>
-          <span style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#fde68a;background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.28);padding:3px 9px;border-radius:999px;margin-bottom:6px;">🔑 Controle de Acesso</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#d6d3d1;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);padding:3px 9px;border-radius:999px;margin-bottom:6px;">🔑 Controle de Acesso</span>
           <h4 id="sa-reset-pass-title" style="margin:0;font-family:'Outfit',sans-serif;font-size:1.18rem;color:#fafaf9;">Redefinir Senha</h4>
           <p id="admin-reset-pass-target-label" style="margin:3px 0 0;font-size:0.77rem;color:#a8a29e;">Defina uma nova senha para @usuario</p>
         </div>
@@ -3001,7 +2997,7 @@ export const template = `
         <div>
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
             <label for="admin-reset-new-pass" style="font-size:0.75rem;font-weight:600;color:#d6d3d1;">Nova Senha</label>
-            <button type="button" id="btn-admin-gen-pass" style="background:transparent;border:none;color:#fbbf24;font-size:0.71rem;font-weight:700;cursor:pointer;font-family:inherit;">🎲 Gerar senha aleatória</button>
+            <button type="button" id="btn-admin-gen-pass" style="background:transparent;border:none;color:#d6d3d1;font-size:0.71rem;font-weight:700;cursor:pointer;font-family:inherit;">🎲 Gerar senha aleatória</button>
           </div>
           <div class="sa-pass-input-wrap">
             <input type="password" id="admin-reset-new-pass" class="sa-pass-input" placeholder="Mínimo 6 caracteres" minlength="6" autocomplete="new-password" required>
@@ -3018,7 +3014,7 @@ export const template = `
 
         <div style="display:flex;gap:0.6rem;justify-content:flex-end;margin-top:2px;">
           <button type="button" id="btn-cancel-admin-reset-pass" class="sa-life-btn" style="padding:8px 14px;font-size:0.78rem;">Cancelar</button>
-          <button type="submit" id="btn-admin-save-pass" class="sa-rec-renew-btn" style="padding:8px 16px;font-size:0.78rem;border-color:rgba(251,191,36,0.45);background:rgba(251,191,36,0.16);color:#fde68a;">Salvar Nova Senha</button>
+          <button type="submit" id="btn-admin-save-pass" class="sa-life-btn" style="padding:8px 16px;font-size:0.78rem;border-color:rgba(255,255,255,0.24);background:rgba(255,255,255,0.12);color:#fafaf9;">Salvar Nova Senha</button>
         </div>
       </form>
     </div>
@@ -3028,12 +3024,12 @@ export const template = `
 `;
 
 const DONUT_PALETTE = {
-  devcine: '#fbbf24',
-  'devcine-iraja': '#f43f5e',
-  'devcine-olaria': '#10b981',
-  'devcine-ramos': '#8b5cf6',
-  none: '#38bdf8',
-  inactive: '#78716c'
+  devcine: '#e7e5e4',
+  'devcine-iraja': '#a8a29e',
+  'devcine-olaria': '#78716c',
+  'devcine-ramos': '#57534e',
+  none: '#d6d3d1',
+  inactive: '#44403c'
 };
 
 export async function mount() {
@@ -3434,7 +3430,7 @@ export async function mount() {
             </div>
             <div class="sa-unit-stat-tile">
               <span class="sa-unit-stat-label">Admins</span>
-              <span class="sa-unit-stat-val" style="color: ${admins.length > 0 ? '#fbbf24' : '#78716c'};">${admins.length}</span>
+              <span class="sa-unit-stat-val" style="color: ${admins.length > 0 ? '#e7e5e4' : '#78716c'};">${admins.length}</span>
             </div>
           </div>
 
@@ -3685,7 +3681,7 @@ export async function mount() {
 
       const baseControlsHtml = p.role === 'super_admin'
         ? `<div class="sa-acc-bottom">
-             <span class="sa-acc-access-label" style="color: #fbbf24;">${crownSvg} Acesso total à DevCine Matriz e todas as unidades</span>
+             <span class="sa-acc-access-label" style="color: #e7e5e4;">${crownSvg} Acesso total à DevCine Matriz e todas as unidades</span>
            </div>`
         : `<div class="sa-acc-bottom">
              <span class="sa-acc-access-label ${accessToneClass}">
@@ -3891,8 +3887,8 @@ export async function mount() {
               <span class="sa-finance-val">${fmtBRL(b.totalCashIn)}</span>
             </div>
             <div class="sa-finance-breakdown">
-              <div><span style="display:block;color:#78716c;">Recargas</span><strong style="color:#e7e5e4;">${fmtBRL(b.rechargesTotal)}</strong></div>
-              <div><span style="display:block;color:#78716c;">Planos</span><strong style="color:#fbbf24;">${fmtBRL(b.subscriptionsTotal)}</strong></div>
+              <div><span style="display:block;color:#78716c;">Recargas</span><strong style="color:#6ee7b7;">${fmtBRL(b.rechargesTotal)}</strong></div>
+              <div><span style="display:block;color:#78716c;">Planos</span><strong style="color:#6ee7b7;">${fmtBRL(b.subscriptionsTotal)}</strong></div>
               <div><span style="display:block;color:#78716c;">Aluguéis</span><strong style="color:#6ee7b7;">${fmtBRL(b.rentalsTotal)}</strong></div>
             </div>
             <div class="sa-finance-last">${lastInfo}</div>
@@ -3937,10 +3933,10 @@ export async function mount() {
 
     const catMap = {
       recharge: { label: 'Recarga', cls: 'background: rgba(16,185,129,0.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.28);' },
-      subscription: { label: 'Plano Pass', cls: 'background: rgba(251,191,36,0.14); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3);' },
-      rental: { label: 'Locação', cls: 'background: rgba(56,189,248,0.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.28);' },
+      subscription: { label: 'Plano Pass', cls: 'background: rgba(16,185,129,0.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.28);' },
+      rental: { label: 'Locação', cls: 'background: rgba(16,185,129,0.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.28);' },
       refund: { label: 'Reembolso', cls: 'background: rgba(239,68,68,0.14); color: #fca5a5; border: 1px solid rgba(248,113,113,0.28);' },
-      payment: { label: 'Pagamento', cls: 'background: rgba(255,255,255,0.08); color: #d6d3d1; border: 1px solid rgba(255,255,255,0.14);' }
+      payment: { label: 'Pagamento', cls: 'background: rgba(16,185,129,0.12); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.24);' }
     };
 
     listEl.innerHTML = filtered.map((p) => {
@@ -4133,10 +4129,10 @@ export async function mount() {
       const safeGenre = escapeInvHtml(m.genre);
       const safePoster = escapeInvHtml(m.poster || 'assets/images/popcorn_soda.jpg');
       const statusHtml = m.paused || m.totalCopies === 0
-        ? `<span class="sa-rec-status is-overdue">🚫 Indisponível</span>`
+        ? `<span class="sa-rec-status" style="background: rgba(255,255,255,0.05); color: #a8a29e; border: 1px solid rgba(255,255,255,0.1);">🚫 Indisponível</span>`
         : (m.availableCount > 0
-          ? `<span class="sa-rec-status is-ok">✅ ${m.availableCount} disponível(is)</span>`
-          : `<span class="sa-rec-status is-overdue">⚠️ Esgotado (0/${m.totalCopies})</span>`);
+          ? `<span class="sa-rec-status" style="background: rgba(255,255,255,0.09); color: #e7e5e4; border: 1px solid rgba(255,255,255,0.16);">✅ ${m.availableCount} disponível(is)</span>`
+          : `<span class="sa-rec-status" style="background: rgba(255,255,255,0.05); color: #a8a29e; border: 1px solid rgba(255,255,255,0.1);">⚠️ Esgotado (0/${m.totalCopies})</span>`);
 
       return `
         <div class="sa-inv-row ${m.isAvailable ? '' : 'is-unavailable'}" data-inv-key="${escapeInvHtml(m.key)}" data-inv-id="${safeId}" data-inv-title="${safeTitle}" data-inv-year="${escapeInvHtml(m.year)}" data-inv-genre="${safeGenre}" data-inv-poster="${safePoster}" data-inv-copies="${m.totalCopies}" data-inv-paused="${m.paused ? '1' : '0'}">
@@ -4148,7 +4144,7 @@ export async function mount() {
           <div>${statusHtml}</div>
           <div style="font-size: 0.76rem; color: #d6d3d1;">
             <span style="display:block;color:#78716c;font-size:0.68rem;">Em locação agora</span>
-            <strong style="color: ${m.rentedCount > 0 ? '#fbbf24' : '#e7e5e4'};">${m.rentedCount} alugada(s)</strong>
+            <strong style="color: ${m.rentedCount > 0 ? '#e7e5e4' : '#a8a29e'};">${m.rentedCount} alugada(s)</strong>
           </div>
           <div class="sa-inv-stepper" title="Ajustar total de cópias no estoque">
             <button type="button" class="sa-inv-step-btn" data-inv-step="-1" aria-label="Diminuir cópias">−</button>
@@ -4401,7 +4397,7 @@ export async function mount() {
         topList.innerHTML = stats.topMovies.map((m, idx) => `
           <div style="display: flex; justify-content: space-between; padding: 8px 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-size: 0.84rem;">
             <span>${idx + 1}. <strong>${m.title}</strong></span>
-            <span style="color: #fbbf24; font-weight: 700;">${m.count}x</span>
+            <span style="color: #e7e5e4; font-weight: 700;">${m.count}x</span>
           </div>
         `).join('');
       }
@@ -4419,10 +4415,10 @@ export async function mount() {
             ? 'Ativo'
             : (r.status === 'returned' ? 'Devolvido' : (r.status === 'refunded' ? 'Reembolsado' : 'Expirado'));
           const statusStyle = r.status === 'active'
-            ? 'background: rgba(16,185,129,0.2); color: #34d399;'
+            ? 'background: rgba(255,255,255,0.09); color: #e7e5e4;'
             : (r.status === 'refunded'
-              ? 'background: rgba(56,189,248,0.2); color: #38bdf8;'
-              : 'background: rgba(255,255,255,0.1); color: #a8a29e;');
+              ? 'background: rgba(239,68,68,0.14); color: #fca5a5;'
+              : 'background: rgba(255,255,255,0.08); color: #a8a29e;');
           return `
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-size: 0.82rem;">
               <div>
