@@ -1888,6 +1888,293 @@ export const template = `
       color: #ffffff;
     }
 
+    /* Criação de Contas Moderna — Cinza Queimado Glass */
+    .sa-create-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .sa-create-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .sa-create-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+
+    .sa-create-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fbbf24;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .sa-create-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .sa-create-badge {
+      font-size: 0.67rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #fde68a;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.26);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .sa-create-fields-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+
+    .sa-create-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+    }
+
+    .sa-create-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .sa-create-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #d6d3d1;
+    }
+
+    .sa-create-gen-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: #fbbf24;
+      font-size: 0.71rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.15s ease;
+    }
+
+    .sa-create-gen-btn:hover {
+      opacity: 0.85;
+      text-decoration: underline;
+    }
+
+    .sa-create-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .sa-create-input-icon {
+      position: absolute;
+      left: 0.85rem;
+      color: #78716c;
+      display: inline-flex;
+      align-items: center;
+      pointer-events: none;
+      transition: color 0.18s ease;
+    }
+
+    .sa-create-input-wrap:focus-within .sa-create-input-icon {
+      color: #e7e5e4;
+    }
+
+    .sa-create-input {
+      width: 100%;
+      height: 44px;
+      border-radius: 13px;
+      border: 1px solid rgba(214, 211, 209, 0.14);
+      background: rgba(16, 15, 14, 0.86);
+      color: #fafaf9;
+      padding: 0 2.5rem 0 2.55rem;
+      font-size: 0.85rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+
+    .sa-create-input::placeholder {
+      color: rgba(168, 162, 158, 0.52);
+    }
+
+    .sa-create-input:hover {
+      border-color: rgba(214, 211, 209, 0.26);
+    }
+
+    .sa-create-input:focus {
+      background: rgba(22, 20, 19, 0.96);
+      border-color: rgba(251, 191, 36, 0.55);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.14);
+    }
+
+    .sa-create-input:-webkit-autofill,
+    .sa-create-input:-webkit-autofill:hover,
+    .sa-create-input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px #161514 inset !important;
+      -webkit-text-fill-color: #fafaf9 !important;
+      caret-color: #fafaf9;
+      transition: background-color 5000s ease-in-out 0s;
+    }
+
+    .sa-create-bases-box {
+      padding: 0.95rem 1.05rem;
+      border-radius: 14px;
+      background: rgba(14, 13, 12, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .sa-create-bases-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #a8a29e;
+    }
+
+    .sa-create-bases-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 0.65rem;
+    }
+
+    .sa-base-pick-card {
+      position: relative;
+      cursor: pointer;
+      display: block;
+    }
+
+    .sa-base-pick-card input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .sa-base-pick-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      padding: 0.68rem 0.85rem;
+      border-radius: 12px;
+      background: rgba(26, 24, 23, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      transition: all 0.18s ease;
+    }
+
+    .sa-base-pick-card:hover .sa-base-pick-inner {
+      border-color: rgba(255, 255, 255, 0.2);
+      background: rgba(34, 31, 29, 0.92);
+    }
+
+    .sa-base-pick-card input:checked + .sa-base-pick-inner {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(52, 211, 153, 0.48);
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.18);
+    }
+
+    .sa-base-pick-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.04);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 900;
+      color: transparent;
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+
+    .sa-base-pick-card input:checked + .sa-base-pick-inner .sa-base-pick-check {
+      background: #10b981;
+      border-color: #34d399;
+      color: #052e16;
+    }
+
+    .sa-create-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding-top: 0.25rem;
+    }
+
+    .sa-create-hint {
+      font-size: 0.75rem;
+      color: #78716c;
+    }
+
+    .sa-create-cta-btn {
+      position: relative;
+      overflow: hidden;
+      height: 44px;
+      padding: 0 1.35rem;
+      border-radius: 13px;
+      border: none;
+      background: linear-gradient(135deg, #e7e5e4 0%, #c7c2be 52%, #a8a29e 100%);
+      color: #141312;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .sa-create-cta-btn:hover:not(:disabled) {
+      transform: translateY(-1.5px);
+      filter: brightness(1.06);
+      box-shadow: 0 16px 34px -8px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .sa-create-cta-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    @media (max-width: 960px) {
+      .sa-create-fields-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .sa-toast-fixed {
       position: fixed;
       bottom: 22px;
@@ -2345,19 +2632,71 @@ export const template = `
 
       <!-- Seção: Criar Novo Login -->
       <section class="sa-panel hidden" id="admin-section-create">
-        <div id="admin-create-login-card" class="admin-create-card" style="margin-bottom: 0; border: none; background: transparent; padding: 0;">
-          <div class="admin-create-card-top">
-            <div>
-              <strong class="admin-create-title">➕ Criar Novo Login &amp; Vincular</strong>
-              <span class="admin-create-sub" id="admin-create-sub">Crie uma conta e já libere o acesso às unidades desejadas.</span>
+        <div id="admin-create-login-card" class="sa-create-shell">
+          <div class="sa-create-head">
+            <div class="sa-create-brand">
+              <span class="sa-create-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+              </span>
+              <div>
+                <div class="sa-create-title-row">
+                  <h4 class="admin-section-title admin-create-title" style="margin: 0;">Criar Novo Login &amp; Vincular</h4>
+                  <span class="sa-create-badge">Cadastro Rápido</span>
+                </div>
+                <p class="admin-section-sub" id="admin-create-sub" style="margin: 3px 0 0;">Crie uma conta e já libere o acesso às unidades desejadas.</p>
+              </div>
             </div>
-            <div id="admin-create-target-bases" class="admin-create-targets"></div>
           </div>
-          <form id="admin-create-login-form" class="admin-create-form-grid">
-            <input type="text" id="admin-new-username" class="admin-create-input" placeholder="@usuario (ex: maria)" required>
-            <input type="email" id="admin-new-email" class="admin-create-input" placeholder="e-mail@exemplo.com" required>
-            <input type="password" id="admin-new-password" class="admin-create-input" placeholder="Senha (mín. 6 dígitos)" minlength="6" required>
-            <button type="submit" id="btn-admin-create-login" class="admin-create-submit-btn">Criar &amp; Vincular</button>
+
+          <form id="admin-create-login-form" class="sa-create-shell" autocomplete="off">
+            <div class="sa-create-fields-grid">
+              <div class="sa-create-field">
+                <label class="sa-create-label" for="admin-new-username">Usuário da conta</label>
+                <div class="sa-create-input-wrap">
+                  <span class="sa-create-input-icon">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                  </span>
+                  <input type="text" id="admin-new-username" name="new_devcine_user" class="sa-create-input" placeholder="Ex: @maria" autocomplete="off" required>
+                </div>
+              </div>
+
+              <div class="sa-create-field">
+                <label class="sa-create-label" for="admin-new-email">E-mail de acesso</label>
+                <div class="sa-create-input-wrap">
+                  <span class="sa-create-input-icon">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                  </span>
+                  <input type="email" id="admin-new-email" name="new_devcine_email" class="sa-create-input" placeholder="e-mail@exemplo.com" autocomplete="off" required>
+                </div>
+              </div>
+
+              <div class="sa-create-field">
+                <div class="sa-create-label-row">
+                  <label class="sa-create-label" for="admin-new-password">Senha inicial</label>
+                  <button type="button" id="btn-admin-create-gen-pass" class="sa-create-gen-btn">🎲 Gerar senha</button>
+                </div>
+                <div class="sa-create-input-wrap">
+                  <span class="sa-create-input-icon">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                  </span>
+                  <input type="password" id="admin-new-password" name="new_devcine_pass" class="sa-create-input" placeholder="Mínimo 6 caracteres" minlength="6" autocomplete="new-password" required>
+                  <button type="button" id="btn-toggle-admin-create-pass" class="sa-pass-eye-btn" aria-label="Mostrar senha">👁</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="sa-create-bases-box">
+              <span class="sa-create-bases-title" id="admin-create-bases-label">Unidades com Acesso Inicial (opcional)</span>
+              <div id="admin-create-target-bases" class="sa-create-bases-grid"></div>
+            </div>
+
+            <div class="sa-create-footer">
+              <span class="sa-create-hint">A conta já fica ativa imediatamente após a criação.</span>
+              <button type="submit" id="btn-admin-create-login" class="sa-create-cta-btn">
+                <span>Criar &amp; Vincular</span>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+              </button>
+            </div>
           </form>
         </div>
       </section>
@@ -2725,9 +3064,9 @@ export async function mount() {
     const cadLabel = document.querySelector('[data-sa-group="cadastros"] .sa-nav-group-label');
     if (cadLabel) cadLabel.textContent = `Base ${shortUnit}`;
     const createTitle = document.querySelector('#admin-section-create .admin-create-title');
-    if (createTitle) createTitle.textContent = `➕ Criar Usuário para ${activeTenant.name}`;
-    const submitCreateBtn = document.getElementById('btn-admin-create-login');
-    if (submitCreateBtn) submitCreateBtn.textContent = `Criar em ${shortUnit}`;
+    if (createTitle) createTitle.textContent = `Criar Usuário para ${activeTenant.name}`;
+    const submitCreateBtnLabel = document.querySelector('#btn-admin-create-login span');
+    if (submitCreateBtnLabel) submitCreateBtnLabel.textContent = `Criar em ${shortUnit}`;
     const accountsTitleSpan = document.querySelector('#admin-section-accounts .admin-section-title span');
     if (accountsTitleSpan) accountsTitleSpan.textContent = `Usuários da ${activeTenant.name}`;
     const accountsSub = document.querySelector('#admin-section-accounts .admin-section-sub');
@@ -2860,20 +3199,38 @@ export async function mount() {
   function renderAdminCreateLoginControls() {
     const targetsWrap = document.getElementById('admin-create-target-bases');
     const createSubEl = document.getElementById('admin-create-sub');
+    const basesLabelEl = document.getElementById('admin-create-bases-label');
     if (createSubEl) {
       createSubEl.textContent = isSuper
-        ? 'Crie um novo login e selecione as bases iniciais (ou deixe sem base).'
+        ? 'Crie um novo login e selecione as bases iniciais (ou deixe sem vínculo).'
         : `Este usuário será criado com acesso exclusivo à ${activeTenant?.name || 'sua base'} (não pode acessar outras bases).`;
+    }
+    if (basesLabelEl) {
+      basesLabelEl.textContent = isSuper
+        ? 'Unidades com Acesso Inicial (opcional)'
+        : 'Vínculo da Unidade';
     }
     if (!targetsWrap) return;
     if (isSuper) {
       const regionalUnits = Object.values(TENANT_UNITS).filter((u) => !u.requiresSuperAdmin);
-      targetsWrap.innerHTML = regionalUnits.map((u) => `
-        <label class="admin-create-target-chip">
-          <input type="checkbox" value="${u.slug}" name="admin-create-base-opt">
-          <span>${u.name.replace('DevCine ', '')}</span>
-        </label>
-      `).join('');
+      targetsWrap.innerHTML = regionalUnits.map((u) => {
+        const dotColor = DONUT_PALETTE[u.slug] || '#a8a29e';
+        return `
+          <label class="sa-base-pick-card">
+            <input type="checkbox" value="${u.slug}" name="admin-create-base-opt">
+            <div class="sa-base-pick-inner">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                <span style="width:8px;height:8px;border-radius:50%;background:${dotColor};flex-shrink:0;"></span>
+                <div style="min-width:0;">
+                  <div style="font-size:0.8rem;font-weight:700;color:#fafaf9;">${u.name.replace('DevCine ', '')}</div>
+                  <div style="font-size:0.68rem;color:#78716c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${u.subtitle}</div>
+                </div>
+              </div>
+              <span class="sa-base-pick-check">✓</span>
+            </div>
+          </label>
+        `;
+      }).join('');
     } else if (activeSlug && TENANT_UNITS[activeSlug]) {
       targetsWrap.innerHTML = `<span class="admin-create-locked-pill">🔒 Exclusivo: ${TENANT_UNITS[activeSlug].name}</span>`;
     } else {
@@ -4242,6 +4599,23 @@ export async function mount() {
   }
 
   const createForm = document.getElementById('admin-create-login-form');
+  const btnToggleCreatePass = document.getElementById('btn-toggle-admin-create-pass');
+  const btnGenCreatePass = document.getElementById('btn-admin-create-gen-pass');
+  const createPassInputEl = document.getElementById('admin-new-password');
+
+  if (btnToggleCreatePass && createPassInputEl) {
+    btnToggleCreatePass.addEventListener('click', () => {
+      createPassInputEl.type = createPassInputEl.type === 'password' ? 'text' : 'password';
+    });
+  }
+
+  if (btnGenCreatePass && createPassInputEl) {
+    btnGenCreatePass.addEventListener('click', () => {
+      createPassInputEl.type = 'text';
+      createPassInputEl.value = `Dev${Math.floor(100000 + Math.random() * 900000)}`;
+    });
+  }
+
   if (createForm) {
     createForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -4249,6 +4623,7 @@ export async function mount() {
       const emailEl = document.getElementById('admin-new-email');
       const passEl = document.getElementById('admin-new-password');
       const submitBtn = document.getElementById('btn-admin-create-login');
+      const submitLabelEl = submitBtn?.querySelector('span');
 
       const username = (userEl?.value || '').trim();
       const email = (emailEl?.value || '').trim();
@@ -4264,7 +4639,7 @@ export async function mount() {
 
       if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Criando...';
+        if (submitLabelEl) submitLabelEl.textContent = 'Criando...';
       }
 
       const res = await registerManagedUserAccount({
@@ -4278,7 +4653,9 @@ export async function mount() {
 
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = isSuper ? 'Criar & Vincular' : `Criar em ${activeTenant?.name?.replace('DevCine ', '') || 'Base'}`;
+        if (submitLabelEl) {
+          submitLabelEl.textContent = isSuper ? 'Criar & Vincular' : `Criar em ${activeTenant?.name?.replace('DevCine ', '') || 'Base'}`;
+        }
       }
 
       if (!res.success) {
@@ -4288,7 +4665,13 @@ export async function mount() {
 
       if (userEl) userEl.value = '';
       if (emailEl) emailEl.value = '';
-      if (passEl) passEl.value = '';
+      if (passEl) {
+        passEl.value = '';
+        passEl.type = 'password';
+      }
+      document.querySelectorAll('input[name="admin-create-base-opt"]:checked').forEach((el) => {
+        el.checked = false;
+      });
 
       showAdminToast(
         targetSlugs.length > 0
