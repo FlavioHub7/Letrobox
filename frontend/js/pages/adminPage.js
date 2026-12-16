@@ -2411,6 +2411,10 @@ export const template = `
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
               <span class="sa-nav-item-text">Inativas &amp; Sem Vínculo</span>
             </button>
+            <button type="button" class="sa-nav-btn" id="sa-nav-base-finance" data-sa-view="base-finance" data-search-terms="financeiro faturamento assinaturas base unidade">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+              <span class="sa-nav-item-text">Financeiro da Base</span>
+            </button>
           </div>
         </div>
 
@@ -2861,6 +2865,54 @@ export const template = `
         <div id="admin-finance-recurring-list" class="sa-page-profiles-list"></div>
       </section>
 
+      <!-- Seção exclusiva para Admin da Base: Resumo Financeiro e Assinaturas da própria unidade -->
+      <section class="sa-panel hidden" id="admin-section-base-finance">
+        <div class="sa-accounts-head">
+          <div class="sa-accounts-title-group">
+            <div class="sa-accounts-title-row">
+              <h4 class="admin-section-title" style="margin: 0;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                <span id="sa-bf-title">Financeiro da Unidade</span>
+              </h4>
+              <span class="sa-accounts-badge-count" id="sa-bf-unit-chip">Exclusivo da Base</span>
+            </div>
+            <p class="admin-section-sub" id="sa-bf-sub" style="margin: 0;">Resumo de faturamento, assinaturas ativas e movimentações financeiras desta base.</p>
+          </div>
+        </div>
+
+        <div class="sa-rec-kpis" style="margin-top: 0;">
+          <div class="sa-rec-kpi">
+            <span class="sa-rec-kpi-label">Faturamento da Base</span>
+            <span class="sa-rec-kpi-val" id="sa-bf-total-rev" style="color: #6ee7b7;">R$ 0,00</span>
+          </div>
+          <div class="sa-rec-kpi">
+            <span class="sa-rec-kpi-label">Assinaturas na Base</span>
+            <span class="sa-rec-kpi-val" id="sa-bf-subs-count" style="color: #fbbf24;">0</span>
+            <span id="sa-bf-subs-sub" style="display:block;font-size:0.69rem;color:#78716c;margin-top:2px;">0 em dia • 0 devendo</span>
+          </div>
+          <div class="sa-rec-kpi">
+            <span class="sa-rec-kpi-label">Receita em Planos</span>
+            <span class="sa-rec-kpi-val" id="sa-bf-subs-rev" style="color: #7dd3fc;">R$ 0,00</span>
+          </div>
+          <div class="sa-rec-kpi">
+            <span class="sa-rec-kpi-label">Locações &amp; Recargas</span>
+            <span class="sa-rec-kpi-val" id="sa-bf-rentals-rev" style="color: #e7e5e4;">R$ 0,00</span>
+            <span id="sa-bf-rentals-sub" style="display:block;font-size:0.69rem;color:#78716c;margin-top:2px;">0 locação(ões) • 0 pgto(s)</span>
+          </div>
+        </div>
+
+        <div class="sa-analytics-grid">
+          <div>
+            <h4 class="sa-panel-subtitle">👑 Assinantes desta Base</h4>
+            <div id="admin-base-subscribers-list" class="sa-list-scroll"></div>
+          </div>
+          <div>
+            <h4 class="sa-panel-subtitle">💳 Pagamentos Recentes na Base</h4>
+            <div id="admin-base-payments-list" class="sa-list-scroll"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- Seção: Estoque de Filmes da Locadora -->
       <section class="sa-panel hidden" id="admin-section-inventory">
         <div class="sa-accounts-head">
@@ -3034,12 +3086,16 @@ export async function mount() {
   const userAvatarEl = document.getElementById('admin-page-user-avatar');
   const catalogoLinkEl = document.getElementById('admin-nav-catalogo');
   const navPendingBtn = document.getElementById('sa-nav-pending');
+  const navBaseFinanceBtn = document.getElementById('sa-nav-base-finance');
 
   if (catalogoLinkEl && (!activeTenant || activeTenant.noAccess)) {
     catalogoLinkEl.style.display = 'none';
   }
   if (navPendingBtn && !isSuper) {
     navPendingBtn.style.display = 'none';
+  }
+  if (navBaseFinanceBtn && isSuper) {
+    navBaseFinanceBtn.style.display = 'none';
   }
   if (unitChipEl) {
     unitChipEl.textContent = activeTenant?.dbName || activeTenant?.slug || 'devcine';
@@ -3146,9 +3202,10 @@ export async function mount() {
   const sectionFinance = document.getElementById('admin-section-finance');
   const sectionRecurring = document.getElementById('admin-section-recurring');
   const sectionInventory = document.getElementById('admin-section-inventory');
+  const sectionBaseFinance = document.getElementById('admin-section-base-finance');
 
   function setActiveSidebarView(view) {
-    const safeView = (!isSuper && !['accounts', 'create', 'base-home'].includes(view)) ? 'base-home' : view;
+    const safeView = (!isSuper && !['accounts', 'create', 'base-home', 'base-finance'].includes(view)) ? 'base-home' : view;
     document.querySelectorAll('[data-sa-view]').forEach((el) => {
       el.classList.toggle('active', el.getAttribute('data-sa-view') === (safeView === 'base-home' ? 'accounts' : safeView));
     });
@@ -3171,6 +3228,7 @@ export async function mount() {
     if (sectionFinance) sectionFinance.classList.toggle('hidden', !isSuper || safeView !== 'finance');
     if (sectionRecurring) sectionRecurring.classList.toggle('hidden', !isSuper || safeView !== 'recurring');
     if (sectionInventory) sectionInventory.classList.toggle('hidden', !isSuper || safeView !== 'inventory');
+    if (sectionBaseFinance) sectionBaseFinance.classList.toggle('hidden', isSuper || safeView !== 'base-finance');
   }
 
   if (!isSuper) {
@@ -4231,15 +4289,108 @@ export async function mount() {
       renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
     }
 
+    cachedPaymentsLog = Array.isArray(stats.paymentsLog) ? stats.paymentsLog : [];
+    cachedBaseFinanceSummary = Array.isArray(stats.baseFinanceSummary) ? stats.baseFinanceSummary : [];
+    cachedRecurringBillings = Array.isArray(stats.recurringBillings) ? stats.recurringBillings : [];
+    cachedRecurringSummary = stats.recurringSummary || { totalCount: 0, overdueCount: 0, upToDateCount: 0, cancelledCount: 0, overdueTotal: 0, mrrTotal: 0 };
+
+    function renderBaseFinanceSection(unitStats) {
+      if (isSuper || !activeSlug) return;
+      const unitName = activeTenant?.name || activeSlug;
+      if (el('sa-bf-title')) el('sa-bf-title').textContent = `Financeiro — ${unitName}`;
+      if (el('sa-bf-unit-chip')) el('sa-bf-unit-chip').textContent = unitName;
+      if (el('sa-bf-sub')) el('sa-bf-sub').textContent = `Resumo financeiro, assinaturas e pagamentos registrados exclusivamente na ${unitName}.`;
+
+      const unitSummary = cachedBaseFinanceSummary.find((b) => b.slug === activeSlug) || null;
+      const unitProfiles = cachedAdminProfiles.filter(
+        (p) => p.role !== 'super_admin' && p.status !== 'inactive' && Array.isArray(p.linkedTenants) && p.linkedTenants.includes(activeSlug)
+      );
+      const unitBillingsFromCache = cachedRecurringBillings.filter((r) => r.tenantSlug === activeSlug);
+      const unitBillings = unitBillingsFromCache.length > 0
+        ? unitBillingsFromCache
+        : unitProfiles
+            .filter((p) => p.billing || p.planName)
+            .map((p) => p.billing || {
+              userHandle: p.username,
+              planName: p.planName,
+              amount: 0,
+              billingStatus: 'up_to_date'
+            });
+
+      const activeSubs = unitBillings.filter((b) => b.billingStatus !== 'cancelled');
+      const upToDateSubs = activeSubs.filter((b) => b.billingStatus === 'up_to_date').length;
+      const overdueSubs = activeSubs.filter((b) => b.billingStatus === 'overdue').length;
+      const mrrSum = activeSubs.reduce((acc, b) => acc + (Number(b.amount) || 0), 0);
+
+      const unitPayments = cachedPaymentsLog.filter((p) => p.tenantSlug === activeSlug);
+      const subsCount = Math.max(activeSubs.length, Number(unitStats?.activeSubscribers) || 0);
+      const subsRevenue = unitSummary?.subscriptionsTotal || mrrSum || Number(unitStats?.subscriptionRevenue) || 0;
+      const rentalsAndRecharges = (unitSummary ? ((unitSummary.rentalsTotal || 0) + (unitSummary.rechargesTotal || 0)) : 0) || Number(unitStats?.rentalRevenue) || 0;
+      const totalBaseRevenue = (unitSummary?.totalCashIn && unitSummary.totalCashIn > 0)
+        ? unitSummary.totalCashIn
+        : (subsRevenue + rentalsAndRecharges || Number(unitStats?.totalRevenue) || 0);
+      const unitRentalsCount = unitProfiles.reduce((acc, p) => acc + (Number(p.rentalsCount) || 0), 0) || Number(unitStats?.totalRentals) || 0;
+
+      if (el('sa-bf-total-rev')) el('sa-bf-total-rev').textContent = fmtBRL(totalBaseRevenue);
+      if (el('sa-bf-subs-count')) el('sa-bf-subs-count').textContent = subsCount;
+      if (el('sa-bf-subs-sub')) el('sa-bf-subs-sub').textContent = `${upToDateSubs} em dia • ${overdueSubs} devendo`;
+      if (el('sa-bf-subs-rev')) el('sa-bf-subs-rev').textContent = fmtBRL(subsRevenue);
+      if (el('sa-bf-rentals-rev')) el('sa-bf-rentals-rev').textContent = fmtBRL(rentalsAndRecharges);
+      if (el('sa-bf-rentals-sub')) el('sa-bf-rentals-sub').textContent = `${unitRentalsCount} locação(ões) • ${unitPayments.length} pgto(s)`;
+
+      const subsListEl = el('admin-base-subscribers-list');
+      if (subsListEl) {
+        if (unitBillings.length === 0) {
+          subsListEl.innerHTML = `<div style="color: #78716c; font-size: 0.84rem; padding: 12px 4px;">Nenhuma assinatura registrada nesta base ainda.</div>`;
+        } else {
+          subsListEl.innerHTML = unitBillings.map((r) => {
+            const stBadge = r.billingStatus === 'overdue'
+              ? `<span class="sa-rec-status is-overdue">⚠️ Devendo</span>`
+              : (r.billingStatus === 'cancelled'
+                ? `<span class="sa-rec-status is-cancelled">Cancelada</span>`
+                : `<span class="sa-rec-status is-ok">✅ Em dia</span>`);
+            return `
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-size: 0.81rem;">
+                <div style="min-width: 0;">
+                  <strong style="color: #fafaf9;">${r.userHandle || '@' + r.username}</strong>
+                  <div style="color: #a8a29e; font-size: 0.72rem; margin-top: 2px;">Plano ${r.planName || 'DevCine Pass'} • ${fmtBRL(r.amount)}/mês</div>
+                </div>
+                ${stBadge}
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      const payListEl = el('admin-base-payments-list');
+      if (payListEl) {
+        if (unitPayments.length === 0) {
+          payListEl.innerHTML = `<div style="color: #78716c; font-size: 0.84rem; padding: 12px 4px;">Nenhum pagamento registrado nesta base ainda.</div>`;
+        } else {
+          payListEl.innerHTML = unitPayments.slice(0, 30).map((p) => {
+            const dStr = p.date ? new Date(p.date).toLocaleDateString('pt-BR') : '-';
+            const valColor = p.category === 'refund' ? '#fca5a5' : (p.isExternalCashIn ? '#34d399' : '#fafaf9');
+            return `
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-size: 0.81rem;">
+                <div style="min-width: 0;">
+                  <strong style="color: #fafaf9;">${p.userHandle || '@usuario'}</strong>
+                  <div style="color: #78716c; font-size: 0.71rem; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${dStr} • ${p.method || 'Pix'} • ${p.description || ''}</div>
+                </div>
+                <strong style="color: ${valColor}; white-space: nowrap;">${fmtBRL(p.amount)}</strong>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    }
+
     if (isSuper) {
-      cachedPaymentsLog = Array.isArray(stats.paymentsLog) ? stats.paymentsLog : [];
-      cachedBaseFinanceSummary = Array.isArray(stats.baseFinanceSummary) ? stats.baseFinanceSummary : [];
-      cachedRecurringBillings = Array.isArray(stats.recurringBillings) ? stats.recurringBillings : [];
-      cachedRecurringSummary = stats.recurringSummary || { totalCount: 0, overdueCount: 0, upToDateCount: 0, cancelledCount: 0, overdueTotal: 0, mrrTotal: 0 };
       cachedInventoryRentals = Array.isArray(stats.allRentalsForInventory) ? stats.allRentalsForInventory : (Array.isArray(stats.recentRentals) ? stats.recentRentals : null);
       renderRecurringBillingsSection();
       renderFinanceSection();
       renderInventorySection();
+    } else {
+      renderBaseFinanceSection(stats);
     }
 
     const topList = el('admin-top-movies-list');
