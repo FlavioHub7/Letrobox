@@ -1481,16 +1481,17 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
+      const sendLabelEl = btnForgotSendCode?.querySelector('span');
       if (btnForgotSendCode) {
         btnForgotSendCode.disabled = true;
-        btnForgotSendCode.textContent = 'Enviando código...';
+        if (sendLabelEl) sendLabelEl.textContent = 'Enviando código...';
       }
 
       const res = await requestPasswordResetCode(identifier);
 
       if (btnForgotSendCode) {
         btnForgotSendCode.disabled = false;
-        btnForgotSendCode.textContent = 'Enviar código no e-mail';
+        if (sendLabelEl) sendLabelEl.textContent = 'Enviar código no e-mail';
       }
 
       if (!res.success) {
@@ -1585,9 +1586,10 @@ document.addEventListener('DOMContentLoaded', () => {
           return;
         }
 
+        const confirmLabelEl = btnForgotConfirmReset?.querySelector('span');
         if (btnForgotConfirmReset) {
           btnForgotConfirmReset.disabled = true;
-          btnForgotConfirmReset.textContent = 'Redefinindo...';
+          if (confirmLabelEl) confirmLabelEl.textContent = 'Redefinindo...';
         }
 
         const res = await confirmPasswordResetCode({
@@ -1598,7 +1600,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (btnForgotConfirmReset) {
           btnForgotConfirmReset.disabled = false;
-          btnForgotConfirmReset.textContent = 'Redefinir Senha';
+          if (confirmLabelEl) confirmLabelEl.textContent = 'Redefinir Senha';
         }
 
         if (!res.success) {
