@@ -2,7 +2,14 @@
  * LEXCINE - Core Application Logic
  * Automatic Cinematic Wallpaper Slideshow, Registration with Phone SMS Verification
  */
-import { isSuperAdmin, validateSuperAdminPassword, registerUserAccount, verifyUserAuthenticationAsync } from './db.js';
+import {
+  isSuperAdmin,
+  validateSuperAdminPassword,
+  registerUserAccount,
+  verifyUserAuthenticationAsync,
+  requestPasswordResetCode,
+  confirmPasswordResetCode
+} from './db.js';
 import { RECOMMENDER_MOVIES, MOOD_KEYS } from './recommender-movies.js';
 
 
@@ -1377,10 +1384,213 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (forgotBtn) {
+    const forgotModalBackdrop = document.getElementById('forgot-password-modal-backdrop');
+    const btnCloseForgotModal = document.getElementById('btn-close-forgot-modal');
+    const forgotStep1Form = document.getElementById('forgot-step-1-form');
+    const forgotStep2Form = document.getElementById('forgot-step-2-form');
+    const forgotIdentifierInput = document.getElementById('forgot-identifier-input');
+    const forgotIdentifierError = document.getElementById('forgot-identifier-error');
+    const btnForgotSendCode = document.getElementById('btn-forgot-send-code');
+    const forgotStatusBanner = document.getElementById('forgot-status-banner');
+    const forgotCodeInput = document.getElementById('forgot-code-input');
+    const forgotNewPasswordInput = document.getElementById('forgot-new-password');
+    const forgotConfirmPasswordInput = document.getElementById('forgot-confirm-password');
+    const forgotStep2Error = document.getElementById('forgot-step-2-error');
+    const btnForgotConfirmReset = document.getElementById('btn-forgot-confirm-reset');
+    const btnForgotResend = document.getElementById('btn-forgot-resend');
+    const btnForgotBack = document.getElementById('btn-forgot-back');
+    const toggleForgotPassBtn = document.getElementById('toggle-forgot-password');
+
+    let activeResetIdentifier = '';
+    let resendCooldownTimer = null;
+
+    function clearForgotErrors() {
+      if (forgotIdentifierError) forgotIdentifierError.textContent = '';
+      if (forgotStep2Error) forgotStep2Error.textContent = '';
+    }
+
+    function openForgotModal() {
+      if (!forgotModalBackdrop) return;
+      clearForgotErrors();
+      if (forgotStep1Form) forgotStep1Form.classList.remove('hidden');
+      if (forgotStep2Form) forgotStep2Form.classList.add('hidden');
+      if (forgotCodeInput) forgotCodeInput.value = '';
+      if (forgotNewPasswordInput) forgotNewPasswordInput.value = '';
+      if (forgotConfirmPasswordInput) forgotConfirmPasswordInput.value = '';
+      if (forgotIdentifierInput && usernameInput?.value?.trim()) {
+        forgotIdentifierInput.value = usernameInput.value.trim();
+      }
+      forgotModalBackdrop.classList.remove('hidden');
+      setTimeout(() => forgotIdentifierInput?.focus(), 60);
+    }
+
+    function closeForgotModal() {
+      if (forgotModalBackdrop) forgotModalBackdrop.classList.add('hidden');
+      if (resendCooldownTimer) {
+        clearInterval(resendCooldownTimer);
+        resendCooldownTimer = null;
+      }
+    }
+
+    function startResendCooldown() {
+      if (!btnForgotResend) return;
+      if (resendCooldownTimer) clearInterval(resendCooldownTimer);
+      let secs = 45;
+      btnForgotResend.disabled = true;
+      btnForgotResend.textContent = `Reenviar (${secs}s)`;
+      resendCooldownTimer = setInterval(() => {
+        secs -= 1;
+        if (secs <= 0) {
+          clearInterval(resendCooldownTimer);
+          resendCooldownTimer = null;
+          btnForgotResend.disabled = false;
+          btnForgotResend.textContent = 'Reenviar código';
+        } else {
+          btnForgotResend.textContent = `Reenviar (${secs}s)`;
+        }
+      }, 1000);
+    }
+
     forgotBtn.addEventListener('click', (e) => {
       e.preventDefault();
-      showToast('📧 Link de recuperação de senha enviado ao e-mail cadastrado.', 'warning');
+      openForgotModal();
     });
+
+    if (btnCloseForgotModal) {
+      btnCloseForgotModal.addEventListener('click', closeForgotModal);
+    }
+    if (forgotModalBackdrop) {
+      forgotModalBackdrop.addEventListener('click', (ev) => {
+        if (ev.target === forgotModalBackdrop) closeForgotModal();
+      });
+    }
+
+    if (toggleForgotPassBtn && forgotNewPasswordInput) {
+      toggleForgotPassBtn.addEventListener('click', () => {
+        const nextType = forgotNewPasswordInput.type === 'password' ? 'text' : 'password';
+        forgotNewPasswordInput.type = nextType;
+        if (forgotConfirmPasswordInput) forgotConfirmPasswordInput.type = nextType;
+      });
+    }
+
+    async function handleSendResetCode() {
+      clearForgotErrors();
+      const identifier = (forgotIdentifierInput?.value || '').trim();
+      if (!identifier) {
+        if (forgotIdentifierError) forgotIdentifierError.textContent = 'Informe seu @usuário ou e-mail cadastrado.';
+        return;
+      }
+
+      if (btnForgotSendCode) {
+        btnForgotSendCode.disabled = true;
+        btnForgotSendCode.textContent = 'Enviando código...';
+      }
+
+      const res = await requestPasswordResetCode(identifier);
+
+      if (btnForgotSendCode) {
+        btnForgotSendCode.disabled = false;
+        btnForgotSendCode.textContent = 'Enviar código no e-mail';
+      }
+
+      if (!res.success) {
+        if (forgotIdentifierError) forgotIdentifierError.textContent = res.message || 'Conta não encontrada.';
+        return;
+      }
+
+      activeResetIdentifier = res.username || identifier;
+      if (forgotStep1Form) forgotStep1Form.classList.add('hidden');
+      if (forgotStep2Form) forgotStep2Form.classList.remove('hidden');
+
+      if (forgotStatusBanner) {
+        if (res.emailSent) {
+          forgotStatusBanner.classList.remove('is-warning');
+          forgotStatusBanner.innerHTML = `✅ Código de 6 dígitos enviado para <strong>${res.maskedEmail}</strong>. Verifique sua caixa de entrada e a pasta de spam (válido por ${res.expiresInMinutes || 15} min).`;
+        } else {
+          forgotStatusBanner.classList.add('is-warning');
+          forgotStatusBanner.innerHTML = `⚠️ Código gerado para <strong>${res.maskedEmail}</strong>, mas o envio real de e-mail ainda precisa das credenciais SMTP (Gmail) ou EmailJS no <code>.env</code>.`;
+        }
+      }
+
+      startResendCooldown();
+      setTimeout(() => forgotCodeInput?.focus(), 60);
+    }
+
+    if (forgotStep1Form) {
+      forgotStep1Form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        await handleSendResetCode();
+      });
+    }
+
+    if (btnForgotResend) {
+      btnForgotResend.addEventListener('click', async () => {
+        if (btnForgotResend.disabled) return;
+        await handleSendResetCode();
+      });
+    }
+
+    if (btnForgotBack) {
+      btnForgotBack.addEventListener('click', () => {
+        clearForgotErrors();
+        if (forgotStep2Form) forgotStep2Form.classList.add('hidden');
+        if (forgotStep1Form) forgotStep1Form.classList.remove('hidden');
+      });
+    }
+
+    if (forgotStep2Form) {
+      forgotStep2Form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        clearForgotErrors();
+        const code = (forgotCodeInput?.value || '').replace(/\D/g, '').slice(0, 6);
+        const newPassword = forgotNewPasswordInput?.value || '';
+        const confirmPass = forgotConfirmPasswordInput?.value || '';
+
+        if (code.length !== 6) {
+          if (forgotStep2Error) forgotStep2Error.textContent = 'Digite o código numérico de 6 dígitos enviado ao seu e-mail.';
+          return;
+        }
+        if (newPassword.length < 6) {
+          if (forgotStep2Error) forgotStep2Error.textContent = 'A nova senha deve ter pelo menos 6 caracteres.';
+          return;
+        }
+        if (newPassword !== confirmPass) {
+          if (forgotStep2Error) forgotStep2Error.textContent = 'As senhas digitadas não conferem.';
+          return;
+        }
+
+        if (btnForgotConfirmReset) {
+          btnForgotConfirmReset.disabled = true;
+          btnForgotConfirmReset.textContent = 'Redefinindo...';
+        }
+
+        const res = await confirmPasswordResetCode({
+          identifier: activeResetIdentifier || forgotIdentifierInput?.value || '',
+          code,
+          newPassword
+        });
+
+        if (btnForgotConfirmReset) {
+          btnForgotConfirmReset.disabled = false;
+          btnForgotConfirmReset.textContent = 'Redefinir Senha';
+        }
+
+        if (!res.success) {
+          if (forgotStep2Error) forgotStep2Error.textContent = res.message || 'Código inválido ou expirado.';
+          return;
+        }
+
+        closeForgotModal();
+        if (usernameInput) {
+          usernameInput.value = res.username || activeResetIdentifier || '';
+        }
+        if (passwordInput) {
+          passwordInput.value = '';
+          passwordInput.focus();
+        }
+        showToast('🔐 Senha redefinida com sucesso! Entre com sua nova senha.', 'success', 6000);
+      });
+    }
   }
 
   // ==========================================================================

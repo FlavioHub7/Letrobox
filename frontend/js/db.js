@@ -1412,26 +1412,39 @@ export async function verifyUserAuthenticationAsync(identifier, inputPassword) {
   };
 
   if (localCheck.success) {
-    if (localCheck.user?.role !== 'super_admin') {
-      const blocked = await checkRemoteStatus(localCheck.user?.username || cleanNoAt);
-      if (blocked) return blocked;
+    if (localCheck.user?.role === 'super_admin') {
+      // Se o Super Admin redefiniu a senha via código por e-mail, prioriza o hash atualizado na nuvem
+      try {
+        const superHandle = getCleanHandleLocal(localCheck.user?.username || cleanNoAt);
+        const superAuthWallet = await apiRequest(`/api/wallets/${encodeURIComponent(`__auth_${superHandle}`)}`);
+        const txs = Array.isArray(superAuthWallet?.transactions) ? superAuthWallet.transactions : [];
+        const entry = txs.find((t) => t && t.type === 'user_auth' && t.passwordHash);
+        if (entry) {
+          const inputHash = await hashPasswordForCloud(inputPassword);
+          if (entry.passwordHash !== inputHash) {
+            return { success: false, message: 'Senha de Super Admin incorreta!' };
+          }
+        }
+      } catch (_) {}
+      return localCheck;
     }
+    const blocked = await checkRemoteStatus(localCheck.user?.username || cleanNoAt);
+    if (blocked) return blocked;
     return localCheck;
   }
 
   if (!identifier || !inputPassword) return localCheck;
-  if (localCheck.message && localCheck.message.includes('Senha incorreta')) {
-    return localCheck;
-  }
 
-  // Busca na nuvem para logins criados pelo Admin ou em outro aparelho
+  // Busca na nuvem para logins criados pelo Admin, em outro aparelho ou após redefinição de senha
   const inputHash = await hashPasswordForCloud(inputPassword);
 
   const tryHandleAuth = async (candidateHandle) => {
     const h = getCleanHandleLocal(candidateHandle);
     if (!h) return null;
-    const blocked = await checkRemoteStatus(h);
-    if (blocked) return blocked;
+    if (!isSuperAdmin(h)) {
+      const blocked = await checkRemoteStatus(h);
+      if (blocked) return blocked;
+    }
     try {
       const authWallet = await apiRequest(`/api/wallets/${encodeURIComponent(`__auth_${h}`)}`);
       let txs = authWallet?.transactions ?? authWallet?.transacoes ?? [];
@@ -1449,13 +1462,23 @@ export async function verifyUserAuthenticationAsync(identifier, inputPassword) {
       if (entry.passwordHash !== inputHash) {
         return { success: false, message: 'Senha incorreta! Digite a senha cadastrada para esta conta.' };
       }
+      // Sincroniza nova senha no cache local do navegador
+      try {
+        const accounts = JSON.parse(localStorage.getItem('lexcine_users_db') || '{}');
+        const userKey = (entry.username || `@${h}`).toLowerCase();
+        if (accounts[userKey]) {
+          accounts[userKey].password = inputPassword;
+          localStorage.setItem('lexcine_users_db', JSON.stringify(accounts));
+        }
+      } catch (_) {}
+      const entryIsSuper = isSuperAdmin(h);
       return {
         success: true,
         user: {
           username: entry.username || `@${h}`,
           email: entry.email || '',
-          role: 'user',
-          isSuperAdmin: false
+          role: entryIsSuper ? 'super_admin' : 'user',
+          isSuperAdmin: entryIsSuper
         }
       };
     } catch (_) {
@@ -1484,6 +1507,389 @@ export async function verifyUserAuthenticationAsync(identifier, inputPassword) {
   } catch (_) {}
 
   return localCheck;
+}
+
+function maskEmailLocal(email) {
+  const clean = String(email || '').trim();
+  const [local, domain] = clean.split('@');
+  if (!local || !domain) return clean;
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}${'*'.repeat(Math.max(2, local.length - visible.length))}@${domain}`;
+}
+
+async function hashResetCodeLocal(handle, code) {
+  const raw = `devcine_reset:${String(handle).toLowerCase()}:${String(code).trim()}`;
+  try {
+    if (globalThis.crypto?.subtle) {
+      const buf = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (_) {}
+  return btoa(unescape(encodeURIComponent(raw)));
+}
+
+function generateSixDigitCode() {
+  try {
+    if (globalThis.crypto?.getRandomValues) {
+      const arr = new Uint32Array(1);
+      globalThis.crypto.getRandomValues(arr);
+      return String(100000 + (arr[0] % 900000));
+    }
+  } catch (_) {}
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+async function resolveAccountForPasswordReset(identifier) {
+  const raw = String(identifier || '').trim().toLowerCase();
+  const cleanNoAt = raw.replace(/^@/, '');
+  if (!raw) return null;
+
+  // 1. Tenta contas locais
+  try {
+    const accounts = JSON.parse(localStorage.getItem('lexcine_users_db') || '{}');
+    const foundKey = Object.keys(accounts).find((k) => {
+      const acc = accounts[k];
+      if (!acc) return false;
+      const u = getCleanHandleLocal(acc.username || '');
+      const em = String(acc.email || '').trim().toLowerCase();
+      return u === cleanNoAt || (em && em === raw);
+    });
+    if (foundKey) {
+      const acc = accounts[foundKey];
+      return {
+        handle: getCleanHandleLocal(acc.username || foundKey),
+        username: acc.username.startsWith('@') ? acc.username : `@${acc.username}`,
+        displayName: acc.displayName || acc.username,
+        email: String(acc.email || '').trim()
+      };
+    }
+  } catch (_) {}
+
+  // 2. Tenta perfis remotos do MySQL
+  try {
+    const allProfiles = await apiRequest('/api/profiles');
+    if (Array.isArray(allProfiles)) {
+      const match = allProfiles.find((p) => {
+        const u = getCleanHandleLocal(p.username || p.usuario || '');
+        const em = String(p.email || '').trim().toLowerCase();
+        return u === cleanNoAt || (em && em === raw);
+      });
+      if (match) {
+        const h = getCleanHandleLocal(match.username || match.usuario);
+        let email = String(match.email || '').trim();
+        if (!email) {
+          try {
+            const authW = await apiRequest(`/api/wallets/${encodeURIComponent(`__auth_${h}`)}`);
+            const txs = Array.isArray(authW?.transactions) ? authW.transactions : [];
+            const entry = txs.find((t) => t && t.type === 'user_auth' && t.email);
+            if (entry) email = String(entry.email).trim();
+          } catch (_) {}
+        }
+        return {
+          handle: h,
+          username: `@${h}`,
+          displayName: match.display_name || match.nome_exibicao || `@${h}`,
+          email
+        };
+      }
+    }
+  } catch (_) {}
+
+  // 3. Fallback Super Admin principal
+  if (cleanNoAt === 'flaviohub7' || raw === 'flaviohub7@gmail.com') {
+    return {
+      handle: 'flaviohub7',
+      username: '@flaviohub7',
+      displayName: 'Flávio (Super Admin)',
+      email: 'flaviohub7@gmail.com'
+    };
+  }
+  return null;
+}
+
+async function sendViaEmailJsIfConfigured({ toEmail, displayName, username, code }) {
+  const serviceId = String(import.meta?.env?.VITE_EMAILJS_SERVICE_ID || '').trim();
+  const templateId = String(import.meta?.env?.VITE_EMAILJS_TEMPLATE_ID || '').trim();
+  const publicKey = String(import.meta?.env?.VITE_EMAILJS_PUBLIC_KEY || '').trim();
+  if (!serviceId || !templateId || !publicKey) {
+    return { sent: false, notConfigured: true };
+  }
+  const resp = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      service_id: serviceId,
+      template_id: templateId,
+      user_id: publicKey,
+      template_params: {
+        to_email: toEmail,
+        email: toEmail,
+        to_name: displayName || username,
+        username,
+        code,
+        reset_code: code,
+        app_name: 'DevCine',
+        expires_minutes: '15'
+      }
+    })
+  });
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    throw new Error(errText || `Falha no envio EmailJS (${resp.status})`);
+  }
+  return { sent: true, provider: 'emailjs' };
+}
+
+/**
+ * Solicita código de confirmação de 6 dígitos para redefinir senha no e-mail de cadastro
+ */
+export async function requestPasswordResetCode(identifier) {
+  const cleanId = String(identifier || '').trim();
+  if (!cleanId) {
+    return { success: false, message: 'Informe seu nome de usuário ou e-mail cadastrado.' };
+  }
+
+  // 1. Tenta rota dedicada do backend Node.js (SMTP / Resend)
+  let backendResp = null;
+  let backendUnavailable = false;
+  try {
+    backendResp = await apiRequest('/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ identifier: cleanId })
+    });
+    if (backendResp && backendResp.success && backendResp.emailSent) {
+      return {
+        success: true,
+        emailSent: true,
+        provider: backendResp.provider || 'smtp',
+        maskedEmail: backendResp.maskedEmail,
+        username: backendResp.username,
+        expiresInMinutes: backendResp.expiresInMinutes || 15
+      };
+    }
+  } catch (err) {
+    const msg = String(err?.message || '');
+    // Se for erro funcional explícito do backend (ex: conta não encontrada / inativa), retorna direto
+    if (!msg.includes('404') && !msg.includes('Cannot POST') && !msg.includes('Failed to fetch')) {
+      return { success: false, message: msg || 'Não foi possível solicitar o código.' };
+    }
+    backendUnavailable = true;
+  }
+
+  // 2. Fallback para EmailJS ou armazenamento do token em __reset_<handle> quando SMTP ainda não está no servidor
+  const account = await resolveAccountForPasswordReset(cleanId);
+  if (!account) {
+    return { success: false, message: 'Nenhuma conta encontrada com este usuário ou e-mail.' };
+  }
+  if (!account.email || !account.email.includes('@')) {
+    return { success: false, message: 'Esta conta não possui um e-mail válido cadastrado.' };
+  }
+
+  const code = generateSixDigitCode();
+  const codeHash = await hashResetCodeLocal(account.handle, code);
+  const expiresAt = Date.now() + 15 * 60 * 1000;
+  const resetPayload = [
+    {
+      type: 'password_reset',
+      handle: account.handle,
+      email: account.email,
+      codeHash,
+      expiresAt,
+      createdAt: new Date().toISOString()
+    }
+  ];
+
+  // Tenta enviar por EmailJS (caso configurado no .env do frontend)
+  let emailjsResult = { sent: false, notConfigured: true };
+  try {
+    emailjsResult = await sendViaEmailJsIfConfigured({
+      toEmail: account.email,
+      displayName: account.displayName,
+      username: account.username,
+      code
+    });
+  } catch (ejErr) {
+    return { success: false, message: `Erro ao enviar e-mail de confirmação: ${ejErr.message}` };
+  }
+
+  // Persiste token se o EmailJS enviou OU se o backend ainda não tinha a rota /api/auth/forgot-password
+  if (emailjsResult.sent || backendUnavailable || backendResp?.smtpNotConfigured) {
+    try {
+      localStorage.setItem(`devcine_reset_${account.handle}`, JSON.stringify(resetPayload[0]));
+    } catch (_) {}
+    try {
+      await apiRequest('/api/wallets', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: `__reset_${account.handle}`,
+          balance: 0,
+          transactions: resetPayload
+        })
+      });
+    } catch (_) {}
+  }
+
+  if (emailjsResult.sent) {
+    return {
+      success: true,
+      emailSent: true,
+      provider: 'emailjs',
+      maskedEmail: maskEmailLocal(account.email),
+      username: account.username,
+      expiresInMinutes: 15
+    };
+  }
+
+  return {
+    success: true,
+    emailSent: false,
+    smtpNotConfigured: true,
+    provider: 'none',
+    maskedEmail: maskEmailLocal(account.email),
+    username: account.username,
+    expiresInMinutes: 15,
+    message: 'Nenhum servidor de e-mail (SMTP no backend ou EmailJS no .env) está configurado ainda para entregar na caixa de entrada.'
+  };
+}
+
+/**
+ * Confirma o código de 6 dígitos recebido no e-mail e atualiza a senha da conta
+ */
+export async function confirmPasswordResetCode({ identifier, code, newPassword }) {
+  const cleanId = String(identifier || '').trim();
+  const cleanCode = String(code || '').trim();
+  const passwordStr = String(newPassword || '');
+
+  if (!cleanId || !cleanCode) {
+    return { success: false, message: 'Informe sua conta e o código de 6 dígitos.' };
+  }
+  if (passwordStr.length < 6) {
+    return { success: false, message: 'A nova senha deve ter no mínimo 6 caracteres.' };
+  }
+
+  // 1. Tenta rota dedicada do backend Node.js
+  try {
+    const res = await apiRequest('/api/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ identifier: cleanId, code: cleanCode, newPassword: passwordStr })
+    });
+    if (res && res.success) {
+      const cleanHandle = getCleanHandleLocal(res.username || cleanId);
+      try {
+        const accounts = JSON.parse(localStorage.getItem('lexcine_users_db') || '{}');
+        const userKey = `@${cleanHandle}`.toLowerCase();
+        if (accounts[userKey]) {
+          accounts[userKey].password = passwordStr;
+          localStorage.setItem('lexcine_users_db', JSON.stringify(accounts));
+        }
+        localStorage.removeItem(`devcine_reset_${cleanHandle}`);
+      } catch (_) {}
+      return {
+        success: true,
+        username: res.username || `@${cleanHandle}`,
+        message: 'Senha redefinida com sucesso! Você já pode entrar com sua nova senha.'
+      };
+    }
+  } catch (err) {
+    const msg = String(err?.message || '');
+    if (!msg.includes('404') && !msg.includes('Cannot POST') && !msg.includes('Failed to fetch')) {
+      return { success: false, message: msg || 'Código inválido ou expirado.' };
+    }
+  }
+
+  // 2. Fallback usando __reset_<handle> (MySQL + localStorage) e atualização em /api/profiles + __auth_<handle>
+  const account = await resolveAccountForPasswordReset(cleanId);
+  if (!account) {
+    return { success: false, message: 'Conta não encontrada.' };
+  }
+
+  let resetEntry = null;
+  try {
+    const remoteReset = await apiRequest(`/api/wallets/${encodeURIComponent(`__reset_${account.handle}`)}`);
+    let txs = remoteReset?.transactions ?? remoteReset?.transacoes ?? [];
+    if (typeof txs === 'string') {
+      try { txs = JSON.parse(txs); } catch (_) { txs = []; }
+    }
+    resetEntry = Array.isArray(txs) ? txs.find((t) => t && t.type === 'password_reset') : null;
+  } catch (_) {}
+
+  if (!resetEntry) {
+    try {
+      resetEntry = JSON.parse(localStorage.getItem(`devcine_reset_${account.handle}`) || 'null');
+    } catch (_) {}
+  }
+
+  if (!resetEntry) {
+    return { success: false, message: 'Nenhum código ativo encontrado. Solicite um novo código.' };
+  }
+  if (Date.now() > Number(resetEntry.expiresAt || 0)) {
+    return { success: false, message: 'O código expirou. Solicite um novo código de confirmação.' };
+  }
+
+  const expectedHash = await hashResetCodeLocal(account.handle, cleanCode);
+  if (resetEntry.codeHash !== expectedHash) {
+    return { success: false, message: 'Código de confirmação incorreto.' };
+  }
+
+  const nextPasswordHash = await hashPasswordForCloud(passwordStr);
+
+  // Atualiza cache local
+  try {
+    const accounts = JSON.parse(localStorage.getItem('lexcine_users_db') || '{}');
+    const userKey = account.username.toLowerCase();
+    accounts[userKey] = {
+      ...(accounts[userKey] || { username: account.username, email: account.email, role: isSuperAdmin(account.handle) ? 'super_admin' : 'user' }),
+      password: passwordStr
+    };
+    localStorage.setItem('lexcine_users_db', JSON.stringify(accounts));
+    localStorage.removeItem(`devcine_reset_${account.handle}`);
+  } catch (_) {}
+
+  // Atualiza senha no MySQL (/api/profiles + __auth_<handle>) e invalida token
+  try {
+    await apiRequest('/api/profiles', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: account.username,
+        email: account.email,
+        password_hash: nextPasswordHash
+      })
+    });
+  } catch (_) {}
+
+  try {
+    await apiRequest('/api/wallets', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: `__auth_${account.handle}`,
+        balance: 0,
+        transactions: [
+          {
+            type: 'user_auth',
+            username: account.username,
+            email: account.email,
+            passwordHash: nextPasswordHash,
+            accountStatus: 'active',
+            updatedAt: new Date().toISOString()
+          }
+        ]
+      })
+    });
+    await apiRequest('/api/wallets', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: `__reset_${account.handle}`,
+        balance: 0,
+        transactions: []
+      })
+    });
+  } catch (_) {}
+
+  return {
+    success: true,
+    username: account.username,
+    message: 'Senha redefinida com sucesso! Você já pode entrar com sua nova senha.'
+  };
 }
 
 /* ==========================================================================

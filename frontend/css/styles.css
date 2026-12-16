@@ -3917,3 +3917,83 @@ body.theme-light .avatar-lightbox-btn:hover {
 .swatch-aurora {
   background: linear-gradient(135deg, #8b5cf6, #38bdf8);
 }
+
+/* Modal Redefinir Senha por Código no E-mail */
+.forgot-modal-card {
+  max-width: 440px;
+  background: linear-gradient(160deg, rgba(28, 26, 24, 0.98), rgba(16, 15, 14, 0.99));
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 20px;
+  padding: 1.6rem;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #f5f5f4;
+}
+
+.forgot-step-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #d6d3d1;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  padding: 4px 10px;
+  margin-bottom: 0.85rem;
+}
+
+.forgot-status-box {
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(52, 211, 153, 0.28);
+  color: #a7f3d0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  margin-bottom: 1rem;
+}
+
+.forgot-status-box.is-warning {
+  background: rgba(245, 158, 11, 0.11);
+  border-color: rgba(251, 191, 36, 0.34);
+  color: #fde68a;
+}
+
+.forgot-code-input {
+  text-align: center !important;
+  font-size: 1.45rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.38em !important;
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+}
+
+.forgot-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.forgot-link-btn {
+  background: transparent;
+  border: none;
+  color: #a8a29e;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 2px;
+  font-family: inherit;
+  transition: color 0.15s ease;
+}
+
+.forgot-link-btn:hover:not(:disabled) {
+  color: #fafaf9;
+}
+
+.forgot-link-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

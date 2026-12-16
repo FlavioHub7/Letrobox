@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
-import { randomUUID } from 'crypto';
+import nodemailer from 'nodemailer';
+import { randomUUID, randomInt, createHash } from 'crypto';
 import { pool, initDatabase, DEFAULT_TENANT_ID, SEEDED_TENANTS, getTenantPool } from './db.js';
 
 const app = express();
@@ -1064,6 +1065,237 @@ app.get('/api/admin/stats', async (req, res) => {
         ...r,
         userHandle: r.username?.startsWith('@') ? r.username : `@${r.username}`
       }))
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── 10. RECUPERAÇÃO DE SENHA COM CÓDIGO POR E-MAIL ───────────────────────────
+function hashPasswordSha256(password) {
+  return createHash('sha256').update(`devcine:${String(password || '')}`).digest('hex');
+}
+
+function hashResetCode(handle, code) {
+  return createHash('sha256').update(`devcine_reset:${String(handle).toLowerCase()}:${String(code).trim()}`).digest('hex');
+}
+
+function maskEmailAddress(email) {
+  const clean = String(email || '').trim();
+  const [local, domain] = clean.split('@');
+  if (!local || !domain) return clean;
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}${'*'.repeat(Math.max(2, local.length - visible.length))}@${domain}`;
+}
+
+async function resolveUserByIdentifier(identifier) {
+  const raw = String(identifier || '').trim().toLowerCase();
+  if (!raw) return null;
+  const cleanNoAt = raw.replace(/^@/, '');
+  const withAt = `@${cleanNoAt}`;
+  const [rows] = await pool.query(
+    `SELECT * FROM usuario
+      WHERE LOWER(usuario) = ? OR LOWER(usuario) = ? OR LOWER(email) = ?
+      LIMIT 1`,
+    [withAt, cleanNoAt, raw]
+  );
+  return rows[0] || null;
+}
+
+async function sendPasswordResetEmail({ toEmail, displayName, username, code }) {
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #141312; color: #f5f5f4; padding: 28px; border-radius: 16px; border: 1px solid #292524;">
+      <h2 style="margin: 0 0 10px; color: #fbbf24;">DevCine — Redefinição de Senha</h2>
+      <p style="color: #d6d3d1; font-size: 14px; line-height: 1.5;">
+        Olá, <strong>${displayName || username}</strong>! Recebemos uma solicitação para redefinir a senha da sua conta (<strong>${username}</strong>).
+      </p>
+      <div style="margin: 22px 0; padding: 18px; border-radius: 12px; background: #1c1917; border: 1px solid #44403c; text-align: center;">
+        <div style="font-size: 12px; color: #a8a29e; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px;">Seu código de confirmação</div>
+        <div style="font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #fafaf9;">${code}</div>
+      </div>
+      <p style="color: #a8a29e; font-size: 13px; line-height: 1.5;">
+        Este código expira em <strong>15 minutos</strong>. Se você não solicitou a redefinição, ignore este e-mail com segurança.
+      </p>
+    </div>
+  `;
+
+  if (process.env.SMTP_USER && process.env.SMTP_PASS) {
+    const smtpUser = String(process.env.SMTP_USER).trim();
+    const isGmail = smtpUser.toLowerCase().endsWith('@gmail.com') && !process.env.SMTP_HOST;
+    const transporter = nodemailer.createTransport(
+      isGmail
+        ? {
+            service: 'gmail',
+            auth: { user: smtpUser, pass: process.env.SMTP_PASS }
+          }
+        : {
+            host: process.env.SMTP_HOST || 'smtp.gmail.com',
+            port: Number(process.env.SMTP_PORT || 465),
+            secure: process.env.SMTP_SECURE !== undefined
+              ? process.env.SMTP_SECURE === 'true'
+              : Number(process.env.SMTP_PORT || 465) === 465,
+            auth: { user: smtpUser, pass: process.env.SMTP_PASS }
+          }
+    );
+    await transporter.sendMail({
+      from: process.env.SMTP_FROM || `"DevCine" <${smtpUser}>`,
+      to: toEmail,
+      subject: 'DevCine — Código de confirmação para redefinir sua senha',
+      text: `Seu código de confirmação DevCine é: ${code} (válido por 15 minutos).`,
+      html
+    });
+    return { sent: true, provider: 'smtp' };
+  }
+
+  if (process.env.RESEND_API_KEY) {
+    const resendRes = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: process.env.SMTP_FROM || 'DevCine <onboarding@resend.dev>',
+        to: [toEmail],
+        subject: 'DevCine — Código de confirmação para redefinir sua senha',
+        html
+      })
+    });
+    if (!resendRes.ok) {
+      const errText = await resendRes.text().catch(() => '');
+      throw new Error(`Resend HTTP ${resendRes.status}: ${errText}`);
+    }
+    return { sent: true, provider: 'resend' };
+  }
+
+  return { sent: false, smtpNotConfigured: true };
+}
+
+app.post('/api/auth/forgot-password', async (req, res) => {
+  try {
+    const identifier = String(req.body?.identifier || '').trim();
+    if (!identifier) {
+      return res.status(400).json({ error: 'Informe seu nome de usuário ou e-mail cadastrado.' });
+    }
+
+    const user = await resolveUserByIdentifier(identifier);
+    if (!user) {
+      return res.status(404).json({ error: 'Nenhuma conta encontrada com este usuário ou e-mail.' });
+    }
+    if (Number(user.ativo) === 0) {
+      return res.status(403).json({ error: 'Esta conta está inativa e não pode redefinir a senha.' });
+    }
+
+    const targetEmail = String(user.email || '').trim();
+    if (!targetEmail || !targetEmail.includes('@')) {
+      return res.status(400).json({ error: 'Esta conta não possui um e-mail válido cadastrado.' });
+    }
+
+    const handle = String(user.usuario || '').replace(/^@/, '').toLowerCase();
+    const code = String(randomInt(100000, 1000000));
+    const expiresAt = Date.now() + 15 * 60 * 1000;
+    const resetEntry = [
+      {
+        type: 'password_reset',
+        handle,
+        email: targetEmail,
+        codeHash: hashResetCode(handle, code),
+        expiresAt,
+        createdAt: new Date().toISOString()
+      }
+    ];
+
+    await pool.query(
+      `INSERT INTO carteiras_usuario (usuario, saldo, transacoes)
+       VALUES (?, 0, ?)
+       ON DUPLICATE KEY UPDATE transacoes = VALUES(transacoes)`,
+      [`__reset_${handle}`, JSON.stringify(resetEntry)]
+    );
+
+    const mailResult = await sendPasswordResetEmail({
+      toEmail: targetEmail,
+      displayName: user.nome_exibicao,
+      username: user.usuario,
+      code
+    });
+
+    res.json({
+      success: true,
+      emailSent: Boolean(mailResult.sent),
+      smtpNotConfigured: Boolean(mailResult.smtpNotConfigured),
+      provider: mailResult.provider || 'none',
+      maskedEmail: maskEmailAddress(targetEmail),
+      username: user.usuario,
+      expiresInMinutes: 15
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/auth/reset-password', async (req, res) => {
+  try {
+    const identifier = String(req.body?.identifier || '').trim();
+    const code = String(req.body?.code || '').trim();
+    const newPassword = String(req.body?.newPassword || '');
+
+    if (!identifier || !code || newPassword.length < 6) {
+      return res.status(400).json({ error: 'Informe usuário/e-mail, código de 6 dígitos e nova senha (mín. 6 caracteres).' });
+    }
+
+    const user = await resolveUserByIdentifier(identifier);
+    if (!user) {
+      return res.status(404).json({ error: 'Conta não encontrada.' });
+    }
+    const handle = String(user.usuario || '').replace(/^@/, '').toLowerCase();
+
+    const [resetRows] = await pool.query(
+      'SELECT transacoes FROM carteiras_usuario WHERE usuario = ? LIMIT 1',
+      [`__reset_${handle}`]
+    );
+    let txs = resetRows[0]?.transacoes || [];
+    if (typeof txs === 'string') {
+      try { txs = JSON.parse(txs); } catch (_) { txs = []; }
+    }
+    const entry = Array.isArray(txs) ? txs.find((t) => t && t.type === 'password_reset') : null;
+    if (!entry) {
+      return res.status(400).json({ error: 'Nenhum código ativo encontrado. Solicite um novo código.' });
+    }
+    if (Date.now() > Number(entry.expiresAt || 0)) {
+      return res.status(400).json({ error: 'O código expirou. Solicite um novo código de confirmação.' });
+    }
+    if (entry.codeHash !== hashResetCode(handle, code)) {
+      return res.status(400).json({ error: 'Código de confirmação incorreto.' });
+    }
+
+    const nextHash = hashPasswordSha256(newPassword);
+    await pool.query('UPDATE usuario SET senha_hash = ? WHERE id = ?', [nextHash, user.id]);
+
+    const authEntry = [
+      {
+        type: 'user_auth',
+        username: user.usuario,
+        email: user.email || '',
+        passwordHash: nextHash,
+        accountStatus: 'active',
+        updatedAt: new Date().toISOString()
+      }
+    ];
+    await pool.query(
+      `INSERT INTO carteiras_usuario (usuario, saldo, transacoes)
+       VALUES (?, 0, ?)
+       ON DUPLICATE KEY UPDATE transacoes = VALUES(transacoes)`,
+      [`__auth_${handle}`, JSON.stringify(authEntry)]
+    );
+    await pool.query(
+      'UPDATE carteiras_usuario SET transacoes = ? WHERE usuario = ?',
+      ['[]', `__reset_${handle}`]
+    );
+
+    res.json({
+      success: true,
+      username: user.usuario,
+      message: 'Senha redefinida com sucesso!'
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
