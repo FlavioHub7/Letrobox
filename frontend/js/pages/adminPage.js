@@ -1546,22 +1546,257 @@ export const template = `
 
     .sa-units-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
-      gap: 0.9rem;
+      grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+      gap: 1rem;
     }
 
     .sa-unit-op-card {
-      padding: 1rem 1.1rem;
-      border-radius: 14px;
-      background: rgba(14, 13, 12, 0.7);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+      overflow: hidden;
+      padding: 1.2rem 1.25rem;
+      border-radius: 18px;
+      background: linear-gradient(155deg, rgba(30, 28, 26, 0.92) 0%, rgba(16, 15, 14, 0.97) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.07);
       display: flex;
       flex-direction: column;
-      gap: 0.65rem;
+      gap: 0.95rem;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .sa-unit-op-card::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--unit-accent, #a8a29e), transparent 85%);
+      opacity: 0.85;
+    }
+
+    .sa-unit-op-card::after {
+      content: '';
+      position: absolute;
+      top: -42px;
+      right: -42px;
+      width: 130px;
+      height: 130px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--unit-glow, rgba(168, 162, 158, 0.14)), transparent 70%);
+      pointer-events: none;
+    }
+
+    .sa-unit-op-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
 
     .sa-unit-op-card.is-matriz {
-      border-color: rgba(251, 191, 36, 0.34);
+      border-color: rgba(251, 191, 36, 0.3);
+    }
+
+    .sa-unit-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .sa-unit-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
+    .sa-unit-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--unit-accent, #e7e5e4);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .sa-unit-name {
+      display: block;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: #fafaf9;
+      letter-spacing: -0.01em;
+    }
+
+    .sa-unit-sub {
+      display: block;
+      font-size: 0.74rem;
+      color: #a8a29e;
+      margin-top: 2px;
+    }
+
+    .sa-unit-online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.13);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      color: #6ee7b7;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sa-pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.9);
+      display: inline-block;
+    }
+
+    .sa-unit-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      font-size: 0.71rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .sa-unit-db-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #d6d3d1;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 3px 8px;
+      border-radius: 7px;
+    }
+
+    .sa-unit-tier-tag {
+      font-weight: 700;
+      color: #a8a29e;
+    }
+
+    .sa-unit-stats-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .sa-unit-stat-tile {
+      padding: 0.65rem 0.75rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .sa-unit-stat-label {
+      display: block;
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #78716c;
+    }
+
+    .sa-unit-stat-val {
+      display: block;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: #fafaf9;
+      margin-top: 2px;
+    }
+
+    .sa-unit-admins-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.42rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .sa-unit-admins-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #78716c;
+    }
+
+    .sa-unit-admins-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      min-height: 26px;
+    }
+
+    .sa-unit-admin-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.11);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      color: #fde68a;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .sa-unit-admin-empty {
+      font-size: 0.74rem;
+      color: #78716c;
+      font-style: italic;
+    }
+
+    .sa-unit-card-foot {
+      margin-top: auto;
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      z-index: 1;
+    }
+
+    .sa-unit-manage-btn {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #e7e5e4;
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .sa-unit-manage-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
     }
 
     .sa-toast-fixed {
@@ -2004,13 +2239,16 @@ export const template = `
 
       <!-- Seção: Operação de Unidades & Admins de Base -->
       <section class="sa-panel hidden" id="admin-section-units">
-        <div class="admin-section-header">
-          <div>
-            <h4 class="admin-section-title">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 17l2-10 5 4 3-6 3 6 5-4 2 10H2z"></path><line x1="2" y1="20" x2="22" y2="20"></line></svg>
-              <span>Unidades Operacionais &amp; Admins Regionais</span>
-            </h4>
-            <p class="admin-section-sub">Visão das bases DevCine e respectivos administradores responsáveis.</p>
+        <div class="sa-accounts-head">
+          <div class="sa-accounts-title-group">
+            <div class="sa-accounts-title-row">
+              <h4 class="admin-section-title" style="margin: 0;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 17l2-10 5 4 3-6 3 6 5-4 2 10H2z"></path><line x1="2" y1="20" x2="22" y2="20"></line></svg>
+                <span>Unidades Operacionais &amp; Admins Regionais</span>
+              </h4>
+              <span class="sa-accounts-badge-count" id="sa-units-summary-chip">4 bases online</span>
+            </div>
+            <p class="admin-section-sub" style="margin: 0;">Visão das bases DevCine, schemas isolados, contas vinculadas e administradores responsáveis.</p>
           </div>
         </div>
         <div class="sa-units-grid" id="admin-units-op-grid"></div>
@@ -2604,6 +2842,14 @@ export async function mount() {
       ? Object.values(TENANT_UNITS)
       : Object.values(TENANT_UNITS).filter((u) => !u.requiresSuperAdmin && u.slug === activeSlug);
 
+    const summaryChip = document.getElementById('sa-units-summary-chip');
+    if (summaryChip) {
+      summaryChip.textContent = `${units.length} ${units.length === 1 ? 'base online' : 'bases online'}`;
+    }
+
+    const unitIconSvg = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V7l8-4v18"></path><path d="M19 21V11l-6-4"></path><path d="M9 9h.01"></path><path d="M9 12h.01"></path><path d="M9 15h.01"></path></svg>`;
+    const crownIconSvg = `<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 17l2-10 5 4 3-6 3 6 5-4 2 10H2z"></path><line x1="2" y1="20" x2="22" y2="20"></line></svg>`;
+
     gridEl.innerHTML = units.map((u) => {
       const linkedCount = visibleProfiles.filter((p) =>
         p.status !== 'inactive' && (
@@ -2616,20 +2862,64 @@ export async function mount() {
         ? visibleProfiles.filter((p) => p.role === 'super_admin').map((p) => p.username)
         : visibleProfiles.filter((p) => Array.isArray(p.adminTenants) && p.adminTenants.includes(u.slug)).map((p) => p.username);
 
+      const accent = DONUT_PALETTE[u.slug] || '#a8a29e';
+      const adminChipsHtml = admins.length > 0
+        ? admins.map((handle) => `<span class="sa-unit-admin-chip">${crownIconSvg}<span>${handle}</span></span>`).join('')
+        : `<span class="sa-unit-admin-empty">Sem admin regional designado</span>`;
+
       return `
-        <div class="sa-unit-op-card ${u.isMatriz ? 'is-matriz' : ''}">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-            <strong style="color: #fafaf9; font-size: 0.94rem;">${u.name}</strong>
-            <span style="font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #34d399;">Online</span>
+        <div class="sa-unit-op-card ${u.isMatriz ? 'is-matriz' : ''}" style="--unit-accent: ${accent}; --unit-glow: ${accent}26;">
+          <div class="sa-unit-card-head">
+            <div class="sa-unit-brand">
+              <span class="sa-unit-icon-box">${unitIconSvg}</span>
+              <div style="min-width: 0;">
+                <strong class="sa-unit-name">${u.name}</strong>
+                <span class="sa-unit-sub">${u.subtitle}</span>
+              </div>
+            </div>
+            <span class="sa-unit-online-pill"><span class="sa-pulse-dot"></span> Online</span>
           </div>
-          <div style="font-size: 0.76rem; color: #a8a29e;">${u.subtitle} • <code style="color: #d6d3d1;">${u.dbName}</code></div>
-          <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: #d6d3d1; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
-            <span>Contas vinculadas: <strong>${linkedCount}</strong></span>
-            <span style="color: #fbbf24;">${admins.length > 0 ? `👑 ${admins.join(', ')}` : 'Sem Admin regional'}</span>
+
+          <div class="sa-unit-meta-row">
+            <span class="sa-unit-db-tag">DB: ${u.dbName}</span>
+            <span class="sa-unit-tier-tag">${u.isMatriz ? 'Matriz • Superadmin' : 'Unidade Regional'}</span>
+          </div>
+
+          <div class="sa-unit-stats-pair">
+            <div class="sa-unit-stat-tile">
+              <span class="sa-unit-stat-label">Contas Vinculadas</span>
+              <span class="sa-unit-stat-val">${linkedCount}</span>
+            </div>
+            <div class="sa-unit-stat-tile">
+              <span class="sa-unit-stat-label">Admins</span>
+              <span class="sa-unit-stat-val" style="color: ${admins.length > 0 ? '#fbbf24' : '#78716c'};">${admins.length}</span>
+            </div>
+          </div>
+
+          <div class="sa-unit-admins-box">
+            <span class="sa-unit-admins-label">Responsáveis</span>
+            <div class="sa-unit-admins-chips">${adminChipsHtml}</div>
+          </div>
+
+          <div class="sa-unit-card-foot">
+            <button type="button" class="sa-unit-manage-btn" data-unit-manage="${u.slug}">
+              <span>Ver contas desta base</span>
+              <span>→</span>
+            </button>
           </div>
         </div>
       `;
     }).join('');
+
+    gridEl.querySelectorAll('[data-unit-manage]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const slug = btn.getAttribute('data-unit-manage') || 'all';
+        activeAdminBaseFilter = slug;
+        renderAdminBasesOverview();
+        renderAdminProfilesList(adminProfilesSearchInput ? adminProfilesSearchInput.value : '');
+        setActiveSidebarView('accounts');
+      });
+    });
   }
 
   function renderAdminBasesOverview() {
