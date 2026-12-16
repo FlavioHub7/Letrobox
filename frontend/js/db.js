@@ -1,4 +1,5 @@
 import { RECOMMENDER_MOVIES } from './recommender-movies.js';
+import { SYSTEM_CATALOG_MOVIES } from './catalog-seed.js';
 
 // ==========================================================================
 // Configuração da API REST DevCine (Node.js + MySQL no Easypanel)
@@ -4397,7 +4398,18 @@ export function buildMovieStockCatalog(overrideRentals = null) {
     });
   };
 
-  // 1. Filmes curados padrão (sempre presentes no catálogo)
+  // 1. Catálogo completo oficial do sistema (204 títulos: filmes e séries)
+  SYSTEM_CATALOG_MOVIES.forEach((m) => {
+    registerItem({
+      imdbID: m.imdbID,
+      title: m.title,
+      year: m.year,
+      genre: m.genre,
+      poster: m.poster
+    });
+  });
+
+  // 2. Filmes curados padrão (garante mesclagem completa caso algum item extra exista)
   RECOMMENDER_MOVIES.forEach((m) => {
     registerItem({
       imdbID: m.imdbID,

@@ -2220,7 +2220,7 @@ export const template = `
 
         <div class="sa-rec-kpis" style="margin-top: 0;">
           <div class="sa-rec-kpi">
-            <span class="sa-rec-kpi-label">Total no Estoque</span>
+            <span class="sa-rec-kpi-label">Total no Sistema</span>
             <span class="sa-rec-kpi-val" id="sa-inv-total-titles">0</span>
           </div>
           <div class="sa-rec-kpi">
